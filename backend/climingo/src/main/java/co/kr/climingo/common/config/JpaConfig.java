@@ -1,4 +1,4 @@
-package co.kr.climingo.common;
+package co.kr.climingo.common.config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;

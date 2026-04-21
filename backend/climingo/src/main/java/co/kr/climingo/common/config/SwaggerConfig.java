@@ -1,4 +1,4 @@
-package co.kr.climingo.common;
+package co.kr.climingo.common.config;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
