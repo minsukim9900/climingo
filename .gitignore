@@ -40,14 +40,14 @@ backend/**/out/
 # generated (QueryDSL)
 backend/**/src/main/generated/
 
-# application config
+# application config (환경별 yml만 제외)
 backend/**/src/main/resources/application-local.yml
 backend/**/src/main/resources/application-dev.yml
 backend/**/src/main/resources/application-prod.yml
 
-# 외부 주입 config
+# 외부 주입 config (폴더는 유지, yml만 제외)
 backend/**/runtime/
-backend/**/config/
+backend/**/config/*.yml
 
 ################################
 # 🔹 Frontend (React/Vue 등)
