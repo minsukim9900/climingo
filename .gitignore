@@ -1,0 +1,82 @@
+################################
+# 🔹 OS
+################################
+.DS_Store
+Thumbs.db
+
+################################
+# 🔹 IDE
+################################
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+################################
+# 🔹 Logs
+################################
+logs/
+*.log
+*.out
+
+################################
+# 🔹 Environment
+################################
+.env
+.env.*
+!.env.example
+
+################################
+# 🔹 Backend (Spring / Gradle)
+################################
+backend/**/.gradle/
+backend/**/build/
+backend/**/out/
+
+# wrapper는 유지
+!backend/**/gradle/wrapper/gradle-wrapper.jar
+
+# generated (QueryDSL)
+backend/**/src/main/generated/
+
+# application config
+backend/**/src/main/resources/application-local.yml
+backend/**/src/main/resources/application-dev.yml
+backend/**/src/main/resources/application-prod.yml
+
+# 외부 주입 config
+backend/**/runtime/
+backend/**/config/
+
+################################
+# 🔹 Frontend (React/Vue 등)
+################################
+frontend/**/node_modules/
+frontend/**/dist/
+frontend/**/.next/
+frontend/**/.nuxt/
+frontend/**/coverage/
+
+################################
+# 🔹 Docker
+################################
+docker-compose.override.yml
+*.pid
+
+################################
+# 🔹 Database
+################################
+postgres-data/
+*.sql
+
+################################
+# 🔹 Redis
+################################
+dump.rdb
+
+################################
+# 🔹 Misc
+################################
+*.swp
+*.swo
