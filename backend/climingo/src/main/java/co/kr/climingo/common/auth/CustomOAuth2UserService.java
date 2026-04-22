@@ -23,7 +23,6 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         userRepository.findByProviderId(userInfo.providerId())
                 .orElseGet(() -> userRepository.save(User.builder()
                         .email(userInfo.email())
-                        .nickname(userInfo.name())
                         .profileImageUrl(userInfo.profileImageUrl())
                         .providerId(userInfo.providerId())
                         .build()));
