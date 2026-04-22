@@ -153,6 +153,10 @@ pipeline {
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
+                        set -a
+                        . ./.env
+                        set +a
+
                         chmod +x ./gradlew
                         ./gradlew clean test --info
                     '''
