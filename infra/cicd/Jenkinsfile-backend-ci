@@ -173,14 +173,13 @@ pipeline {
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
-                        set -a
-                        . ./.env
-                        set +a
-
-                        export SPRING_PROFILES_ACTIVE=test
-
-                        chmod +x ./gradlew
-                        ./gradlew clean test
+                        docker run --rm \
+                          --network ${COMPOSE_PROJECT_NAME}_default \
+                          -v "$PWD":/workspace \
+                          -w /workspace \
+                          -e SPRING_PROFILES_ACTIVE=test \
+                          gradle:8.14.3-jdk21 \
+                          sh -c "chmod +x ./gradlew && ./gradlew clean test"
                     '''
                 }
             }
