@@ -5,7 +5,6 @@ pipeline {
         PROJECT_DIR = 'backend/climingo'
         TEST_COMPOSE_FILE = 'compose-test.yml'
         ENV_CREDENTIAL_ID = 'climingo-backend-env'
-        TEST_YML_CREDENTIAL_ID = 'climingo-application-test-yml'
         COMPOSE_PROJECT_NAME = 'climingo-ci'
     }
 
@@ -26,22 +25,6 @@ pipeline {
                             sed -i 's/\r$//' .env
                             chmod 600 .env
                             echo ".env file prepared"
-                        '''
-                    }
-                }
-            }
-        }
-
-        stage('Prepare Test Config') {
-            steps {
-                dir("${PROJECT_DIR}") {
-                    withCredentials([file(credentialsId: "${TEST_YML_CREDENTIAL_ID}", variable: 'TEST_YML_FILE')]) {
-                        sh '''
-                            mkdir -p src/test/resources
-                            cp "$TEST_YML_FILE" src/test/resources/application-test.yml
-                            sed -i 's/\r$//' src/test/resources/application-test.yml
-                            chmod 600 src/test/resources/application-test.yml
-                            echo "application-test.yml prepared"
                         '''
                     }
                 }
@@ -173,13 +156,14 @@ pipeline {
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
-                        docker run --rm \
-                          --network ${COMPOSE_PROJECT_NAME}_default \
-                          -v "$PWD":/workspace \
-                          -w /workspace \
-                          -e SPRING_PROFILES_ACTIVE=test \
-                          gradle:8.14.3-jdk21 \
-                          sh -c "chmod +x ./gradlew && ./gradlew clean test"
+                        set -a
+                        . ./.env
+                        set +a
+
+                        export SPRING_PROFILES_ACTIVE=test
+
+                        chmod +x ./gradlew
+                        ./gradlew clean test
                     '''
                 }
             }
@@ -193,7 +177,6 @@ pipeline {
                     docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} logs || true
                     docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} down -v --remove-orphans || true
                     rm -f .env
-                    rm -f src/test/resources/application-test.yml
                 '''
             }
         }
