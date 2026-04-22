@@ -22,6 +22,7 @@ pipeline {
                     withCredentials([file(credentialsId: "${ENV_CREDENTIAL_ID}", variable: 'ENV_FILE')]) {
                         sh '''
                             cp "$ENV_FILE" .env
+                            sed -i 's/\r$//' .env
                             chmod 600 .env
                             echo ".env file prepared"
                         '''
