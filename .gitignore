@@ -68,6 +68,7 @@ docker-compose.override.yml
 # 🔹 Database
 ################################
 postgres-data/
+postgres-test-data/
 *.sql
 
 ################################
