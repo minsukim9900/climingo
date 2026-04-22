@@ -14,33 +14,33 @@ public class User extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "유저ID")
+    @Column(name = "user_id")
     private Long id;
 
-    @Column(name = "소셜ID", nullable = false)
+    @Column(name = "provider_id", nullable = false)
     private String providerId;
 
-    @Column(name = "이메일", nullable = false)
+    @Column(name = "email", nullable = false)
     private String email;
 
-    @Column(name = "구글 프로필 이미지 URL", nullable = false)
+    @Column(name = "profile_image_url", nullable = false)
     private String profileImageUrl;
 
-    @Column(name = "닉네임", unique = true)
+    @Column(name = "nickname", unique = true)
     private String nickname;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "성별")
+    @Column(name = "gender")
     private Gender gender;
 
-    @Column(name = "키")
+    @Column(name = "height")
     private Short height;
 
-    @Column(name = "몸무게")
+    @Column(name = "weight")
     private Short weight;
 
-    @Column(name = "팔 길이")
-    private Short armLength;
+    @Column(name = "reach")
+    private Short reach;
 
     // TODO: pgvector 의존성 추가 후 체형임베딩 작업 필요
 //    @Column(name = "체형임베딩")
@@ -49,7 +49,7 @@ public class User extends BaseEntity {
 //    private float[] bodyEmbedding;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "역할", nullable = false)
+    @Column(name = "role", nullable = false)
     @Builder.Default
     private Role role = Role.GUEST;
 
