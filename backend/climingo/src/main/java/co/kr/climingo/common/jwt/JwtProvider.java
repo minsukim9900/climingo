@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Date;
 
 @Component
@@ -18,12 +19,12 @@ public class JwtProvider {
 
     public JwtProvider(
             @Value("${jwt.key}") String key,
-            @Value("${jwt.access-token-ttl}") long accessTokenTtl,
-            @Value("${jwt.refresh-token-ttl}") long refreshTokenTtl
+            @Value("${jwt.access-token-ttl}") Duration accessTokenTtl,
+            @Value("${jwt.refresh-token-ttl}") Duration refreshTokenTtl
     ) {
         this.secretKey = Keys.hmacShaKeyFor(key.getBytes(StandardCharsets.UTF_8));
-        this.accessTokenTtl = accessTokenTtl;
-        this.refreshTokenTtl = refreshTokenTtl;
+        this.accessTokenTtl = accessTokenTtl.toMillis();
+        this.refreshTokenTtl = refreshTokenTtl.toMillis();
     }
 
     public String generateAccessToken(Long userId) {

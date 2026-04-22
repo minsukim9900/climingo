@@ -33,10 +33,10 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
     private String refreshTokenName;
 
     @Value("${jwt.access-token-ttl}")
-    private long accessTokenTtl;
+    private Duration accessTokenTtl;
 
     @Value("${jwt.refresh-token-ttl}")
-    private long refreshTokenTtl;
+    private Duration refreshTokenTtl;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
@@ -51,14 +51,14 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         String refreshToken = jwtProvider.generateRefreshToken(user.getId());
 
         // 쿠키 발급 (ttl 단위: ms → s 변환)
-        cookieUtil.addCookie(response, accessTokenName, accessToken, (int) (accessTokenTtl / 1000));
-        cookieUtil.addCookie(response, refreshTokenName, refreshToken, (int) (refreshTokenTtl / 1000));
+        cookieUtil.addCookie(response, accessTokenName, accessToken, (int) accessTokenTtl.toSeconds());
+        cookieUtil.addCookie(response, refreshTokenName, refreshToken, (int) refreshTokenTtl.toSeconds());
 
         // Redis에 Refresh Token 저장
         redisTemplate.opsForValue().set(
                 "refresh:" + user.getId(),
                 refreshToken,
-                Duration.ofMillis(refreshTokenTtl)
+                refreshTokenTtl
         );
 
         getRedirectStrategy().sendRedirect(request, response, "/swagger-ui.html");
