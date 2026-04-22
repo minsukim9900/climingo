@@ -1,0 +1,187 @@
+pipeline {
+    agent any
+
+    environment {
+        PROJECT_DIR = 'backend/climingo'
+        TEST_COMPOSE_FILE = 'compose-test.yml'
+        ENV_CREDENTIAL_ID = 'climingo-backend-env'
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Prepare Env File') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    withCredentials([file(credentialsId: "${ENV_CREDENTIAL_ID}", variable: 'ENV_FILE')]) {
+                        sh '''
+                            cp "$ENV_FILE" .env
+                            chmod 600 .env
+                            echo ".env file prepared"
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Check Branch') {
+            steps {
+                script {
+                    def branch = env.BRANCH_NAME ?: sh(
+                        script: "git rev-parse --abbrev-ref HEAD",
+                        returnStdout: true
+                    ).trim()
+
+                    echo "Current branch: ${branch}"
+
+                    def allowedBranches = [
+                        'develop',
+                        'feature/infra/S14P31A402-69-infra-jenkinsfile-ci'
+                    ]
+
+                    if (!allowedBranches.contains(branch)) {
+                        currentBuild.result = 'NOT_BUILT'
+                        error("허용된 브랜치가 아니므로 CI 종료")
+                    }
+                }
+            }
+        }
+
+        stage('Check Backend Changes') {
+            steps {
+                script {
+                    def changedFiles = sh(
+                        script: '''
+                            if [ -n "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" ] && [ "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" != "null" ]; then
+                              git diff --name-only "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" "$GIT_COMMIT"
+                            elif git rev-parse HEAD~1 >/dev/null 2>&1; then
+                              git diff --name-only HEAD~1 HEAD
+                            else
+                              git ls-tree --name-only -r HEAD
+                            fi
+                        ''',
+                        returnStdout: true
+                    ).trim()
+
+                    echo "Changed files:\\n${changedFiles}"
+
+                    def hasRelevantChanges = changedFiles
+                        ? changedFiles.split("\\n").any {
+                            it.startsWith("backend/climingo/") ||
+                            it == "infra/cicd/Jenkinsfile-backend-ci"
+                        }
+                        : false
+
+                    if (!hasRelevantChanges) {
+                        currentBuild.result = 'NOT_BUILT'
+                        error("backend/climingo 및 Jenkinsfile 변경 없음 → CI skip")
+                    }
+                }
+            }
+        }
+
+        stage('Clean Previous Test Environment') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        docker-compose -f ${TEST_COMPOSE_FILE} down -v --remove-orphans || true
+                    '''
+                }
+            }
+        }
+
+        stage('Start Test Containers') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        docker-compose --env-file .env -f ${TEST_COMPOSE_FILE} up -d
+                    '''
+                }
+            }
+        }
+
+        stage('Wait For Postgres') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        for i in $(seq 1 30); do
+                          STATUS=$(docker inspect --format='{{.State.Health.Status}}' climingo-test-postgres 2>/dev/null || echo "starting")
+                          if [ "$STATUS" = "healthy" ]; then
+                            echo "Postgres is healthy"
+                            exit 0
+                          fi
+                          echo "Waiting for Postgres... ($i)"
+                          sleep 2
+                        done
+
+                        echo "Postgres failed to become healthy"
+                        docker logs climingo-test-postgres || true
+                        exit 1
+                    '''
+                }
+            }
+        }
+
+        stage('Wait For Redis') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        for i in $(seq 1 30); do
+                          STATUS=$(docker inspect --format='{{.State.Health.Status}}' climingo-test-redis 2>/dev/null || echo "starting")
+                          if [ "$STATUS" = "healthy" ]; then
+                            echo "Redis is healthy"
+                            exit 0
+                          fi
+                          echo "Waiting for Redis... ($i)"
+                          sleep 2
+                        done
+
+                        echo "Redis failed to become healthy"
+                        docker logs climingo-test-redis || true
+                        exit 1
+                    '''
+                }
+            }
+        }
+
+        stage('Run Backend Tests') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        chmod +x ./gradlew
+                        ./gradlew clean test --info
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            dir("${PROJECT_DIR}") {
+                sh '''
+                    docker-compose -f ${TEST_COMPOSE_FILE} logs || true
+                    docker-compose -f ${TEST_COMPOSE_FILE} down -v --remove-orphans || true
+                    rm -f .env
+                '''
+            }
+        }
+
+        success {
+            echo 'Jenkins-backend-ci SUCCESS'
+        }
+
+        failure {
+            echo 'Jenkins-backend-ci FAILED'
+        }
+
+        aborted {
+            echo 'Jenkins-backend-ci ABORTED'
+        }
+    }
+}
