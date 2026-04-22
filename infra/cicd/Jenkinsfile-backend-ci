@@ -37,6 +37,7 @@ pipeline {
                 dir("${PROJECT_DIR}") {
                     withCredentials([file(credentialsId: "${TEST_YML_CREDENTIAL_ID}", variable: 'TEST_YML_FILE')]) {
                         sh '''
+                            mkdir -p src/test/resources
                             cp "$TEST_YML_FILE" src/test/resources/application-test.yml
                             sed -i 's/\r$//' src/test/resources/application-test.yml
                             chmod 600 src/test/resources/application-test.yml
