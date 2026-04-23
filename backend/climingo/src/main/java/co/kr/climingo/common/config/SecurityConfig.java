@@ -43,7 +43,9 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**",
                                 "/login/oauth2/**",
-                                "/oauth2/**"
+                                "/oauth2/**",
+                                "/auth/logout",
+                                "/auth/reissue"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
