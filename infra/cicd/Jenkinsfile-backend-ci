@@ -1,0 +1,216 @@
+pipeline {
+    agent any
+
+    environment {
+        PROJECT_DIR = 'backend/climingo'
+        TEST_COMPOSE_FILE = 'compose-ci.yml'
+        ENV_CREDENTIAL_ID = 'climingo-backend-env'
+        TEST_YML_CREDENTIAL_ID = 'climingo-application-test-yml'
+        COMPOSE_PROJECT_NAME = 'climingo-ci'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Prepare Test Config') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    withCredentials([
+                        file(credentialsId: "${ENV_CREDENTIAL_ID}", variable: 'ENV_FILE'),
+                        file(credentialsId: "${TEST_YML_CREDENTIAL_ID}", variable: 'TEST_YML_FILE')
+                    ]) {
+                        sh '''
+                            cp "$ENV_FILE" .env
+                            sed -i 's/\r$//' .env
+                            chmod 600 .env
+
+                            mkdir -p src/test/resources
+                            cp "$TEST_YML_FILE" src/test/resources/application-test.yml
+                            sed -i 's/\r$//' src/test/resources/application-test.yml
+                            chmod 600 src/test/resources/application-test.yml
+
+                            echo "test config prepared"
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Check Branch') {
+            steps {
+                script {
+                    def branch = env.BRANCH_NAME ?: sh(
+                        script: "git rev-parse --abbrev-ref HEAD",
+                        returnStdout: true
+                    ).trim()
+
+                    echo "Current branch: ${branch}"
+
+                    if (branch != 'develop') {
+                        currentBuild.result = 'NOT_BUILT'
+                        error("develop 브랜치가 아니므로 CI 종료")
+                    }
+                }
+            }
+        }
+
+        stage('Check Backend Changes') {
+            steps {
+                script {
+                    def changedFiles = sh(
+                        script: '''
+                            if [ -n "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" ] && [ "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" != "null" ]; then
+                              git diff --name-only "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" "$GIT_COMMIT"
+                            elif git rev-parse HEAD~1 >/dev/null 2>&1; then
+                              git diff --name-only HEAD~1 HEAD
+                            else
+                              git ls-tree --name-only -r HEAD
+                            fi
+                        ''',
+                        returnStdout: true
+                    ).trim()
+
+                    echo "Changed files:\\n${changedFiles}"
+
+                    def hasBackendChanges = changedFiles
+                        ? changedFiles.split("\\n").any {
+                            it.startsWith("backend/climingo/") ||
+                            it == "infra/cicd/Jenkinsfile-backend-ci"
+                        }
+                        : false
+
+                    if (!hasBackendChanges) {
+                        currentBuild.result = 'NOT_BUILT'
+                        error("backend/climingo 변경 없음 → CI skip")
+                    }
+                }
+            }
+        }
+
+        stage('Clean Previous Test Environment') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} down -v --remove-orphans || true
+                        sleep 3
+                    '''
+                }
+            }
+        }
+
+        stage('Start Test Containers') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        docker-compose -p ${COMPOSE_PROJECT_NAME} --env-file .env -f ${TEST_COMPOSE_FILE} up -d
+                    '''
+                }
+            }
+        }
+
+        stage('Connect Jenkins To Test Network') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        JENKINS_CONTAINER_ID=$(hostname)
+                        docker network connect ${COMPOSE_PROJECT_NAME}_default ${JENKINS_CONTAINER_ID} || true
+                    '''
+                }
+            }
+        }
+
+        stage('Wait For Postgres') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        for i in $(seq 1 30); do
+                          STATUS=$(docker inspect --format='{{.State.Health.Status}}' climingo-ci-postgres 2>/dev/null || echo "starting")
+                          if [ "$STATUS" = "healthy" ]; then
+                            echo "Postgres is healthy"
+                            exit 0
+                          fi
+                          echo "Waiting for Postgres... ($i)"
+                          sleep 2
+                        done
+
+                        echo "Postgres failed to become healthy"
+                        docker logs climingo-ci-postgres || true
+                        exit 1
+                    '''
+                }
+            }
+        }
+
+        stage('Wait For Redis') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        for i in $(seq 1 30); do
+                          STATUS=$(docker inspect --format='{{.State.Health.Status}}' climingo-ci-redis 2>/dev/null || echo "starting")
+                          if [ "$STATUS" = "healthy" ]; then
+                            echo "Redis is healthy"
+                            exit 0
+                          fi
+                          echo "Waiting for Redis... ($i)"
+                          sleep 2
+                        done
+
+                        echo "Redis failed to become healthy"
+                        docker logs climingo-ci-redis || true
+                        exit 1
+                    '''
+                }
+            }
+        }
+
+        stage('Run Backend Tests') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        set -a
+                        . ./.env
+                        set +a
+
+                        export SPRING_PROFILES_ACTIVE=test
+
+                        chmod +x ./gradlew
+                        ./gradlew clean test
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            dir("${PROJECT_DIR}") {
+                sh '''
+                    JENKINS_CONTAINER_ID=$(hostname)
+
+                    docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} logs || true
+                    docker network disconnect ${COMPOSE_PROJECT_NAME}_default ${JENKINS_CONTAINER_ID} || true
+                    docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} down -v --remove-orphans || true
+
+                    rm -f .env
+                    rm -f src/test/resources/application-test.yml
+                '''
+            }
+        }
+
+        success {
+            echo 'Jenkins-backend-ci SUCCESS'
+        }
+
+        failure {
+            echo 'Jenkins-backend-ci FAILED'
+        }
+
+        aborted {
+            echo 'Jenkins-backend-ci ABORTED'
+        }
+    }
+}
