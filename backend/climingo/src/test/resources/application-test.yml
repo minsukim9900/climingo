@@ -54,7 +54,7 @@ app:
     bucket: test-bucket
     prefix: images
 
-  domain: http://localhost:8080
+  domain: localhost
 
   base-url: http://localhost:8080
 
