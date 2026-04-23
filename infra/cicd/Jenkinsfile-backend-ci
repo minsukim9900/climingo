@@ -71,6 +71,10 @@ pipeline {
         REDIS_CONTAINER    = 'climingo-ci-redis'
     }
 
+    options {
+        skipDefaultCheckout(true)
+    }
+
     stages {
 
         // ================================
