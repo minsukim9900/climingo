@@ -46,6 +46,7 @@ public class User extends BaseEntity {
 //    @Array(length = 512) // 실제 모델 차원에 맞게 임베딩 차원 수 수정
 //    private float[] bodyEmbedding;
 
+
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
     private Role role = Role.GUEST;
