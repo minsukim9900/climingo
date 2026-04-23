@@ -54,7 +54,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         cookieUtil.addCookie(response, refreshTokenName, refreshToken, (int) refreshTokenTtl.toSeconds());
 
         redisTemplate.opsForValue().set(
-                "refresh:" + user.getId(),
+                AuthConstants.REDIS_REFRESH_TOKEN_PREFIX + user.getId(),
                 refreshToken,
                 refreshTokenTtl
         );
