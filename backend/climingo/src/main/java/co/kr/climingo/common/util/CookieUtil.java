@@ -3,6 +3,7 @@ package co.kr.climingo.common.util;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 
@@ -16,18 +17,16 @@ public class CookieUtil {
     private String domain;
 
     public void addCookie(HttpServletResponse response, String name, String value, int maxAge) {
-        boolean isLocal = domain.equals("localhost");
-
         ResponseCookie cookie = ResponseCookie.from(name, value)
                 .httpOnly(true)
-                .secure(!isLocal)
+                .secure(true)
                 .path("/")
-                .domain(isLocal ? null : domain)
+                .domain(domain)
                 .maxAge(maxAge)
                 .sameSite("None")
                 .build();
 
-        response.addHeader("Set-Cookie", cookie.toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
 
     public void deleteCookie(HttpServletResponse response, String name) {
@@ -39,7 +38,7 @@ public class CookieUtil {
                 .maxAge(0)
                 .sameSite("None")
                 .build();
-        response.addHeader("Set-Cookie", cookie.toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
 
     public Optional<String> getCookieValue(HttpServletRequest request, String name) {
