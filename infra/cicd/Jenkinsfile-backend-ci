@@ -32,8 +32,6 @@ pipeline {
                             cp "$TEST_YML_FILE" src/test/resources/application-test.yml
                             sed -i 's/\r$//' src/test/resources/application-test.yml
                             chmod 600 src/test/resources/application-test.yml
-
-                            echo "test config prepared"
                         '''
                     }
                 }
@@ -133,7 +131,6 @@ pipeline {
                             echo "Postgres is healthy"
                             exit 0
                           fi
-                          echo "Waiting for Postgres... ($i)"
                           sleep 2
                         done
 
@@ -155,7 +152,6 @@ pipeline {
                             echo "Redis is healthy"
                             exit 0
                           fi
-                          echo "Waiting for Redis... ($i)"
                           sleep 2
                         done
 
