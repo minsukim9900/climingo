@@ -108,13 +108,66 @@ pipeline {
             }
         }
 
+        stage('Start Test Containers') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        docker-compose -p ${COMPOSE_PROJECT_NAME} --env-file .env -f ${TEST_COMPOSE_FILE} up -d
+                    '''
+                }
+            }
+        }
+
+        stage('Wait For Postgres') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        for i in $(seq 1 30); do
+                          STATUS=$(docker inspect --format='{{.State.Health.Status}}' climingo-ci-postgres 2>/dev/null || echo "starting")
+                          if [ "$STATUS" = "healthy" ]; then
+                            echo "Postgres is healthy"
+                            exit 0
+                          fi
+                          echo "Waiting for Postgres... ($i)"
+                          sleep 2
+                        done
+
+                        echo "Postgres failed to become healthy"
+                        docker logs climingo-ci-postgres || true
+                        exit 1
+                    '''
+                }
+            }
+        }
+
+        stage('Wait For Redis') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        for i in $(seq 1 30); do
+                          STATUS=$(docker inspect --format='{{.State.Health.Status}}' climingo-ci-redis 2>/dev/null || echo "starting")
+                          if [ "$STATUS" = "healthy" ]; then
+                            echo "Redis is healthy"
+                            exit 0
+                          fi
+                          echo "Waiting for Redis... ($i)"
+                          sleep 2
+                        done
+
+                        echo "Redis failed to become healthy"
+                        docker logs climingo-ci-redis || true
+                        exit 1
+                    '''
+                }
+            }
+        }
+
         stage('Run Backend Tests') {
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
-                        docker-compose -p ${COMPOSE_PROJECT_NAME} --env-file .env -f ${TEST_COMPOSE_FILE} up \
-                          --abort-on-container-exit \
-                          --exit-code-from test-runner
+                        chmod +x ./gradlew
+                        ./gradlew clean test
                     '''
                 }
             }
