@@ -50,14 +50,9 @@ pipeline {
 
                     echo "Current branch: ${branch}"
 
-                    def allowedBranches = [
-                        'develop',
-                        'feature/infra/S14P31A402-69-infra-jenkinsfile-ci'
-                    ]
-
-                    if (!allowedBranches.contains(branch)) {
+                    if (branch != 'develop') {
                         currentBuild.result = 'NOT_BUILT'
-                        error("허용된 브랜치가 아니므로 CI 종료")
+                        error("develop 브랜치가 아니므로 CI 종료")
                     }
                 }
             }
@@ -81,17 +76,16 @@ pipeline {
 
                     echo "Changed files:\\n${changedFiles}"
 
-                    def hasRelevantChanges = changedFiles
+                    def hasBackendChanges = changedFiles
                         ? changedFiles.split("\\n").any {
                             it.startsWith("backend/climingo/") ||
-                            it == "infra/cicd/Jenkinsfile-backend-ci" ||
-                            it == "backend/climingo/compose-ci.yml"
+                            it == "infra/cicd/Jenkinsfile-backend-ci"
                         }
                         : false
 
-                    if (!hasRelevantChanges) {
+                    if (!hasBackendChanges) {
                         currentBuild.result = 'NOT_BUILT'
-                        error("backend/climingo 및 CI 관련 파일 변경 없음 → CI skip")
+                        error("backend/climingo 변경 없음 → CI skip")
                     }
                 }
             }
@@ -173,54 +167,6 @@ pipeline {
             }
         }
 
-        stage('Check Network Connectivity') {
-            steps {
-                dir("${PROJECT_DIR}") {
-                    sh '''
-                        echo "===== network ====="
-                        docker network inspect ${COMPOSE_PROJECT_NAME}_default >/dev/null
-
-                        echo "===== dns ====="
-                        getent hosts climingo-ci-postgres || true
-                        getent hosts climingo-ci-redis || true
-
-                        echo "===== tcp ====="
-                        python3 - <<'PY'
-import socket
-
-targets = [
-    ("climingo-ci-postgres", 5432),
-    ("climingo-ci-redis", 6379),
-]
-
-for host, port in targets:
-    try:
-        s = socket.create_connection((host, port), timeout=3)
-        print(f"[OK] {host}:{port}")
-        s.close()
-    except Exception as e:
-        print(f"[FAIL] {host}:{port} -> {e}")
-        raise
-PY
-                    '''
-                }
-            }
-        }
-
-        stage('Debug Test Config') {
-            steps {
-                dir("${PROJECT_DIR}") {
-                    sh '''
-                        echo "===== .env ====="
-                        cat .env | grep TEST_
-
-                        echo "===== application-test.yml ====="
-                        cat src/test/resources/application-test.yml
-                    '''
-                }
-            }
-        }
-
         stage('Run Backend Tests') {
             steps {
                 dir("${PROJECT_DIR}") {
@@ -228,6 +174,8 @@ PY
                         set -a
                         . ./.env
                         set +a
+
+                        export SPRING_PROFILES_ACTIVE=test
 
                         chmod +x ./gradlew
                         ./gradlew clean test
