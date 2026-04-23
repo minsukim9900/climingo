@@ -1,4 +1,18 @@
 spring:
+  batch:
+    jdbc:
+      initialize-schema: never
+
+  cloud:
+    aws:
+      region:
+        static: ap-northeast-2
+      credentials:
+        access-key: test
+        secret-key: test
+      s3:
+        enabled: false
+
   application:
     name: climingo-test
 
@@ -55,6 +69,8 @@ app:
     prefix: images
 
   domain: http://localhost:8080
+
+  base-url: http://localhost:8080
 
   cdn:
     base-url: http://localhost:8080
