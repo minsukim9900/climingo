@@ -1,4 +1,4 @@
-package co.kr.climingo.auth;
+package co.kr.climingo.auth.controller;
 
 import co.kr.climingo.common.response.ResponseBody;
 import lombok.extern.slf4j.Slf4j;
