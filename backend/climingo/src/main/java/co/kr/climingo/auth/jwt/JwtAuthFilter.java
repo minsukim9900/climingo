@@ -26,8 +26,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
 
-        log.info("[JwtFilter] 요청 URI: {}", request.getRequestURI());
-
         cookieUtil.getCookieValue(request, accessTokenName)
                 .filter(jwtProvider::validate)
                 .ifPresent(token -> {

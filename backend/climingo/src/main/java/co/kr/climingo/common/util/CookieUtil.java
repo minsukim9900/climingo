@@ -2,7 +2,6 @@ package co.kr.climingo.common.util;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
@@ -11,7 +10,6 @@ import java.util.Arrays;
 import java.util.Optional;
 
 @Component
-@Slf4j
 public class CookieUtil {
 
     @Value("${app.domain}")
@@ -28,8 +26,6 @@ public class CookieUtil {
                 .maxAge(maxAge)
                 .sameSite("None")
                 .build();
-
-        log.info("[Cookie] Set-Cookie 헤더: {}", cookie.toString());
 
         response.addHeader("Set-Cookie", cookie.toString());
     }

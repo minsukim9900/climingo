@@ -7,7 +7,6 @@ import co.kr.climingo.domain.user.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.core.Authentication;
@@ -20,7 +19,6 @@ import java.time.Duration;
 
 @Component
 @RequiredArgsConstructor
-@Slf4j
 public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
     private final JwtProvider jwtProvider;
@@ -49,8 +47,6 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         User user = userRepository.findByProviderId(providerId)
                 .orElseThrow(() -> new IllegalStateException("유저를 찾을 수 없습니다."));
 
-        log.info("[OAuth2] 토큰 발급 시작 - userId: {}", user.getId());
-
         String accessToken = jwtProvider.generateAccessToken(user.getId());
         String refreshToken = jwtProvider.generateRefreshToken(user.getId());
 
@@ -62,8 +58,6 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
                 refreshToken,
                 refreshTokenTtl
         );
-
-        log.info("[OAuth2] 쿠키 발급 완료 - userId: {}", user.getId());
 
         response.setContentType("text/html;charset=UTF-8");
         response.getWriter().write("""
