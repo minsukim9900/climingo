@@ -118,6 +118,17 @@ pipeline {
             }
         }
 
+        stage('Connect Jenkins To Test Network') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        JENKINS_CONTAINER_ID=$(hostname)
+                        docker network connect ${COMPOSE_PROJECT_NAME}_default ${JENKINS_CONTAINER_ID} || true
+                    '''
+                }
+            }
+        }
+
         stage('Wait For Postgres') {
             steps {
                 dir("${PROJECT_DIR}") {
@@ -162,10 +173,28 @@ pipeline {
             }
         }
 
+        stage('Debug Test Config') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        echo "===== .env ====="
+                        cat .env | grep TEST_
+
+                        echo "===== application-test.yml ====="
+                        cat src/test/resources/application-test.yml
+                    '''
+                }
+            }
+        }
+
         stage('Run Backend Tests') {
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
+                        set -a
+                        . ./.env
+                        set +a
+
                         chmod +x ./gradlew
                         ./gradlew clean test
                     '''

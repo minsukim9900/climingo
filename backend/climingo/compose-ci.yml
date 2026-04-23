@@ -2,8 +2,6 @@ services:
   postgres:
     image: pgvector/pgvector:0.8.0-pg15
     container_name: climingo-ci-postgres
-    ports:
-      - "127.0.0.1:${TEST_POSTGRES_PORT}:5432"
     environment:
       POSTGRES_USER: ${TEST_POSTGRES_USER}
       POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD}
@@ -17,8 +15,6 @@ services:
   redis:
     image: redis:7-alpine
     container_name: climingo-ci-redis
-    ports:
-      - "127.0.0.1:${TEST_REDIS_PORT}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
