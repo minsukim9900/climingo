@@ -173,6 +173,40 @@ pipeline {
             }
         }
 
+        stage('Check Network Connectivity') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        echo "===== network ====="
+                        docker network inspect ${COMPOSE_PROJECT_NAME}_default >/dev/null
+
+                        echo "===== dns ====="
+                        getent hosts climingo-ci-postgres || true
+                        getent hosts climingo-ci-redis || true
+
+                        echo "===== tcp ====="
+                        python3 - <<'PY'
+import socket
+
+targets = [
+    ("climingo-ci-postgres", 5432),
+    ("climingo-ci-redis", 6379),
+]
+
+for host, port in targets:
+    try:
+        s = socket.create_connection((host, port), timeout=3)
+        print(f"[OK] {host}:{port}")
+        s.close()
+    except Exception as e:
+        print(f"[FAIL] {host}:{port} -> {e}")
+        raise
+PY
+                    '''
+                }
+            }
+        }
+
         stage('Debug Test Config') {
             steps {
                 dir("${PROJECT_DIR}") {
@@ -207,8 +241,12 @@ pipeline {
         always {
             dir("${PROJECT_DIR}") {
                 sh '''
+                    JENKINS_CONTAINER_ID=$(hostname)
+
                     docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} logs || true
+                    docker network disconnect ${COMPOSE_PROJECT_NAME}_default ${JENKINS_CONTAINER_ID} || true
                     docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} down -v --remove-orphans || true
+
                     rm -f .env
                     rm -f src/test/resources/application-test.yml
                 '''
