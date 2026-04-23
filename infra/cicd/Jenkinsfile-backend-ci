@@ -3,20 +3,20 @@ pipeline {
 
     environment {
         // ================================
-        //  기본 경로 및 설정
+        // 기본 경로 및 설정
         // ================================
         PROJECT_DIR = 'backend/climingo'                  // 백엔드 프로젝트 위치
         TEST_COMPOSE_FILE = 'compose-ci.yml'              // CI 전용 docker-compose 파일
         COMPOSE_PROJECT_NAME = 'climingo-ci'              // docker-compose project 이름
 
         // ================================
-        //  Jenkins Credential ID
+        // Jenkins Credential ID
         // ================================
         ENV_CREDENTIAL_ID = 'climingo-backend-env'        // .env 파일
         TEST_YML_CREDENTIAL_ID = 'climingo-application-test-yml' // application-test.yml
 
         // ================================
-        //  컨테이너 이름 (compose와 반드시 일치해야 함)
+        // 컨테이너 이름 (compose와 반드시 일치해야 함)
         // ================================
         POSTGRES_CONTAINER = 'climingo-ci-postgres'
         REDIS_CONTAINER = 'climingo-ci-redis'
@@ -68,17 +68,19 @@ pipeline {
         stage('Check Branch') {
             steps {
                 script {
-                    def branch = env.BRANCH_NAME ?: sh(
-                        script: "git rev-parse --abbrev-ref HEAD",
-                        returnStdout: true
-                    ).trim()
+                    // 멀티브랜치/일반 파이프라인/Replay 상황까지 고려
+                    def branch = env.BRANCH_NAME ?: env.GIT_BRANCH ?: ''
 
-                    echo "Current branch: ${branch}"
+                    // origin/develop 형태면 develop으로 정규화
+                    branch = branch.replaceFirst(/^origin\\//, '').trim()
+
+                    echo "BRANCH_NAME: ${env.BRANCH_NAME}"
+                    echo "GIT_BRANCH: ${env.GIT_BRANCH}"
+                    echo "Resolved branch: ${branch}"
 
                     if (branch != 'develop') {
-                        echo "develop 브랜치가 아니므로 CI skip"
                         currentBuild.result = 'NOT_BUILT'
-                        return
+                        error("develop 브랜치가 아니므로 CI 종료")
                     }
                 }
             }
@@ -114,9 +116,8 @@ pipeline {
                         : false
 
                     if (!hasBackendChanges) {
-                        echo "backend 변경 없음 → CI skip"
                         currentBuild.result = 'NOT_BUILT'
-                        return
+                        error("backend/climingo 변경 없음 → CI skip")
                     }
                 }
             }
@@ -177,6 +178,7 @@ pipeline {
                             echo "Postgres is healthy"
                             exit 0
                           fi
+                          echo "Waiting for Postgres... ($i)"
                           sleep 2
                         done
 
@@ -201,6 +203,7 @@ pipeline {
                             echo "Redis is healthy"
                             exit 0
                           fi
+                          echo "Waiting for Redis... ($i)"
                           sleep 2
                         done
 
@@ -235,7 +238,7 @@ pipeline {
     }
 
     // ================================
-    //  후처리 (항상 실행)
+    // 후처리 (항상 실행)
     // ================================
     post {
         always {
