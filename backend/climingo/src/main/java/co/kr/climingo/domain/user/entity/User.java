@@ -8,8 +8,6 @@ import lombok.*;
 @Table(name = "users")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor
-@Builder
 public class User extends BaseEntity {
 
     @Id
@@ -50,8 +48,28 @@ public class User extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
-    @Builder.Default
     private Role role = Role.GUEST;
+
+    @Builder(access = AccessLevel.PRIVATE)
+    private User(String providerId, String email, String profileImageUrl, Role role) {
+        this.providerId = providerId;
+        this.email = email;
+        this.profileImageUrl = profileImageUrl;
+        this.role = role;
+    }
+
+    public static User of(String providerId, String email, String profileImageUrl) {
+        return User.builder()
+                .providerId(providerId)
+                .email(email)
+                .profileImageUrl(profileImageUrl)
+                .role(Role.USER)
+                .build();
+    }
+
+    public void updateNickname(String nickname) {
+        this.nickname = nickname;
+    }
 
     public enum Gender {
         M, F

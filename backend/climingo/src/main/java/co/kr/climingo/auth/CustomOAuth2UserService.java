@@ -21,11 +21,9 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         OAuth2UserInfo userInfo = OAuth2UserInfo.ofGoogle(oAuth2User.getAttributes());
 
         userRepository.findByProviderId(userInfo.providerId())
-                .orElseGet(() -> userRepository.save(User.builder()
-                        .email(userInfo.email())
-                        .profileImageUrl(userInfo.profileImageUrl())
-                        .providerId(userInfo.providerId())
-                        .build()));
+                .orElseGet(() -> userRepository.save(
+                        User.of(userInfo.providerId(), userInfo.email(), userInfo.profileImageUrl())
+                ));
 
         return oAuth2User;
     }
