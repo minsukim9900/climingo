@@ -1,14 +1,15 @@
 package co.kr.climingo.auth;
 
 import co.kr.climingo.auth.jwt.JwtProvider;
+import co.kr.climingo.auth.service.RefreshTokenService;
 import co.kr.climingo.common.util.CookieUtil;
 import co.kr.climingo.domain.user.entity.User;
 import co.kr.climingo.domain.user.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
@@ -19,12 +20,16 @@ import java.time.Duration;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
     private final JwtProvider jwtProvider;
     private final CookieUtil cookieUtil;
     private final UserRepository userRepository;
-    private final RedisTemplate<String, String> redisTemplate;
+    private final RefreshTokenService refreshTokenService;
+
+    @Value("${app.base-url}")
+    private String baseUrl;
 
     @Value("${jwt.access-token-name}")
     private String accessTokenName;
@@ -53,23 +58,8 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         cookieUtil.addCookie(response, accessTokenName, accessToken, (int) accessTokenTtl.toSeconds());
         cookieUtil.addCookie(response, refreshTokenName, refreshToken, (int) refreshTokenTtl.toSeconds());
 
-        redisTemplate.opsForValue().set(
-                "refresh:" + user.getId(),
-                refreshToken,
-                refreshTokenTtl
-        );
+        refreshTokenService.save(user.getId(), refreshToken);
 
-        response.setContentType("text/html;charset=UTF-8");
-        response.getWriter().write("""
-            <html>
-            <body>
-            <script>
-                document.cookie = "ACCESS_TOKEN=%s; path=/; max-age=1800; SameSite=Lax";
-                document.cookie = "REFRESH_TOKEN=%s; path=/; max-age=604800; SameSite=Lax";
-                window.location.href = "/swagger-ui.html";
-            </script>
-            </body>
-            </html>
-            """.formatted(accessToken, refreshToken));
+        response.sendRedirect(baseUrl + "/swagger-ui.html");
     }
 }
