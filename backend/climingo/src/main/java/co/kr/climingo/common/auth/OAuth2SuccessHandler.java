@@ -7,6 +7,7 @@ import co.kr.climingo.domain.user.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.core.Authentication;
@@ -19,6 +20,7 @@ import java.time.Duration;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
     private final JwtProvider jwtProvider;
@@ -47,20 +49,33 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         User user = userRepository.findByProviderId(providerId)
                 .orElseThrow(() -> new IllegalStateException("유저를 찾을 수 없습니다."));
 
+        log.info("[OAuth2] 토큰 발급 시작 - userId: {}", user.getId());
+
         String accessToken = jwtProvider.generateAccessToken(user.getId());
         String refreshToken = jwtProvider.generateRefreshToken(user.getId());
 
-        // 쿠키 발급 (ttl 단위: ms → s 변환)
         cookieUtil.addCookie(response, accessTokenName, accessToken, (int) accessTokenTtl.toSeconds());
         cookieUtil.addCookie(response, refreshTokenName, refreshToken, (int) refreshTokenTtl.toSeconds());
 
-        // Redis에 Refresh Token 저장
         redisTemplate.opsForValue().set(
                 "refresh:" + user.getId(),
                 refreshToken,
                 refreshTokenTtl
         );
 
-        getRedirectStrategy().sendRedirect(request, response, "/swagger-ui.html");
+        log.info("[OAuth2] 쿠키 발급 완료 - userId: {}", user.getId());
+
+        response.setContentType("text/html;charset=UTF-8");
+        response.getWriter().write("""
+            <html>
+            <body>
+            <script>
+                document.cookie = "ACCESS_TOKEN=%s; path=/; max-age=1800; SameSite=Lax";
+                document.cookie = "REFRESH_TOKEN=%s; path=/; max-age=604800; SameSite=Lax";
+                window.location.href = "/swagger-ui.html";
+            </script>
+            </body>
+            </html>
+            """.formatted(accessToken, refreshToken));
     }
 }
