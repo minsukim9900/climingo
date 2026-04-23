@@ -1,4 +1,4 @@
-package co.kr.climingo.common.jwt;
+package co.kr.climingo.auth.jwt;
 
 import co.kr.climingo.common.util.CookieUtil;
 import jakarta.servlet.FilterChain;

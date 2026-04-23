@@ -1,9 +1,9 @@
 package co.kr.climingo.common.config;
 
-import co.kr.climingo.common.auth.CustomOAuth2UserService;
-import co.kr.climingo.common.auth.OAuth2SuccessHandler;
-import co.kr.climingo.common.jwt.JwtAuthFilter;
-import co.kr.climingo.common.jwt.JwtProvider;
+import co.kr.climingo.auth.CustomOAuth2UserService;
+import co.kr.climingo.auth.OAuth2SuccessHandler;
+import co.kr.climingo.auth.jwt.JwtAuthFilter;
+import co.kr.climingo.auth.jwt.JwtProvider;
 import co.kr.climingo.common.util.CookieUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;

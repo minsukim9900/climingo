@@ -1,6 +1,6 @@
-package co.kr.climingo.common.auth;
+package co.kr.climingo.auth;
 
-import co.kr.climingo.common.jwt.JwtProvider;
+import co.kr.climingo.auth.jwt.JwtProvider;
 import co.kr.climingo.common.util.CookieUtil;
 import co.kr.climingo.domain.user.entity.User;
 import co.kr.climingo.domain.user.repository.UserRepository;

@@ -1,4 +1,4 @@
-package co.kr.climingo.common.auth;
+package co.kr.climingo.auth;
 
 import java.util.Map;
 

@@ -1,4 +1,4 @@
-package co.kr.climingo.common.auth;
+package co.kr.climingo.auth;
 
 import co.kr.climingo.domain.user.entity.User;
 import co.kr.climingo.domain.user.repository.UserRepository;
