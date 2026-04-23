@@ -1,0 +1,24 @@
+#!/bin/sh
+
+FORBIDDEN_HTTPS_URL="https://lab.ssafy.com/s14-final/S14P31A402.git"
+FORBIDDEN_SSH_URL="git@lab.ssafy.com:s14-final/S14P31A402.git"
+FORBIDDEN_REF="refs/heads/master"
+
+remote="$1"
+url="$2"
+
+if [ "$url" != "$FORBIDDEN_HTTPS_URL" -a "$url" != "$FORBIDDEN_SSH_URL" ]
+then
+    exit 0
+fi
+
+while read local_ref local_sha remote_ref remote_sha
+do
+    if [ "$remote_ref" = "$FORBIDDEN_REF" ]
+    then
+        echo "Do not push directly to master."
+        exit 1
+    fi
+done
+
+exit 0
