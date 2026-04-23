@@ -2,20 +2,41 @@ pipeline {
     agent any
 
     environment {
-        PROJECT_DIR = 'backend/climingo'
-        TEST_COMPOSE_FILE = 'compose-ci.yml'
-        ENV_CREDENTIAL_ID = 'climingo-backend-env'
-        TEST_YML_CREDENTIAL_ID = 'climingo-application-test-yml'
-        COMPOSE_PROJECT_NAME = 'climingo-ci'
+        // ================================
+        //  기본 경로 및 설정
+        // ================================
+        PROJECT_DIR = 'backend/climingo'                  // 백엔드 프로젝트 위치
+        TEST_COMPOSE_FILE = 'compose-ci.yml'              // CI 전용 docker-compose 파일
+        COMPOSE_PROJECT_NAME = 'climingo-ci'              // docker-compose project 이름
+
+        // ================================
+        //  Jenkins Credential ID
+        // ================================
+        ENV_CREDENTIAL_ID = 'climingo-backend-env'        // .env 파일
+        TEST_YML_CREDENTIAL_ID = 'climingo-application-test-yml' // application-test.yml
+
+        // ================================
+        //  컨테이너 이름 (compose와 반드시 일치해야 함)
+        // ================================
+        POSTGRES_CONTAINER = 'climingo-ci-postgres'
+        REDIS_CONTAINER = 'climingo-ci-redis'
     }
 
     stages {
+
+        // ================================
+        // 1. 코드 체크아웃
+        // ================================
         stage('Checkout') {
             steps {
                 checkout scm
             }
         }
 
+        // ================================
+        // 2. 테스트용 설정 파일 준비
+        // - Jenkins Credential에서 파일을 받아 workspace에 복사
+        // ================================
         stage('Prepare Test Config') {
             steps {
                 dir("${PROJECT_DIR}") {
@@ -24,13 +45,15 @@ pipeline {
                         file(credentialsId: "${TEST_YML_CREDENTIAL_ID}", variable: 'TEST_YML_FILE')
                     ]) {
                         sh '''
+                            # .env 파일 준비
                             cp "$ENV_FILE" .env
-                            sed -i 's/\r$//' .env
+                            sed -i 's/\\r$//' .env
                             chmod 600 .env
 
+                            # application-test.yml 준비
                             mkdir -p src/test/resources
                             cp "$TEST_YML_FILE" src/test/resources/application-test.yml
-                            sed -i 's/\r$//' src/test/resources/application-test.yml
+                            sed -i 's/\\r$//' src/test/resources/application-test.yml
                             chmod 600 src/test/resources/application-test.yml
                         '''
                     }
@@ -38,6 +61,10 @@ pipeline {
             }
         }
 
+        // ================================
+        // 3. 브랜치 검사
+        // - develop 브랜치에서만 CI 실행
+        // ================================
         stage('Check Branch') {
             steps {
                 script {
@@ -49,13 +76,18 @@ pipeline {
                     echo "Current branch: ${branch}"
 
                     if (branch != 'develop') {
+                        echo "develop 브랜치가 아니므로 CI skip"
                         currentBuild.result = 'NOT_BUILT'
-                        error("develop 브랜치가 아니므로 CI 종료")
+                        return
                     }
                 }
             }
         }
 
+        // ================================
+        // 4. 백엔드 변경 여부 확인
+        // - 변경된 파일이 backend/climingo 경로에 있을 때만 CI 실행
+        // ================================
         stage('Check Backend Changes') {
             steps {
                 script {
@@ -82,13 +114,17 @@ pipeline {
                         : false
 
                     if (!hasBackendChanges) {
+                        echo "backend 변경 없음 → CI skip"
                         currentBuild.result = 'NOT_BUILT'
-                        error("backend/climingo 변경 없음 → CI skip")
+                        return
                     }
                 }
             }
         }
 
+        // ================================
+        // 5. 이전 테스트 환경 정리
+        // ================================
         stage('Clean Previous Test Environment') {
             steps {
                 dir("${PROJECT_DIR}") {
@@ -100,6 +136,9 @@ pipeline {
             }
         }
 
+        // ================================
+        // 6. 테스트용 컨테이너 실행
+        // ================================
         stage('Start Test Containers') {
             steps {
                 dir("${PROJECT_DIR}") {
@@ -110,6 +149,10 @@ pipeline {
             }
         }
 
+        // ================================
+        // 7. Jenkins 컨테이너를 테스트 네트워크에 연결
+        // - Jenkins도 같은 네트워크에 있어야 DB/Redis 접근 가능
+        // ================================
         stage('Connect Jenkins To Test Network') {
             steps {
                 dir("${PROJECT_DIR}") {
@@ -121,12 +164,15 @@ pipeline {
             }
         }
 
+        // ================================
+        // 8. Postgres Health Check 대기
+        // ================================
         stage('Wait For Postgres') {
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
                         for i in $(seq 1 30); do
-                          STATUS=$(docker inspect --format='{{.State.Health.Status}}' climingo-ci-postgres 2>/dev/null || echo "starting")
+                          STATUS=$(docker inspect --format='{{.State.Health.Status}}' ${POSTGRES_CONTAINER} 2>/dev/null || echo "starting")
                           if [ "$STATUS" = "healthy" ]; then
                             echo "Postgres is healthy"
                             exit 0
@@ -135,19 +181,22 @@ pipeline {
                         done
 
                         echo "Postgres failed to become healthy"
-                        docker logs climingo-ci-postgres || true
+                        docker logs ${POSTGRES_CONTAINER} || true
                         exit 1
                     '''
                 }
             }
         }
 
+        // ================================
+        // 9. Redis Health Check 대기
+        // ================================
         stage('Wait For Redis') {
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
                         for i in $(seq 1 30); do
-                          STATUS=$(docker inspect --format='{{.State.Health.Status}}' climingo-ci-redis 2>/dev/null || echo "starting")
+                          STATUS=$(docker inspect --format='{{.State.Health.Status}}' ${REDIS_CONTAINER} 2>/dev/null || echo "starting")
                           if [ "$STATUS" = "healthy" ]; then
                             echo "Redis is healthy"
                             exit 0
@@ -156,17 +205,21 @@ pipeline {
                         done
 
                         echo "Redis failed to become healthy"
-                        docker logs climingo-ci-redis || true
+                        docker logs ${REDIS_CONTAINER} || true
                         exit 1
                     '''
                 }
             }
         }
 
+        // ================================
+        // 10. 백엔드 테스트 실행
+        // ================================
         stage('Run Backend Tests') {
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
+                        # .env 환경 변수 export
                         set -a
                         . ./.env
                         set +a
@@ -181,16 +234,25 @@ pipeline {
         }
     }
 
+    // ================================
+    //  후처리 (항상 실행)
+    // ================================
     post {
         always {
             dir("${PROJECT_DIR}") {
                 sh '''
                     JENKINS_CONTAINER_ID=$(hostname)
 
+                    # 로그 출력
                     docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} logs || true
+
+                    # 네트워크 연결 해제
                     docker network disconnect ${COMPOSE_PROJECT_NAME}_default ${JENKINS_CONTAINER_ID} || true
+
+                    # 컨테이너 종료 및 볼륨 제거
                     docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} down -v --remove-orphans || true
 
+                    # 민감 파일 삭제
                     rm -f .env
                     rm -f src/test/resources/application-test.yml
                 '''
