@@ -31,7 +31,7 @@ climingo-ai
 │  ├─ __init__.py
 │  └─ main.py
 ├─ .dockerignore
-├─ .env.sample
+├─ .env.example
 ├─ compose.yml
 ├─ Dockerfile
 └─ requirements.txt
@@ -50,7 +50,7 @@ climingo-ai
   - 향후 OpenCV/MediaPipe/영상 처리 확장을 고려해 `ffmpeg`, `libgl1`, `libglib2.0-0` 등 공통 런타임 패키지를 포함했습니다.
 - `compose.yml`
   - 로컬/서버에서 `climingo-ai` 컨테이너를 띄우기 위한 기본 실행 구성입니다.
-- `.env.sample`
+- `.env.example`
   - 환경 변수 템플릿입니다.
 
 ## 현재 제공 API
@@ -79,7 +79,7 @@ climingo-ai
 PowerShell 기준:
 
 ```powershell
-Copy-Item .env.sample .env
+Copy-Item .env.example .env
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -95,7 +95,7 @@ http://localhost:8000/api/v1/health
 ### 2. Docker Compose 실행
 
 ```powershell
-Copy-Item .env.sample .env
+Copy-Item .env.example .env
 docker compose -f compose.yml up --build -d
 ```
 

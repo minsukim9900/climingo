@@ -31,7 +31,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000 --env-file .env
 
 ### 순서
 
-1. `ai/climingo` 디렉토리로 이동합니다.
+1. `ai/climingo-ai` 디렉토리로 이동합니다.
 2. `.env.example`을 복사해서 `.env`를 만듭니다.
 3. 가상환경을 만들고 의존성을 설치합니다.
 4. `uvicorn`으로 서버를 띄웁니다.
