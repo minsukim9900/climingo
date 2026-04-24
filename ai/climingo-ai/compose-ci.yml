@@ -1,0 +1,23 @@
+services:
+  climingo-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: climingo-ai:ci
+    container_name: climingo-ai-ci
+    env_file:
+      - .env
+    environment:
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8000
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health').read()"
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20

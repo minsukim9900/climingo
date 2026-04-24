@@ -1,0 +1,297 @@
+// ================================
+// 공통 유틸 함수
+// ================================
+
+/**
+ * 특정 컨테이너가 healthy 상태가 될 때까지 대기
+ * @param containerName  docker 컨테이너 이름
+ * @param maxRetries     최대 재시도 횟수 (기본 30회 × 2초 = 60초)
+ */
+def waitForContainer(String containerName, int maxRetries = 30) {
+    for (int i = 1; i <= maxRetries; i++) {
+        def status = sh(
+            script: "docker inspect --format='{{.State.Health.Status}}' ${containerName} 2>/dev/null || echo 'starting'",
+            returnStdout: true
+        ).trim()
+
+        if (status == 'healthy') {
+            echo "${containerName} is healthy"
+            return
+        }
+        echo "Waiting for ${containerName}... (${i}/${maxRetries}) status=${status}"
+        sleep 2
+    }
+
+    sh "docker logs ${containerName} || true"
+    error("${containerName} failed to become healthy within ${maxRetries * 2}s")
+}
+
+/**
+ * Jenkins 컨테이너 ID 조회 (hostname 폴백 포함)
+ */
+def getJenkinsContainerId() {
+    return sh(
+        script: '''
+            # /etc/hostname → docker inspect 순으로 시도
+            ID=$(cat /etc/hostname 2>/dev/null | tr -d '\\n')
+            if docker inspect "$ID" > /dev/null 2>&1; then
+                echo "$ID"
+            else
+                hostname
+            fi
+        ''',
+        returnStdout: true
+    ).trim()
+}
+
+// ================================
+// 파이프라인 정의
+// ================================
+pipeline {
+    agent any
+
+    environment {
+        // ================================
+        // 기본 경로 및 설정
+        // ================================
+        PROJECT_DIR          = 'ai/climingo-ai'
+        TEST_COMPOSE_FILE    = 'compose-ci.yml'
+        COMPOSE_PROJECT_NAME = 'climingo-ai-ci'
+
+        // ================================
+        // Jenkins Credential ID
+        // ================================
+        ENV_CREDENTIAL_ID = 'climingo-ai-env'
+
+        // ================================
+        // 컨테이너 이름 (compose-ci.yml과 반드시 일치)
+        // ================================
+        AI_CONTAINER = 'climingo-ai-ci'
+    }
+
+    stages {
+
+        // ================================
+        // 1. 코드 체크아웃
+        // ================================
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        // ================================
+        // 2. 브랜치 검사
+        // - Checkout 이후 git 정보가 확정된 상태에서 판별
+        // ================================
+        stage('Check Branch') {
+            steps {
+                script {
+                    def branch = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '')
+                        .replaceFirst(/^origin\//, '')
+                        .trim()
+
+                    echo "BRANCH_NAME    : ${env.BRANCH_NAME}"
+                    echo "GIT_BRANCH     : ${env.GIT_BRANCH}"
+                    echo "Resolved branch: ${branch}"
+
+                    if (branch != 'develop') {
+                        currentBuild.result = 'NOT_BUILT'
+                        error("develop 브랜치가 아니므로 CI 종료 (branch=${branch})")
+                    }
+                }
+            }
+        }
+
+        // ================================
+        // 3. AI 변경 여부 확인
+        // - 변경된 파일이 ai/climingo-ai 또는 AI CI 설정에 있을 때만 실행
+        // - 변경 감지 실패(빈 결과) 시 안전하게 빌드 진행
+        // ================================
+        stage('Check AI Changes') {
+            steps {
+                script {
+                    def changedFiles = sh(
+                        script: '''
+                            if [ -n "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" ] && \
+                               [ "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" != "null" ] && \
+                               git cat-file -e "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" 2>/dev/null; then
+                                git diff --name-only "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" "$GIT_COMMIT"
+                            elif git rev-parse HEAD~1 >/dev/null 2>&1; then
+                                git diff --name-only HEAD~1 HEAD
+                            else
+                                # 첫 커밋 등 비교 불가 → 전체 파일 목록 반환
+                                git ls-tree --name-only -r HEAD
+                            fi
+                        ''',
+                        returnStdout: true
+                    ).trim()
+
+                    echo "Changed files:\n${changedFiles ?: '(none detected)'}"
+
+                    // 변경 감지 실패 시 빌드 실행 (skip보다 안전)
+                    def hasAiChanges = changedFiles?.trim()
+                        ? changedFiles.split('\n').any { line ->
+                            line.startsWith('ai/climingo-ai/') ||
+                            line == 'infra/cicd/Jenkinsfile-ai-ci'
+                          }
+                        : true
+
+                    if (!hasAiChanges) {
+                        currentBuild.result = 'NOT_BUILT'
+                        error("ai/climingo-ai 변경 없음 → CI skip")
+                    }
+                }
+            }
+        }
+
+        // ================================
+        // 4. 테스트용 설정 파일 준비
+        // - Jenkins Credential에서 파일을 받아 workspace에 복사
+        // ================================
+        stage('Prepare Test Config') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    withCredentials([
+                        file(credentialsId: "${ENV_CREDENTIAL_ID}", variable: 'ENV_FILE')
+                    ]) {
+                        sh '''
+                            # .env 파일 준비
+                            cp "$ENV_FILE" .env
+                            sed -i 's/\\r$//' .env
+                            chmod 600 .env
+                        '''
+                    }
+                }
+            }
+        }
+
+        // ================================
+        // 5. 이전 테스트 환경 정리
+        // ================================
+        stage('Clean Previous Test Environment') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        docker-compose -p ${COMPOSE_PROJECT_NAME} \
+                            -f ${TEST_COMPOSE_FILE} \
+                            down -v --remove-orphans || true
+                        sleep 3
+                    '''
+                }
+            }
+        }
+
+        // ================================
+        // 6. 테스트용 컨테이너 실행
+        // - AI는 Dockerfile 빌드가 필요하므로 --build 옵션 포함
+        // ================================
+        stage('Start Test Containers') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        docker-compose \
+                            -p ${COMPOSE_PROJECT_NAME} \
+                            -f ${TEST_COMPOSE_FILE} \
+                            up -d --build
+                    '''
+                }
+            }
+        }
+
+        // ================================
+        // 7. Jenkins 컨테이너를 테스트 네트워크에 연결
+        // - Jenkins도 같은 네트워크에 있어야 컨테이너 접근 가능
+        // ================================
+        stage('Connect Jenkins To Test Network') {
+            steps {
+                script {
+                    def jenkinsId = getJenkinsContainerId()
+                    echo "Jenkins container ID: ${jenkinsId}"
+                    sh "docker network connect ${COMPOSE_PROJECT_NAME}_default ${jenkinsId} || true"
+                }
+            }
+        }
+
+        // ================================
+        // 8. AI Health Check 대기
+        // - waitForContainer() 공통 함수로 AI 컨테이너 헬스 확인
+        // ================================
+        stage('Wait For Services') {
+            steps {
+                script {
+                    waitForContainer(env.AI_CONTAINER)
+                }
+            }
+        }
+
+        // ================================
+        // 9. AI Smoke 검증
+        // - docker exec로 컨테이너 내부에서 /api/v1/health 직접 호출
+        // - 응답 본문에 status=ok 키가 포함되는지 확인 (healthy 상태와 이중 확인)
+        // ================================
+        stage('Run AI Smoke Verification') {
+            steps {
+                sh '''
+                    BODY=$(docker exec ${AI_CONTAINER} python -c "from urllib.request import urlopen; print(urlopen('http://127.0.0.1:8000/api/v1/health').read().decode())")
+                    echo "Health response: ${BODY}"
+                    echo "${BODY}" | grep -qE '"status":[[:space:]]*"ok"' || {
+                        echo "ERROR: health response missing status=ok"
+                        exit 1
+                    }
+                '''
+            }
+        }
+    }
+
+    // ================================
+    // 후처리 (항상 실행)
+    // ================================
+    post {
+        always {
+            script {
+                // PROJECT_DIR이 아직 존재하지 않을 수 있으므로 방어 처리
+                if (!fileExists("${PROJECT_DIR}")) {
+                    echo "PROJECT_DIR not found — skipping cleanup"
+                    return
+                }
+
+                dir("${PROJECT_DIR}") {
+                    script {
+                        def jenkinsId = getJenkinsContainerId()
+
+                        sh """
+                            # 로그 출력
+                            docker-compose -p ${COMPOSE_PROJECT_NAME} \
+                                -f ${TEST_COMPOSE_FILE} logs || true
+
+                            # 네트워크 연결 해제
+                            docker network disconnect \
+                                ${COMPOSE_PROJECT_NAME}_default ${jenkinsId} || true
+
+                            # 컨테이너 종료 및 볼륨 제거
+                            docker-compose -p ${COMPOSE_PROJECT_NAME} \
+                                -f ${TEST_COMPOSE_FILE} \
+                                down -v --remove-orphans || true
+
+                            # 민감 파일 삭제
+                            rm -f .env
+                        """
+                    }
+                }
+            }
+        }
+
+        success {
+            echo '✅ Jenkins-ai-ci SUCCESS'
+        }
+
+        failure {
+            echo '❌ Jenkins-ai-ci FAILED'
+        }
+
+        aborted {
+            echo '⚠️  Jenkins-ai-ci ABORTED'
+        }
+    }
+}
