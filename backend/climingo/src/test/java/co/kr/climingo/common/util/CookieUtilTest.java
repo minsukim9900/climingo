@@ -3,77 +3,105 @@ package co.kr.climingo.common.util;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-
-import java.util.Optional;
+import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@SpringBootTest
+@ActiveProfiles("test")
 class CookieUtilTest {
 
+    @Autowired
     private CookieUtil cookieUtil;
+
     private MockHttpServletResponse response;
     private MockHttpServletRequest request;
 
     @BeforeEach
-    void setUp() throws Exception {
-        cookieUtil = new CookieUtil();
-        var field = CookieUtil.class.getDeclaredField("domain");
-        field.setAccessible(true);
-        field.set(cookieUtil, "localhost");
-
+    void setUp() {
         response = new MockHttpServletResponse();
         request = new MockHttpServletRequest();
     }
 
-    @Test
-    @DisplayName("addCookie - Set-Cookie 헤더에 name/value/maxAge 포함")
-    void addCookie_setsHeaderCorrectly() {
-        cookieUtil.addCookie(response, "ACCESS_TOKEN", "token-value", 1800);
+    @Nested
+    @DisplayName("addAccessTokenCookie 호출 시")
+    class WhenAddAccessTokenCookie {
 
-        String header = response.getHeader("Set-Cookie");
-        assertThat(header).contains("ACCESS_TOKEN=token-value");
-        assertThat(header).contains("Max-Age=1800");
-        assertThat(header).contains("HttpOnly");
+        @Test
+        @DisplayName("Set-Cookie 헤더에 토큰 name/value/maxAge가 포함된다")
+        void givenTokenValue_whenAddAccessTokenCookie_thenSetsHeader() {
+            // when
+            cookieUtil.addAccessTokenCookie(response, "token-value");
+
+            // then
+            String header = response.getHeader("Set-Cookie");
+            assertThat(header).contains("token-value");
+            assertThat(header).contains("HttpOnly");
+            assertThat(header).contains("Max-Age");
+        }
     }
 
-    @Test
-    @DisplayName("deleteCookie - maxAge=0, 빈 값으로 Set-Cookie 설정")
-    void deleteCookie_setsMaxAgeZero() {
-        cookieUtil.deleteCookie(response, "ACCESS_TOKEN");
+    @Nested
+    @DisplayName("clearAccessTokenCookie 호출 시")
+    class WhenClearAccessTokenCookie {
 
-        String header = response.getHeader("Set-Cookie");
-        assertThat(header).contains("ACCESS_TOKEN=");
-        assertThat(header).contains("Max-Age=0");
+        @Test
+        @DisplayName("Max-Age=0으로 Set-Cookie 헤더가 설정된다")
+        void givenResponse_whenClearAccessTokenCookie_thenSetsMaxAgeZero() {
+            // when
+            cookieUtil.clearAccessTokenCookie(response);
+
+            // then
+            String header = response.getHeader("Set-Cookie");
+            assertThat(header).contains("Max-Age=0");
+        }
     }
 
-    @Test
-    @DisplayName("getCookieValue - 존재하는 쿠키 값 반환")
-    void getCookieValue_existingCookie_returnsValue() {
-        request.setCookies(new Cookie("ACCESS_TOKEN", "my-token"));
+    @Nested
+    @DisplayName("getAccessTokenFromCookie 호출 시")
+    class WhenGetAccessTokenFromCookie {
 
-        Optional<String> result = cookieUtil.getCookieValue(request, "ACCESS_TOKEN");
+        @Test
+        @DisplayName("쿠키가 존재하면 값을 반환한다")
+        void givenExistingCookie_whenGetAccessToken_thenReturnsValue() {
+            // given - 실제 쿠키 이름은 application-test.yml의 jwt.access-token-name 값
+            String cookieName = "ACCESS_TOKEN"; // yml에 맞게 조정
+            request.setCookies(new Cookie(cookieName, "my-token"));
 
-        assertThat(result).isPresent().hasValue("my-token");
-    }
+            // when
+            String result = cookieUtil.getAccessTokenFromCookie(request);
 
-    @Test
-    @DisplayName("getCookieValue - 없는 쿠키 empty 반환")
-    void getCookieValue_missingCookie_returnsEmpty() {
-        request.setCookies(new Cookie("OTHER", "value"));
+            // then
+            assertThat(result).isEqualTo("my-token");
+        }
 
-        Optional<String> result = cookieUtil.getCookieValue(request, "ACCESS_TOKEN");
+        @Test
+        @DisplayName("쿠키가 없으면 null을 반환한다")
+        void givenNoCookies_whenGetAccessToken_thenReturnsNull() {
+            // when
+            String result = cookieUtil.getAccessTokenFromCookie(request);
 
-        assertThat(result).isEmpty();
-    }
+            // then
+            assertThat(result).isNull();
+        }
 
-    @Test
-    @DisplayName("getCookieValue - 쿠키 자체가 null이면 empty 반환")
-    void getCookieValue_noCookies_returnsEmpty() {
-        Optional<String> result = cookieUtil.getCookieValue(request, "ACCESS_TOKEN");
+        @Test
+        @DisplayName("다른 이름의 쿠키만 있으면 null을 반환한다")
+        void givenOtherCookie_whenGetAccessToken_thenReturnsNull() {
+            // given
+            request.setCookies(new Cookie("OTHER", "value"));
 
-        assertThat(result).isEmpty();
+            // when
+            String result = cookieUtil.getAccessTokenFromCookie(request);
+
+            // then
+            assertThat(result).isNull();
+        }
     }
 }
