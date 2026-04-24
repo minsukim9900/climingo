@@ -235,7 +235,7 @@ pipeline {
                 sh '''
                     BODY=$(docker exec ${AI_CONTAINER} python -c "from urllib.request import urlopen; print(urlopen('http://127.0.0.1:8000/api/v1/health').read().decode())")
                     echo "Health response: ${BODY}"
-                    echo "${BODY}" | grep -q '"status": "ok"' || {
+                    echo "${BODY}" | grep -qE '"status":[[:space:]]*"ok"' || {
                         echo "ERROR: health response missing status=ok"
                         exit 1
                     }
