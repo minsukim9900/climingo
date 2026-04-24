@@ -16,7 +16,6 @@ import org.springframework.security.web.authentication.SimpleUrlAuthenticationSu
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.time.Duration;
 
 @Component
 @RequiredArgsConstructor
@@ -31,18 +30,6 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
     @Value("${app.base-url}")
     private String baseUrl;
 
-    @Value("${jwt.access-token-name}")
-    private String accessTokenName;
-
-    @Value("${jwt.refresh-token-name}")
-    private String refreshTokenName;
-
-    @Value("${jwt.access-token-ttl}")
-    private Duration accessTokenTtl;
-
-    @Value("${jwt.refresh-token-ttl}")
-    private Duration refreshTokenTtl;
-
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                                         Authentication authentication) throws IOException {
@@ -52,13 +39,11 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         User user = userRepository.findByProviderId(providerId)
                 .orElseThrow(() -> new IllegalStateException("유저를 찾을 수 없습니다."));
 
-        String accessToken = jwtProvider.generateAccessToken(user.getId());
-        String refreshToken = jwtProvider.generateRefreshToken(user.getId());
+        String accessToken = jwtProvider.generateAccessToken(user.getId(), user.getRole());
+        String refreshToken = refreshTokenService.issue(user);
 
-        cookieUtil.addCookie(response, accessTokenName, accessToken, (int) accessTokenTtl.toSeconds());
-        cookieUtil.addCookie(response, refreshTokenName, refreshToken, (int) refreshTokenTtl.toSeconds());
-
-        refreshTokenService.save(user.getId(), refreshToken);
+        cookieUtil.addRefreshTokenCookie(response, refreshToken);
+        cookieUtil.addAccessTokenCookie(response, accessToken);
 
         response.sendRedirect(baseUrl + "/swagger-ui.html");
     }
