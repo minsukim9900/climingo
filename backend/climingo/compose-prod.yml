@@ -15,7 +15,7 @@ services:
 
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      SPRING_CONFIG_LOCATION: file:/config/application.yml,classpath:/application.yml
+      SPRING_CONFIG_LOCATION: file:/config/application.yml
 
     volumes:
       - ./runtime/application.yml:/config/application.yml:ro
