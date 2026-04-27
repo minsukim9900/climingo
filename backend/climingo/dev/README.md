@@ -16,4 +16,4 @@ dev/
 
 1. `/dev-docs "Member CRUD API"` → 계획 생성
 2. 리뷰 후 "start implementation" → 구현 시작
-3. `/dev-docs-update` → 컨텍스트 리셋 전 문서 업데이트
+3. `/dev-docs-update` → 컨텍스트 리셋 전 문서 업데이트 
