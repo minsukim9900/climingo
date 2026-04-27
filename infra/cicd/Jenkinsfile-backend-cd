@@ -1,5 +1,5 @@
 // ================================
-// Backend CD Pipeline
+// Backend CD Pipeline (FINAL)
 // ================================
 
 pipeline {
@@ -26,6 +26,10 @@ pipeline {
     }
 
     stages {
+
+        // ===========================
+        // Checkout
+        // ===========================
         stage('Checkout') {
             steps {
                 script {
@@ -35,6 +39,9 @@ pipeline {
             }
         }
 
+        // ===========================
+        // Check Branch
+        // ===========================
         stage('Check Branch') {
             steps {
                 script {
@@ -52,6 +59,9 @@ pipeline {
             }
         }
 
+        // ===========================
+        // Prepare Config
+        // ===========================
         stage('Prepare Config') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -76,20 +86,24 @@ pipeline {
                             sed -i 's/\\r$//' runtime/application.yml
                             chmod 600 runtime/application.yml
 
-                            # 기존 .env 마지막 줄에 개행이 없어도 안전하게 추가
+                            # 🔥 핵심: 0바이트 방지
+                            test -s runtime/application.yml
+
+                            # 🔥 compose에서 사용할 경로 주입
                             printf '\\nCOMPOSE_PROJECT_DIR=%s\\n' "$(pwd)" >> .env
 
                             echo "===== CONFIG DEBUG ====="
-                            test -f runtime/application.yml
                             ls -al runtime
                             grep -n "datasource" -A 5 runtime/application.yml
-                            grep -n "COMPOSE_PROJECT_DIR" .env
                         '''
                     }
                 }
             }
         }
 
+        // ===========================
+        // Build Jar
+        // ===========================
         stage('Build Jar') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -104,6 +118,9 @@ pipeline {
             }
         }
 
+        // ===========================
+        // Docker Build
+        // ===========================
         stage('Docker Build') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -120,6 +137,9 @@ pipeline {
             }
         }
 
+        // ===========================
+        // Docker Push
+        // ===========================
         stage('Docker Push') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -142,6 +162,9 @@ pipeline {
             }
         }
 
+        // ===========================
+        // Deploy
+        // ===========================
         stage('Deploy') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -152,7 +175,7 @@ pipeline {
                         echo "===== DEPLOY DEBUG ====="
                         pwd
                         ls -al runtime
-                        test -f runtime/application.yml
+                        test -s runtime/application.yml
 
                         docker-compose --env-file .env -f compose-prod.yml config
 
@@ -172,6 +195,9 @@ pipeline {
             }
         }
 
+        // ===========================
+        // Health Check
+        // ===========================
         stage('Health Check') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
