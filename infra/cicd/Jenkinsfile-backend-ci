@@ -63,6 +63,11 @@ pipeline {
 
     stages {
 
+        // ==================================================
+        // Checkout
+        // - GitLab commit status를 running으로 변경
+        // - 현재 브랜치 소스 코드 checkout 수행
+        // ==================================================
         stage('Checkout') {
             steps {
                 script {
@@ -72,6 +77,12 @@ pipeline {
             }
         }
 
+        // ==================================================
+        // Check Branch / MR
+        // - develop 브랜치 or develop 대상 MR인지 검사
+        // - backend CI 대상이 아니면 전체 pipeline skip
+        // - MR인 경우 be/** 브랜치만 허용
+        // ==================================================
         stage('Check Branch / MR') {
             steps {
                 script {
@@ -98,7 +109,6 @@ pipeline {
                         return
                     }
 
-                    // backend MR은 be/** 브랜치만 허용
                     if (isMRToDevelop && !(changeBranch ==~ /^be\/.+$/)) {
                         echo "backend MR 아님 → SUCCESS 처리"
                         env.SHOULD_RUN_BACKEND_CI = 'false'
@@ -108,6 +118,12 @@ pipeline {
             }
         }
 
+        // ==================================================
+        // Check Backend Changes
+        // - 변경 파일 목록 diff로 추출
+        // - backend/climingo/** 또는 Jenkinsfile 변경 여부 확인
+        // - backend 변경 없으면 테스트 skip
+        // ==================================================
         stage('Check Backend Changes') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
@@ -148,6 +164,11 @@ pipeline {
             }
         }
 
+        // ==================================================
+        // Prepare Config
+        // - Jenkins Credential에서 .env, application-test.yml 복사
+        // - 개행 문자 제거 및 권한 설정
+        // ==================================================
         stage('Prepare Config') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
@@ -173,6 +194,11 @@ pipeline {
             }
         }
 
+        // ==================================================
+        // Clean
+        // - 기존 테스트 컨테이너 및 볼륨 제거
+        // - 깨끗한 상태로 초기화
+        // ==================================================
         stage('Clean') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
@@ -189,6 +215,10 @@ pipeline {
             }
         }
 
+        // ==================================================
+        // Start Containers
+        // - PostgreSQL, Redis 테스트 컨테이너 실행
+        // ==================================================
         stage('Start Containers') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
@@ -205,6 +235,11 @@ pipeline {
             }
         }
 
+        // ==================================================
+        // Connect Network
+        // - Jenkins 컨테이너를 동일 Docker 네트워크에 연결
+        // - 서비스 접근 가능하도록 구성
+        // ==================================================
         stage('Connect Network') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
@@ -217,6 +252,10 @@ pipeline {
             }
         }
 
+        // ==================================================
+        // Wait Services
+        // - DB, Redis가 healthy 상태가 될 때까지 대기
+        // ==================================================
         stage('Wait Services') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
@@ -229,6 +268,11 @@ pipeline {
             }
         }
 
+        // ==================================================
+        // Run Tests
+        // - .env 로드 후 Spring test profile로 테스트 실행
+        // - 실패 시 CI 실패 처리
+        // ==================================================
         stage('Run Tests') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
