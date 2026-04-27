@@ -78,9 +78,7 @@ pipeline {
                             chmod 600 .env
 
                             echo ">>> Inject runtime/application.yml"
-
                             mkdir -p runtime
-
                             rm -rf runtime/application.yml
 
                             cp "$PROD_YML" runtime/application.yml
@@ -88,10 +86,9 @@ pipeline {
                             chmod 600 runtime/application.yml
 
                             echo "===== CONFIG DEBUG ====="
-                            file runtime/application.yml
+                            test -f runtime/application.yml
+                            echo "runtime/application.yml exists"
                             ls -al runtime
-                            echo "===== ENV DEBUG ====="
-                            cat .env
                         '''
                     }
                 }
