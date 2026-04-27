@@ -6,7 +6,6 @@ import co.kr.climingo.auth.jwt.JwtAuthFilter;
 import co.kr.climingo.auth.jwt.JwtProvider;
 import co.kr.climingo.common.util.CookieUtil;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -25,9 +24,6 @@ public class SecurityConfig {
     private final OAuth2SuccessHandler oAuth2SuccessHandler;
     private final JwtProvider jwtProvider;
     private final CookieUtil cookieUtil;
-
-    @Value("${jwt.access-token-name}")
-    private String accessTokenName;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -53,7 +49,7 @@ public class SecurityConfig {
                         .userInfoEndpoint(u -> u.userService(customOAuth2UserService))
                         .successHandler(oAuth2SuccessHandler)
                 )
-                .addFilterBefore(new JwtAuthFilter(jwtProvider, cookieUtil, accessTokenName),
+                .addFilterBefore(new JwtAuthFilter(jwtProvider, cookieUtil),
                         UsernamePasswordAuthenticationFilter.class)
                 .build();
     }

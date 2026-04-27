@@ -28,7 +28,7 @@ class ApplicationTestPropertiesTest {
     @DisplayName("application-test.yml 설정값을 정상적으로 불러온다")
     void loadApplicationTestProperties() {
         assertThat(applicationName).isEqualTo("climingo-test");
-        assertThat(jwtKey).isEqualTo("test-jwt-secret-key-for-test-only");
+        assertThat(jwtKey).isEqualTo("test-jwt-secret-key-for-test-only-1234567890");
         assertThat(bucket).isEqualTo("test-bucket");
         assertThat(googleClientId).isEqualTo("test-google-client-id");
     }

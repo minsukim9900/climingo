@@ -42,7 +42,7 @@ spring:
               - email
 
 jwt:
-  key: test-jwt-secret-key-for-test-only
+  key: test-jwt-secret-key-for-test-only-1234567890
   access-token-name: ACCESS_TOKEN
   access-token-ttl: PT30M
   refresh-token-name: REFRESH_TOKEN
