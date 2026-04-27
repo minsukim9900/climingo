@@ -224,7 +224,6 @@ pipeline {
                     dir("${PROJECT_DIR}") {
                         sh '''
                             rm -f .env
-                            rm -rf runtime/application.yml
                         '''
                     }
                 }
