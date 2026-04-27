@@ -3,9 +3,7 @@
 // ================================
 
 /**
- * 특정 컨테이너가 healthy 상태가 될 때까지 대기
- * @param containerName  docker 컨테이너 이름
- * @param maxRetries     최대 재시도 횟수 (기본 30회 × 2초 = 60초)
+ * 컨테이너 health 체크
  */
 def waitForContainer(String containerName, int maxRetries = 30) {
     for (int i = 1; i <= maxRetries; i++) {
@@ -18,21 +16,21 @@ def waitForContainer(String containerName, int maxRetries = 30) {
             echo "${containerName} is healthy"
             return
         }
-        echo "Waiting for ${containerName}... (${i}/${maxRetries}) status=${status}"
+
+        echo "Waiting ${containerName}... (${i}/${maxRetries}) status=${status}"
         sleep 2
     }
 
     sh "docker logs ${containerName} || true"
-    error("${containerName} failed to become healthy within ${maxRetries * 2}s")
+    error("${containerName} health check failed")
 }
 
 /**
- * Jenkins 컨테이너 ID 조회 (hostname 폴백 포함)
+ * Jenkins 컨테이너 ID 조회 (Docker 네트워크 연결용)
  */
 def getJenkinsContainerId() {
     return sh(
         script: '''
-            # /etc/hostname → docker inspect 순으로 시도
             ID=$(cat /etc/hostname 2>/dev/null | tr -d '\\n')
             if docker inspect "$ID" > /dev/null 2>&1; then
                 echo "$ID"
@@ -45,36 +43,33 @@ def getJenkinsContainerId() {
 }
 
 // ================================
-// 파이프라인 정의
+// Pipeline
 // ================================
 pipeline {
     agent any
 
     environment {
-        // ================================
-        // 기본 경로 및 설정
-        // ================================
+        // 프로젝트 설정
         PROJECT_DIR          = 'backend/climingo'
         TEST_COMPOSE_FILE    = 'compose-ci.yml'
         COMPOSE_PROJECT_NAME = 'climingo-ci'
 
-        // ================================
-        // Jenkins Credential ID
-        // ================================
+        // Credential
         ENV_CREDENTIAL_ID      = 'climingo-backend-env'
         TEST_YML_CREDENTIAL_ID = 'climingo-application-test-yml'
 
-        // ================================
-        // 컨테이너 이름 (compose와 반드시 일치)
-        // ================================
+        // 컨테이너 이름
         POSTGRES_CONTAINER = 'climingo-ci-postgres'
         REDIS_CONTAINER    = 'climingo-ci-redis'
+
+        // 실행 여부 플래그 (핵심)
+        SHOULD_RUN_BACKEND_CI = 'true'
     }
 
     stages {
 
         // ================================
-        // 1. 코드 체크아웃
+        // 1. Checkout
         // ================================
         stage('Checkout') {
             steps {
@@ -83,92 +78,102 @@ pipeline {
         }
 
         // ================================
-        // 2. 브랜치 검사
-        // - Checkout 이후 git 정보가 확정된 상태에서 판별
+        // 2. 브랜치 / MR 검증
         // ================================
-        stage('Check Branch') {
+        stage('Check Branch / MR') {
             steps {
                 script {
                     def branch = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '')
                         .replaceFirst(/^origin\//, '')
                         .trim()
 
-                    echo "BRANCH_NAME    : ${env.BRANCH_NAME}"
-                    echo "GIT_BRANCH     : ${env.GIT_BRANCH}"
-                    echo "Resolved branch: ${branch}"
+                    def changeId     = env.CHANGE_ID
+                    def changeBranch = env.CHANGE_BRANCH
+                    def changeTarget = env.CHANGE_TARGET
 
-                    if (branch != 'develop') {
+                    echo "BRANCH_NAME   : ${env.BRANCH_NAME}"
+                    echo "CHANGE_ID     : ${changeId}"
+                    echo "CHANGE_BRANCH : ${changeBranch}"
+                    echo "CHANGE_TARGET : ${changeTarget}"
+
+                    // develop push OR develop 대상 MR만 허용
+                    def isDevelop = branch == 'develop'
+                    def isMRToDevelop = changeId && changeTarget == 'develop'
+
+                    if (!isDevelop && !isMRToDevelop) {
                         currentBuild.result = 'NOT_BUILT'
-                        error("develop 브랜치가 아니므로 CI 종료 (branch=${branch})")
+                        error("CI 대상 아님")
+                    }
+
+                    // backend 브랜치만 허용 (be/**)
+                    if (isMRToDevelop && !(changeBranch ==~ /^be\\/.+/)) {
+                        currentBuild.result = 'NOT_BUILT'
+                        error("backend MR 아님")
                     }
                 }
             }
         }
 
         // ================================
-        // 3. 백엔드 변경 여부 확인
-        // - 변경된 파일이 backend/climingo 또는 CI 설정에 있을 때만 실행
-        // - 변경 감지 실패(빈 결과) 시 안전하게 빌드 진행
+        // 3. 변경 파일 검사
         // ================================
         stage('Check Backend Changes') {
             steps {
                 script {
+
                     def changedFiles = sh(
                         script: '''
-                            if [ -n "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" ] && \
-                               [ "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" != "null" ] && \
-                               git cat-file -e "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" 2>/dev/null; then
+                            set +e
+
+                            # MR
+                            if [ -n "$CHANGE_ID" ]; then
+                                git fetch origin "$CHANGE_TARGET" || true
+                                git diff --name-only origin/$CHANGE_TARGET...HEAD
+
+                            # develop
+                            elif [ -n "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" ]; then
                                 git diff --name-only "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" "$GIT_COMMIT"
-                            elif git rev-parse HEAD~1 >/dev/null 2>&1; then
-                                git diff --name-only HEAD~1 HEAD
+
+                            # fallback
                             else
-                                # 첫 커밋 등 비교 불가 → 전체 파일 목록 반환
                                 git ls-tree --name-only -r HEAD
                             fi
                         ''',
                         returnStdout: true
                     ).trim()
 
-                    echo "Changed files:\n${changedFiles ?: '(none detected)'}"
+                    echo "Changed files:\n${changedFiles}"
 
-                    // 변경 감지 실패 시 빌드 실행 (skip보다 안전)
-                    def hasBackendChanges = changedFiles?.trim()
-                        ? changedFiles.split('\n').any { line ->
-                            line.startsWith('backend/climingo/') ||
-                            line == 'infra/cicd/Jenkinsfile-backend-ci'
-                          }
-                        : true
+                    def hasBackendChanges = changedFiles?.split('\n').any {
+                        it.startsWith('backend/climingo/') ||
+                        it == 'infra/cicd/Jenkinsfile-backend-ci'
+                    }
 
+                    // ❗ 핵심: 변경 없으면 SUCCESS 처리 (Merge 막지 않기)
                     if (!hasBackendChanges) {
-                        currentBuild.result = 'NOT_BUILT'
-                        error("backend/climingo 변경 없음 → CI skip")
+                        echo "backend 변경 없음 → 테스트 스킵 (SUCCESS 처리)"
+                        env.SHOULD_RUN_BACKEND_CI = 'false'
                     }
                 }
             }
         }
 
         // ================================
-        // 4. 테스트용 설정 파일 준비
-        // - Jenkins Credential에서 파일을 받아 workspace에 복사
+        // 4. 테스트 설정 준비
         // ================================
-        stage('Prepare Test Config') {
+        stage('Prepare Config') {
+            when {
+                expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
+            }
             steps {
                 dir("${PROJECT_DIR}") {
                     withCredentials([
-                        file(credentialsId: "${ENV_CREDENTIAL_ID}",      variable: 'ENV_FILE'),
-                        file(credentialsId: "${TEST_YML_CREDENTIAL_ID}", variable: 'TEST_YML_FILE')
+                        file(credentialsId: ENV_CREDENTIAL_ID, variable: 'ENV_FILE'),
+                        file(credentialsId: TEST_YML_CREDENTIAL_ID, variable: 'TEST_YML')
                     ]) {
                         sh '''
-                            # .env 파일 준비
                             cp "$ENV_FILE" .env
-                            sed -i 's/\\r$//' .env
-                            chmod 600 .env
-
-                            # application-test.yml 준비
-                            mkdir -p src/test/resources
-                            cp "$TEST_YML_FILE" src/test/resources/application-test.yml
-                            sed -i 's/\\r$//' src/test/resources/application-test.yml
-                            chmod 600 src/test/resources/application-test.yml
+                            cp "$TEST_YML" src/test/resources/application-test.yml
                         '''
                     }
                 }
@@ -176,57 +181,55 @@ pipeline {
         }
 
         // ================================
-        // 5. 이전 테스트 환경 정리
+        // 5. 기존 환경 정리
         // ================================
-        stage('Clean Previous Test Environment') {
+        stage('Clean') {
+            when {
+                expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
+            }
             steps {
                 dir("${PROJECT_DIR}") {
-                    sh '''
-                        docker-compose -p ${COMPOSE_PROJECT_NAME} \
-                            -f ${TEST_COMPOSE_FILE} \
-                            down -v --remove-orphans || true
-                        sleep 3
-                    '''
+                    sh "docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} down -v || true"
                 }
             }
         }
 
         // ================================
-        // 6. 테스트용 컨테이너 실행
+        // 6. 컨테이너 실행
         // ================================
-        stage('Start Test Containers') {
+        stage('Start Containers') {
+            when {
+                expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
+            }
             steps {
                 dir("${PROJECT_DIR}") {
-                    sh '''
-                        docker-compose \
-                            -p ${COMPOSE_PROJECT_NAME} \
-                            --env-file .env \
-                            -f ${TEST_COMPOSE_FILE} \
-                            up -d
-                    '''
+                    sh "docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} up -d"
                 }
             }
         }
 
         // ================================
-        // 7. Jenkins 컨테이너를 테스트 네트워크에 연결
-        // - Jenkins도 같은 네트워크에 있어야 DB/Redis 접근 가능
+        // 7. 네트워크 연결
         // ================================
-        stage('Connect Jenkins To Test Network') {
+        stage('Connect Network') {
+            when {
+                expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
+            }
             steps {
                 script {
-                    def jenkinsId = getJenkinsContainerId()
-                    echo "Jenkins container ID: ${jenkinsId}"
-                    sh "docker network connect ${COMPOSE_PROJECT_NAME}_default ${jenkinsId} || true"
+                    def id = getJenkinsContainerId()
+                    sh "docker network connect ${COMPOSE_PROJECT_NAME}_default ${id} || true"
                 }
             }
         }
 
         // ================================
-        // 8. DB / Cache Health Check 대기
-        // - waitForContainer() 공통 함수로 Postgres, Redis 순차 확인
+        // 8. 서비스 준비 대기
         // ================================
-        stage('Wait For Services') {
+        stage('Wait Services') {
+            when {
+                expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
+            }
             steps {
                 script {
                     waitForContainer(env.POSTGRES_CONTAINER)
@@ -236,20 +239,17 @@ pipeline {
         }
 
         // ================================
-        // 9. 백엔드 테스트 실행
+        // 9. 테스트 실행
         // ================================
-        stage('Run Backend Tests') {
+        stage('Run Tests') {
+            when {
+                expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
+            }
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
-                        # .env 환경 변수 export
-                        set -a
-                        . ./.env
-                        set +a
-
                         export SPRING_PROFILES_ACTIVE=test
-
-                        chmod +x ./gradlew
+                        chmod +x gradlew
                         ./gradlew clean test
                     '''
                 }
@@ -258,54 +258,32 @@ pipeline {
     }
 
     // ================================
-    // 후처리 (항상 실행)
+    // Post
     // ================================
     post {
         always {
-            script {
-                // PROJECT_DIR이 아직 존재하지 않을 수 있으므로 방어 처리
-                if (!fileExists("${PROJECT_DIR}")) {
-                    echo "PROJECT_DIR not found — skipping cleanup"
-                    return
-                }
+            dir("${PROJECT_DIR}") {
+                script {
+                    def id = getJenkinsContainerId()
 
-                dir("${PROJECT_DIR}") {
-                    script {
-                        def jenkinsId = getJenkinsContainerId()
+                    sh """
+                        docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} logs || true
+                        docker network disconnect ${COMPOSE_PROJECT_NAME}_default ${id} || true
+                        docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} down -v || true
 
-                        sh """
-                            # 로그 출력
-                            docker-compose -p ${COMPOSE_PROJECT_NAME} \
-                                -f ${TEST_COMPOSE_FILE} logs || true
-
-                            # 네트워크 연결 해제
-                            docker network disconnect \
-                                ${COMPOSE_PROJECT_NAME}_default ${jenkinsId} || true
-
-                            # 컨테이너 종료 및 볼륨 제거
-                            docker-compose -p ${COMPOSE_PROJECT_NAME} \
-                                -f ${TEST_COMPOSE_FILE} \
-                                down -v --remove-orphans || true
-
-                            # 민감 파일 삭제
-                            rm -f .env
-                            rm -f src/test/resources/application-test.yml
-                        """
-                    }
+                        rm -f .env
+                        rm -f src/test/resources/application-test.yml
+                    """
                 }
             }
         }
 
         success {
-            echo '✅ Jenkins-backend-ci SUCCESS'
+            echo '✅ CI SUCCESS (Merge 가능)'
         }
 
         failure {
-            echo '❌ Jenkins-backend-ci FAILED'
-        }
-
-        aborted {
-            echo '⚠️  Jenkins-backend-ci ABORTED'
+            echo '❌ CI FAILED (Merge 불가)'
         }
     }
 }
