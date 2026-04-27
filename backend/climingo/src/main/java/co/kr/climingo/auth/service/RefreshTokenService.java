@@ -1,36 +1,28 @@
 package co.kr.climingo.auth.service;
 
-
-import co.kr.climingo.auth.AuthConstants;
+import co.kr.climingo.auth.util.RefreshTokenUtil;
+import co.kr.climingo.common.util.HashUtil;
+import co.kr.climingo.domain.user.entity.User;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class RefreshTokenService {
+    private final RefreshTokenUtil refreshTokenUtil;
 
-    private final RedisTemplate<String, String> redisTemplate;
+    public String issue(User user) {
+        String token = UUID.randomUUID().toString();
+        String refreshToken = HashUtil.sha256(token);
 
-    @Value("${jwt.refresh-token-ttl}")
-    private Duration refreshTokenTtl;
-
-    public void save(Long userId, String refreshToken) {
-        redisTemplate.opsForValue().set(
-                AuthConstants.REDIS_REFRESH_TOKEN_PREFIX + userId,
-                refreshToken,
-                refreshTokenTtl
+        refreshTokenUtil.save(
+                user.getId(),
+                user.getRole(),
+                refreshToken
         );
-    }
 
-    public String get(Long userId) {
-        return redisTemplate.opsForValue().get(AuthConstants.REDIS_REFRESH_TOKEN_PREFIX + userId);
-    }
-
-    public void delete(Long userId) {
-        redisTemplate.delete(AuthConstants.REDIS_REFRESH_TOKEN_PREFIX + userId);
+        return token;
     }
 }
