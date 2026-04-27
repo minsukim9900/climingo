@@ -23,15 +23,9 @@ pipeline {
 
         GITLAB_STATUS_NAME = 'backend-cd'
         SHOULD_RUN_BACKEND_CD = 'true'
-
-        PREVIOUS_IMAGE_FILE = 'previous-backend-image.txt'
     }
 
     stages {
-
-        // ===========================
-        // Checkout
-        // ===========================
         stage('Checkout') {
             steps {
                 script {
@@ -41,9 +35,6 @@ pipeline {
             }
         }
 
-        // ===========================
-        // Check Branch
-        // ===========================
         stage('Check Branch') {
             steps {
                 script {
@@ -51,16 +42,16 @@ pipeline {
                         .replaceFirst(/^origin\//, '')
                         .trim()
 
+                    echo "Resolved branch: ${branch}"
+
                     if (branch != 'release') {
+                        echo "release 브랜치가 아니므로 CD 스킵"
                         env.SHOULD_RUN_BACKEND_CD = 'false'
                     }
                 }
             }
         }
 
-        // ===========================
-        // Prepare Config
-        // ===========================
         stage('Prepare Config') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -85,19 +76,20 @@ pipeline {
                             sed -i 's/\\r$//' runtime/application.yml
                             chmod 600 runtime/application.yml
 
+                            echo "COMPOSE_PROJECT_DIR=$(pwd)" >> .env
+
                             echo "===== CONFIG DEBUG ====="
                             test -f runtime/application.yml
                             echo "runtime/application.yml exists"
                             ls -al runtime
+                            grep -n "datasource" -A 5 runtime/application.yml
+                            grep -n "COMPOSE_PROJECT_DIR" .env
                         '''
                     }
                 }
             }
         }
 
-        // ===========================
-        // Build Jar
-        // ===========================
         stage('Build Jar') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -112,9 +104,6 @@ pipeline {
             }
         }
 
-        // ===========================
-        // Docker Build
-        // ===========================
         stage('Docker Build') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -131,9 +120,6 @@ pipeline {
             }
         }
 
-        // ===========================
-        // Docker Push
-        // ===========================
         stage('Docker Push') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -156,9 +142,6 @@ pipeline {
             }
         }
 
-        // ===========================
-        // Deploy
-        // ===========================
         stage('Deploy') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -166,17 +149,29 @@ pipeline {
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
+                        echo "===== DEPLOY DEBUG ====="
+                        pwd
+                        ls -al runtime
+                        test -f runtime/application.yml
+
+                        docker-compose --env-file .env -f compose-prod.yml config
+
                         docker-compose --env-file .env \
                             -f compose-prod.yml \
                             up -d --force-recreate backend
+
+                        echo "===== MOUNT DEBUG ====="
+                        docker inspect climingo-backend \
+                          --format '{{range .Mounts}}{{println .Source "->" .Destination "type=" .Type}}{{end}}'
+
+                        echo "===== ENV DEBUG ====="
+                        docker inspect climingo-backend \
+                          --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E 'POSTGRES|REDIS|SPRING_CONFIG'
                     '''
                 }
             }
         }
 
-        // ===========================
-        // Health Check (디버깅 강화)
-        // ===========================
         stage('Health Check') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -184,8 +179,6 @@ pipeline {
             steps {
                 sh '''
                     echo ">>> Health Check 시작"
-
-                    docker logs --tail=50 climingo-backend
 
                     for i in $(seq 1 20); do
                         STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/actuator/health || true)
@@ -201,7 +194,7 @@ pipeline {
                     done
 
                     echo "FAILED"
-                    docker logs --tail=200 climingo-backend
+                    docker logs --tail=200 climingo-backend || true
                     exit 1
                 '''
             }
@@ -209,6 +202,21 @@ pipeline {
     }
 
     post {
+        success {
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'success'
+            echo 'CD SUCCESS'
+        }
+
+        failure {
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'failed'
+            echo 'CD FAILED'
+        }
+
+        aborted {
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'canceled'
+            echo 'CD CANCELED'
+        }
+
         cleanup {
             script {
                 if (fileExists("${PROJECT_DIR}/.env")) {
