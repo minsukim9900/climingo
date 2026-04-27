@@ -4,7 +4,7 @@
 
 ```java
 @Entity
-@Table(name = "테이블명_복수형")
+@Table(name = "테이블명_단수형")  // 예: attempt, gym, problem — users만 PostgreSQL 예약어로 인해 복수형 예외
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class DomainName {
@@ -119,5 +119,5 @@ public enum ProblemType { SLAB, OVERHANG, BALANCE, DYNAMIC, REACH, FOOTWORK, CRI
 - [ ] setter 없음, 행위 메서드만 존재
 - [ ] `@Enumerated(EnumType.STRING)` (ORDINAL 금지)
 - [ ] `@ManyToOne`에 `fetch = FetchType.LAZY`
-- [ ] 테이블명 복수형 (`members`, `attempts`)
+- [ ] 테이블명 단수형 (`attempt`, `gym`, `problem`) — `users`만 PostgreSQL 예약어로 인해 복수형 예외
 - [ ] 파일 마지막줄 개행문자

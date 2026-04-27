@@ -4,7 +4,7 @@
 
 ```java
 @RestController
-@RequestMapping("/api/v1/attempts")
+@RequestMapping("/attempts")
 @RequiredArgsConstructor
 public class AttemptController {
 
@@ -64,14 +64,14 @@ public class AttemptController {
 ### URL 설계
 
 ```
-/api/v1/{도메인_복수형}
+/{도메인_복수형}
 
-POST   /api/v1/members              → 생성
-GET    /api/v1/members/{userId}   → 단건 조회
-GET    /api/v1/members              → 목록 조회
-PUT    /api/v1/members/{userId}   → 전체 수정
-PATCH  /api/v1/members/{userId}   → 부분 수정
-DELETE /api/v1/members/{userId}   → 삭제
+POST   /attempts              → 생성
+GET    /attempts/{attemptId}  → 단건 조회
+GET    /attempts              → 목록 조회
+PUT    /attempts/{attemptId}  → 전체 수정
+PATCH  /attempts/{attemptId}  → 부분 수정
+DELETE /attempts/{attemptId}  → 삭제
 ```
 
 ### 메서드 네이밍 (Controller는 get, Service는 find)
@@ -126,49 +126,51 @@ public ResponseEntity<Page<GetAttemptResponse>> getAttempts(
 
 ### User
 ```
-POST   /api/v1/members              사용자 등록
-GET    /api/v1/members/{userId}   사용자 조회
-PUT    /api/v1/members/{userId}   프로필 수정
+GET    /users/me              내 정보 조회
+PATCH  /users/me/nickname     닉네임 수정
+PATCH  /users/me/height       키 수정
+PATCH  /users/me/weight       몸무게 수정
+PATCH  /users/me/reach        팔길이 수정
 ```
 
 ### Gym
 ```
-POST   /api/v1/gyms                 암장 등록
-GET    /api/v1/gyms                 암장 목록
-GET    /api/v1/gyms/{gymId}         암장 상세
+POST   /gyms                  암장 등록
+GET    /gyms                  암장 목록
+GET    /gyms/{gymId}          암장 상세
 ```
 
 ### Problem
 ```
-POST   /api/v1/problems             문제 등록
-GET    /api/v1/problems?gymId=      암장별 문제 목록
-GET    /api/v1/problems/{problemId} 문제 상세
+POST   /problems              문제 등록
+GET    /problems?gymId=       암장별 문제 목록
+GET    /problems/{problemId}  문제 상세
 ```
 
 ### Attempt
 ```
-POST   /api/v1/attempts             시도 기록 등록
-GET    /api/v1/attempts?userId=   사용자별 시도 목록
-GET    /api/v1/attempts/{attemptId} 시도 상세
-PATCH  /api/v1/attempts/{id}/result 결과 수정 (AI 판별 수정용)
-DELETE /api/v1/attempts/{attemptId} 시도 삭제
+POST   /attempts              시도 기록 등록
+GET    /attempts?userId=      사용자별 시도 목록
+GET    /attempts/{attemptId}  시도 상세
+PATCH  /attempts/{id}/result  결과 수정 (AI 판별 수정용)
+DELETE /attempts/{attemptId}  시도 삭제
 ```
 
 ### Statistics
 ```
-GET    /api/v1/statistics?userId= 사용자 통계 (유형별 성공률, 강약점)
+GET    /statistics?userId=    사용자 통계 (유형별 성공률, 강약점)
 ```
 
 ### Recommendation
 ```
-GET    /api/v1/recommendations?userId=&problemId=  체형 유사 성공 영상 추천
+GET    /recommendations?userId=&problemId=  체형 유사 성공 영상 추천
 ```
 
 ---
 
 ## 체크리스트
 
-- [ ] `@RestController` + `@RequestMapping("/api/v1/{복수형}")`
+- [ ] `@RestController` + `@RequestMapping("/{복수형}")`
 - [ ] Controller 조회 메서드는 `get`으로 시작
 - [ ] `@Valid @RequestBody` 조합
 - [ ] 적절한 HTTP Status 반환 (201, 200, 204)

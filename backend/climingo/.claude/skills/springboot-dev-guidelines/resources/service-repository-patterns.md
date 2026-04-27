@@ -166,35 +166,6 @@ public interface AttemptRepository extends JpaRepository<Attempt, Long> {
 }
 ```
 
-### 커스텀 쿼리 (JPQL)
-
-```java
-public interface AttemptRepository extends JpaRepository<Attempt, Long> {
-
-    @Query("SELECT a FROM Attempt a JOIN FETCH a.problem WHERE a.user.id = :userId")
-    List<Attempt> findByUserIdWithProblem(@Param("userId") Long userId);
-
-    @Query("SELECT a.problem.id, COUNT(a) FROM Attempt a " +
-           "WHERE a.user.id = :userId AND a.result = 'SUCCESS' " +
-           "GROUP BY a.problem.id")
-    List<Object[]> countSuccessByProblem(@Param("userId") Long userId);
-}
-```
-
-### N+1 주의
-
-```java
-// ❌ N+1 발생
-List<Attempt> attempts = attemptRepository.findByUserId(userId);
-attempts.forEach(a -> a.getProblem().getDifficulty());  // 각 attempt마다 problem 쿼리
-
-// ✅ Fetch Join으로 해결
-@Query("SELECT a FROM Attempt a JOIN FETCH a.problem WHERE a.user.id = :userId")
-List<Attempt> findByUserIdWithProblem(@Param("userId") Long userId);
-```
-
----
-
 ## 체크리스트
 
 - [ ] 클래스 레벨 `@Transactional(readOnly = true)`, 변경 메서드만 `@Transactional`
@@ -202,4 +173,3 @@ List<Attempt> findByUserIdWithProblem(@Param("userId") Long userId);
 - [ ] save 결과 변수: `saved + 엔티티명`
 - [ ] 조회 실패 시 `new GlobalException(ErrorCode.XXX)` 패턴 사용
 - [ ] Entity 직접 반환 금지 → DTO 변환
-- [ ] N+1 주의 → 필요시 Fetch Join
