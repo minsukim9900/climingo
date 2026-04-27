@@ -26,7 +26,7 @@ def waitForContainer(String containerName, int maxRetries = 30) {
 }
 
 /**
- * Jenkins 컨테이너 ID 조회 (Docker 네트워크 연결용)
+ * Jenkins 컨테이너 ID 조회
  */
 def getJenkinsContainerId() {
     return sh(
@@ -49,37 +49,27 @@ pipeline {
     agent any
 
     environment {
-        // 프로젝트 설정
         PROJECT_DIR          = 'backend/climingo'
         TEST_COMPOSE_FILE    = 'compose-ci.yml'
         COMPOSE_PROJECT_NAME = 'climingo-ci'
 
-        // Credential
         ENV_CREDENTIAL_ID      = 'climingo-backend-env'
         TEST_YML_CREDENTIAL_ID = 'climingo-application-test-yml'
 
-        // 컨테이너 이름
         POSTGRES_CONTAINER = 'climingo-ci-postgres'
         REDIS_CONTAINER    = 'climingo-ci-redis'
 
-        // 실행 여부 플래그 (핵심)
         SHOULD_RUN_BACKEND_CI = 'true'
     }
 
     stages {
 
-        // ================================
-        // 1. Checkout
-        // ================================
         stage('Checkout') {
             steps {
                 checkout scm
             }
         }
 
-        // ================================
-        // 2. 브랜치 / MR 검증
-        // ================================
         stage('Check Branch / MR') {
             steps {
                 script {
@@ -87,16 +77,16 @@ pipeline {
                         .replaceFirst(/^origin\//, '')
                         .trim()
 
-                    def changeId     = env.CHANGE_ID
-                    def changeBranch = env.CHANGE_BRANCH
-                    def changeTarget = env.CHANGE_TARGET
+                    def changeId     = env.CHANGE_ID ?: env.gitlabMergeRequestId
+                    def changeBranch = env.CHANGE_BRANCH ?: env.gitlabSourceBranch
+                    def changeTarget = env.CHANGE_TARGET ?: env.gitlabTargetBranch
 
                     echo "BRANCH_NAME   : ${env.BRANCH_NAME}"
+                    echo "GIT_BRANCH    : ${env.GIT_BRANCH}"
                     echo "CHANGE_ID     : ${changeId}"
                     echo "CHANGE_BRANCH : ${changeBranch}"
                     echo "CHANGE_TARGET : ${changeTarget}"
 
-                    // develop push OR develop 대상 MR만 허용
                     def isDevelop = branch == 'develop'
                     def isMRToDevelop = changeId && changeTarget == 'develop'
 
@@ -105,7 +95,6 @@ pipeline {
                         error("CI 대상 아님")
                     }
 
-                    // backend 브랜치만 허용 (be/**)
                     if (isMRToDevelop && !(changeBranch ==~ /^be\\/.+/)) {
                         currentBuild.result = 'NOT_BUILT'
                         error("backend MR 아님")
@@ -114,27 +103,20 @@ pipeline {
             }
         }
 
-        // ================================
-        // 3. 변경 파일 검사
-        // ================================
         stage('Check Backend Changes') {
             steps {
                 script {
-
                     def changedFiles = sh(
                         script: '''
                             set +e
 
-                            # MR
                             if [ -n "$CHANGE_ID" ]; then
                                 git fetch origin "$CHANGE_TARGET" || true
                                 git diff --name-only origin/$CHANGE_TARGET...HEAD
 
-                            # develop
                             elif [ -n "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" ]; then
                                 git diff --name-only "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" "$GIT_COMMIT"
 
-                            # fallback
                             else
                                 git ls-tree --name-only -r HEAD
                             fi
@@ -149,7 +131,6 @@ pipeline {
                         it == 'infra/cicd/Jenkinsfile-backend-ci'
                     }
 
-                    // ❗ 핵심: 변경 없으면 SUCCESS 처리 (Merge 막지 않기)
                     if (!hasBackendChanges) {
                         echo "backend 변경 없음 → 테스트 스킵 (SUCCESS 처리)"
                         env.SHOULD_RUN_BACKEND_CI = 'false'
@@ -158,9 +139,6 @@ pipeline {
             }
         }
 
-        // ================================
-        // 4. 테스트 설정 준비
-        // ================================
         stage('Prepare Config') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
@@ -173,44 +151,51 @@ pipeline {
                     ]) {
                         sh '''
                             cp "$ENV_FILE" .env
+                            sed -i 's/\\r$//' .env
+                            chmod 600 .env
+
+                            mkdir -p src/test/resources
                             cp "$TEST_YML" src/test/resources/application-test.yml
+                            sed -i 's/\\r$//' src/test/resources/application-test.yml
+                            chmod 600 src/test/resources/application-test.yml
                         '''
                     }
                 }
             }
         }
 
-        // ================================
-        // 5. 기존 환경 정리
-        // ================================
         stage('Clean') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
             }
             steps {
                 dir("${PROJECT_DIR}") {
-                    sh "docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} down -v || true"
+                    sh '''
+                        docker-compose --env-file .env \
+                            -p ${COMPOSE_PROJECT_NAME} \
+                            -f ${TEST_COMPOSE_FILE} \
+                            down -v || true
+                    '''
                 }
             }
         }
 
-        // ================================
-        // 6. 컨테이너 실행
-        // ================================
         stage('Start Containers') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
             }
             steps {
                 dir("${PROJECT_DIR}") {
-                    sh "docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} up -d"
+                    sh '''
+                        docker-compose --env-file .env \
+                            -p ${COMPOSE_PROJECT_NAME} \
+                            -f ${TEST_COMPOSE_FILE} \
+                            up -d
+                    '''
                 }
             }
         }
 
-        // ================================
-        // 7. 네트워크 연결
-        // ================================
         stage('Connect Network') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
@@ -223,9 +208,6 @@ pipeline {
             }
         }
 
-        // ================================
-        // 8. 서비스 준비 대기
-        // ================================
         stage('Wait Services') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
@@ -238,9 +220,6 @@ pipeline {
             }
         }
 
-        // ================================
-        // 9. 테스트 실행
-        // ================================
         stage('Run Tests') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
@@ -248,7 +227,12 @@ pipeline {
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
+                        set -a
+                        . ./.env
+                        set +a
+
                         export SPRING_PROFILES_ACTIVE=test
+
                         chmod +x gradlew
                         ./gradlew clean test
                     '''
@@ -257,23 +241,36 @@ pipeline {
         }
     }
 
-    // ================================
-    // Post
-    // ================================
     post {
         always {
-            dir("${PROJECT_DIR}") {
-                script {
-                    def id = getJenkinsContainerId()
+            script {
+                if (!fileExists("${PROJECT_DIR}")) {
+                    echo "PROJECT_DIR not found — cleanup skip"
+                    return
+                }
 
-                    sh """
-                        docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} logs || true
-                        docker network disconnect ${COMPOSE_PROJECT_NAME}_default ${id} || true
-                        docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${TEST_COMPOSE_FILE} down -v || true
+                dir("${PROJECT_DIR}") {
+                    script {
+                        def id = getJenkinsContainerId()
 
-                        rm -f .env
-                        rm -f src/test/resources/application-test.yml
-                    """
+                        sh """
+                            docker-compose --env-file .env \
+                                -p ${COMPOSE_PROJECT_NAME} \
+                                -f ${TEST_COMPOSE_FILE} \
+                                logs || true
+
+                            docker network disconnect \
+                                ${COMPOSE_PROJECT_NAME}_default ${id} || true
+
+                            docker-compose --env-file .env \
+                                -p ${COMPOSE_PROJECT_NAME} \
+                                -f ${TEST_COMPOSE_FILE} \
+                                down -v || true
+
+                            rm -f .env
+                            rm -f src/test/resources/application-test.yml
+                        """
+                    }
                 }
             }
         }
