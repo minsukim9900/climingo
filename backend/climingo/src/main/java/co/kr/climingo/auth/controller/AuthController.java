@@ -16,6 +16,12 @@ public class AuthController {
 
     private final AuthService authService;
 
+    @PostMapping("/reissue")
+    public ResponseBody<Void> reissue(HttpServletRequest request, HttpServletResponse response) {
+        authService.reissue(request, response);
+        return ResponseBody.success(null);
+    }
+
     @PostMapping("/logout")
     public ResponseBody<Void> logout(HttpServletRequest request, HttpServletResponse response) {
         authService.logout(request, response);
