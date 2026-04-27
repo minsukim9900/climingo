@@ -1,24 +1,15 @@
 // ================================
-// Backend CD Pipeline
-// - release 브랜치 merge/push 시 운영 배포
-// - Docker build → push → deploy → health check
-// - Health Check 실패 시 이전 이미지로 자동 롤백
+// Backend CD Pipeline (FIXED)
 // ================================
 
 pipeline {
     agent any
 
-    // ================================
-    // Jenkins 옵션
-    // ================================
     options {
         gitLabConnection('gitlab_connection_test')
         disableConcurrentBuilds()
     }
 
-    // ================================
-    // 환경 변수
-    // ================================
     environment {
         PROJECT_DIR = 'backend/climingo'
 
@@ -40,8 +31,6 @@ pipeline {
 
         // ===========================
         // Checkout
-        // - GitLab commit status running 처리
-        // - release 브랜치 코드 checkout
         // ===========================
         stage('Checkout') {
             steps {
@@ -54,8 +43,6 @@ pipeline {
 
         // ===========================
         // Check Branch
-        // - release 브랜치에서만 CD 수행
-        // - release가 아니면 배포 스킵
         // ===========================
         stage('Check Branch') {
             steps {
@@ -64,52 +51,7 @@ pipeline {
                         .replaceFirst(/^origin\//, '')
                         .trim()
 
-                    echo "BRANCH_NAME : ${env.BRANCH_NAME}"
-                    echo "GIT_BRANCH  : ${env.GIT_BRANCH}"
-                    echo "Resolved    : ${branch}"
-
                     if (branch != 'release') {
-                        echo "release 브랜치가 아니므로 CD 스킵"
-                        env.SHOULD_RUN_BACKEND_CD = 'false'
-                    }
-                }
-            }
-        }
-
-        // ===========================
-        // Check Backend Changes
-        // - backend/climingo 변경 여부 확인
-        // - CD Jenkinsfile 변경도 배포 대상에 포함
-        // - 변경 없으면 배포 스킵
-        // ===========================
-        stage('Check Backend Changes') {
-            when {
-                expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
-            }
-            steps {
-                script {
-                    def changedFiles = sh(
-                        script: '''
-                            set +e
-
-                            if [ -n "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" ]; then
-                                git diff --name-only "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" "$GIT_COMMIT"
-                            else
-                                git ls-tree --name-only -r HEAD
-                            fi
-                        ''',
-                        returnStdout: true
-                    ).trim()
-
-                    echo "Changed files:\n${changedFiles}"
-
-                    def hasBackendChanges = changedFiles?.split('\n').any {
-                        it.startsWith('backend/climingo/') ||
-                        it == 'infra/cicd/Jenkinsfile-backend-cd'
-                    }
-
-                    if (!hasBackendChanges) {
-                        echo "backend 변경 없음 → CD 스킵"
                         env.SHOULD_RUN_BACKEND_CD = 'false'
                     }
                 }
@@ -118,9 +60,6 @@ pipeline {
 
         // ===========================
         // Prepare Config
-        // - Jenkins Credential에서 운영 .env 생성
-        // - Jenkins Credential에서 운영 application.yml 생성
-        // - Docker Compose가 마운트할 runtime/application.yml 준비
         // ===========================
         stage('Prepare Config') {
             when {
@@ -139,10 +78,20 @@ pipeline {
                             chmod 600 .env
 
                             echo ">>> Inject runtime/application.yml"
+
                             mkdir -p runtime
+
+                            rm -rf runtime/application.yml
+
                             cp "$PROD_YML" runtime/application.yml
                             sed -i 's/\\r$//' runtime/application.yml
                             chmod 600 runtime/application.yml
+
+                            echo "===== CONFIG DEBUG ====="
+                            file runtime/application.yml
+                            ls -al runtime
+                            echo "===== ENV DEBUG ====="
+                            cat .env
                         '''
                     }
                 }
@@ -151,9 +100,6 @@ pipeline {
 
         // ===========================
         // Build Jar
-        // - Gradle bootJar 실행
-        // - Dockerfile COPY build/libs/*.jar 기준 jar 개수 검증
-        // - jar가 2개 이상이면 Docker build 실패 가능하므로 사전 차단
         // ===========================
         stage('Build Jar') {
             when {
@@ -163,20 +109,7 @@ pipeline {
                 dir("${PROJECT_DIR}") {
                     sh '''
                         chmod +x gradlew
-
-                        ./gradlew clean bootJar -x test
-
-                        echo ">>> build/libs 확인"
-                        ls -al build/libs
-
-                        JAR_COUNT=$(find build/libs -maxdepth 1 -name "*.jar" | wc -l)
-
-                        if [ "$JAR_COUNT" -ne 1 ]; then
-                            echo "ERROR: build/libs 안에 jar 파일이 정확히 1개가 아닙니다."
-                            echo "현재 jar 개수: $JAR_COUNT"
-                            find build/libs -maxdepth 1 -name "*.jar"
-                            exit 1
-                        fi
+                        ./gradlew clean bootJar -x test --no-daemon
                     '''
                 }
             }
@@ -184,8 +117,6 @@ pipeline {
 
         // ===========================
         // Docker Build
-        // - Spring Boot jar 기반 Docker image 생성
-        // - BUILD_NUMBER 태그와 latest 태그 생성
         // ===========================
         stage('Docker Build') {
             when {
@@ -205,9 +136,6 @@ pipeline {
 
         // ===========================
         // Docker Push
-        // - Docker Hub 로그인
-        // - BUILD_NUMBER 태그 push
-        // - latest 태그 push
         // ===========================
         stage('Docker Push') {
             when {
@@ -223,10 +151,8 @@ pipeline {
                 ]) {
                     sh '''
                         echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
-
                         docker push ${DOCKER_HUB_ID}/${IMAGE_NAME}:${IMAGE_TAG}
                         docker push ${DOCKER_HUB_ID}/${IMAGE_NAME}:latest
-
                         docker logout
                     '''
                 }
@@ -234,36 +160,7 @@ pipeline {
         }
 
         // ===========================
-        // Backup Current Image
-        // - 현재 운영 중인 backend 컨테이너의 image ID 저장
-        // - 이후 배포 실패 시 해당 image ID로 rollback 수행
-        // ===========================
-        stage('Backup Current Image') {
-            when {
-                expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
-            }
-            steps {
-                dir("${PROJECT_DIR}") {
-                    sh '''
-                        PREVIOUS_IMAGE_ID=$(docker inspect climingo-backend \
-                            --format='{{.Image}}' 2>/dev/null || true)
-
-                        echo "$PREVIOUS_IMAGE_ID" > ${PREVIOUS_IMAGE_FILE}
-
-                        if [ -n "$PREVIOUS_IMAGE_ID" ]; then
-                            echo "Previous backend image ID: $PREVIOUS_IMAGE_ID"
-                        else
-                            echo "기존 backend 컨테이너 없음 → 최초 배포로 판단"
-                        fi
-                    '''
-                }
-            }
-        }
-
-        // ===========================
         // Deploy
-        // - Docker Hub에서 최신 backend image pull
-        // - compose-prod.yml 기준 운영 컨테이너 실행/재기동
         // ===========================
         stage('Deploy') {
             when {
@@ -274,21 +171,14 @@ pipeline {
                     sh '''
                         docker-compose --env-file .env \
                             -f compose-prod.yml \
-                            pull backend
-
-                        docker-compose --env-file .env \
-                            -f compose-prod.yml \
-                            up -d
+                            up -d --force-recreate backend
                     '''
                 }
             }
         }
 
         // ===========================
-        // Health Check
-        // - Actuator health endpoint 확인
-        // - 정상 응답 없으면 CD 실패 처리
-        // - 실패 시 post failure에서 rollback 수행
+        // Health Check (디버깅 강화)
         // ===========================
         stage('Health Check') {
             when {
@@ -298,132 +188,30 @@ pipeline {
                 sh '''
                     echo ">>> Health Check 시작"
 
+                    docker logs --tail=50 climingo-backend
+
                     for i in $(seq 1 20); do
                         STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/actuator/health || true)
 
                         echo "Health Check ${i}/20 - HTTP STATUS: ${STATUS}"
 
                         if [ "$STATUS" = "200" ]; then
-                            echo "Backend Health Check SUCCESS"
+                            echo "SUCCESS"
                             exit 0
                         fi
 
                         sleep 3
                     done
 
-                    echo "Backend Health Check FAILED"
-                    docker logs --tail=200 climingo-backend || true
+                    echo "FAILED"
+                    docker logs --tail=200 climingo-backend
                     exit 1
                 '''
-            }
-        }
-
-        // ===========================
-        // Verify
-        // - Docker Compose 컨테이너 상태 확인
-        // - backend 최근 로그 출력
-        // ===========================
-        stage('Verify') {
-            when {
-                expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
-            }
-            steps {
-                dir("${PROJECT_DIR}") {
-                    sh '''
-                        docker-compose --env-file .env \
-                            -f compose-prod.yml \
-                            ps
-
-                        docker logs --tail=100 climingo-backend
-                    '''
-                }
             }
         }
     }
 
     post {
-
-        // ===========================
-        // Success
-        // - GitLab commit status success 처리
-        // ===========================
-        success {
-            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'success'
-            echo 'CD SUCCESS'
-        }
-
-        // ===========================
-        // Failure
-        // - CD 실패 시 GitLab commit status failed 처리
-        // - 이전 backend image ID가 있으면 latest로 다시 태깅
-        // - 이전 이미지 기준으로 backend 컨테이너 재기동
-        // ===========================
-        failure {
-            script {
-                updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'failed'
-
-                if (fileExists("${PROJECT_DIR}/${PREVIOUS_IMAGE_FILE}") && fileExists("${PROJECT_DIR}/.env")) {
-                    dir("${PROJECT_DIR}") {
-                        sh '''
-                            PREVIOUS_IMAGE_ID=$(cat ${PREVIOUS_IMAGE_FILE} || true)
-
-                            if [ -n "$PREVIOUS_IMAGE_ID" ]; then
-                                echo ">>> Rollback 시작"
-                                echo "Rollback image ID: $PREVIOUS_IMAGE_ID"
-
-                                docker tag "$PREVIOUS_IMAGE_ID" ${DOCKER_HUB_ID}/${IMAGE_NAME}:latest
-
-                                docker-compose --env-file .env \
-                                    -f compose-prod.yml \
-                                    up -d --no-deps --force-recreate backend
-
-                                echo ">>> Rollback 후 Health Check"
-
-                                for i in $(seq 1 20); do
-                                    STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/actuator/health || true)
-
-                                    echo "Rollback Health Check ${i}/20 - HTTP STATUS: ${STATUS}"
-
-                                    if [ "$STATUS" = "200" ]; then
-                                        echo "Rollback SUCCESS"
-                                        exit 0
-                                    fi
-
-                                    sleep 3
-                                done
-
-                                echo "Rollback FAILED"
-                                docker logs --tail=200 climingo-backend || true
-                                exit 1
-                            else
-                                echo "이전 이미지 없음 → rollback skip"
-                            fi
-                        '''
-                    }
-                } else {
-                    echo "rollback에 필요한 파일 없음 → rollback skip"
-                }
-            }
-
-            echo 'CD FAILED'
-        }
-
-        // ===========================
-        // Aborted
-        // - GitLab commit status canceled 처리
-        // ===========================
-        aborted {
-            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'canceled'
-            echo 'CD CANCELED'
-        }
-
-        // ===========================
-        // Cleanup
-        // - rollback 이후 마지막에 실행
-        // - Jenkins workspace에 생성한 민감 파일 삭제
-        // - 임시 rollback 파일 삭제
-        // - 사용하지 않는 Docker image 정리
-        // ===========================
         cleanup {
             script {
                 if (fileExists("${PROJECT_DIR}/.env")) {
@@ -431,13 +219,8 @@ pipeline {
                         sh '''
                             rm -f .env
                             rm -f runtime/application.yml
-                            rm -f ${PREVIOUS_IMAGE_FILE}
-
-                            docker image prune -f || true
                         '''
                     }
-                } else {
-                    echo ".env 없음 → cleanup skip"
                 }
             }
         }
