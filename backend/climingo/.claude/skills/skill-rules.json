@@ -1,0 +1,124 @@
+{
+  "version": "1.0",
+  "description": "클라이밍 서비스 Spring Boot 백엔드 스킬 트리거 규칙",
+  "skills": {
+    "springboot-entity-patterns": {
+      "type": "guardrail",
+      "enforcement": "block",
+      "priority": "critical",
+      "description": "Entity 작성 패턴 (Builder, 정적 팩토리, 행위 메서드)",
+      "promptTriggers": {
+        "keywords": [
+          "entity", "엔티티", "도메인 모델", "JPA", "테이블",
+          "builder", "팩토리 메서드", "연관관계", "매핑"
+        ],
+        "intentPatterns": [
+          "(create|add|make).*?(entity|엔티티|도메인)",
+          "(만들|추가|생성).*?(엔티티|도메인|모델|테이블)"
+        ]
+      },
+      "fileTriggers": {
+        "pathPatterns": ["**/entity/**/*.java", "**/entity/*.java"],
+        "contentPatterns": ["@Entity", "@Table", "@Builder"]
+      },
+      "blockMessage": "⚠️ Entity 패턴 체크 필요\n\n1. @Builder(access = AccessLevel.PRIVATE) 사용\n2. 정적 팩토리 메서드 of()/from() 제공\n3. setter 대신 행위 메서드\n4. @NoArgsConstructor(access = PROTECTED)"
+    },
+    "springboot-dto-exception": {
+      "type": "guardrail",
+      "enforcement": "suggest",
+      "priority": "critical",
+      "description": "DTO Record 패턴 및 예외 처리 패턴",
+      "promptTriggers": {
+        "keywords": [
+          "dto", "request", "response", "예외", "exception", "에러",
+          "record", "GlobalExceptionHandler", "GlobalException"
+        ],
+        "intentPatterns": [
+          "(create|add).*?(dto|request|response|예외)",
+          "(만들|추가).*?(DTO|요청|응답|예외)"
+        ]
+      },
+      "fileTriggers": {
+        "pathPatterns": ["**/dto/**/*.java", "**/exception/**/*.java"],
+        "contentPatterns": ["record ", "GlobalException", "GlobalException"]
+      }
+    },
+    "springboot-controller-api": {
+      "type": "guardrail",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Controller 및 REST API 설계 패턴",
+      "promptTriggers": {
+        "keywords": [
+          "controller", "api", "endpoint", "rest", "컨트롤러",
+          "엔드포인트", "요청", "응답", "HTTP", "CRUD"
+        ],
+        "intentPatterns": [
+          "(create|add|implement).*?(controller|api|endpoint)",
+          "(만들|추가|구현).*?(컨트롤러|API|엔드포인트)"
+        ]
+      },
+      "fileTriggers": {
+        "pathPatterns": ["**/controller/**/*.java"],
+        "contentPatterns": ["@RestController", "@RequestMapping", "@GetMapping", "@PostMapping"]
+      }
+    },
+    "springboot-service-repository": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Service 및 Repository 레이어 패턴",
+      "promptTriggers": {
+        "keywords": [
+          "service", "repository", "서비스", "레포지토리",
+          "비즈니스 로직", "트랜잭션", "조회", "저장"
+        ],
+        "intentPatterns": [
+          "(create|add|implement).*?(service|repository)",
+          "(만들|추가|구현).*?(서비스|레포지토리)"
+        ]
+      },
+      "fileTriggers": {
+        "pathPatterns": ["**/service/**/*.java", "**/repository/**/*.java"],
+        "contentPatterns": ["@Service", "@Repository", "@Transactional", "JpaRepository"]
+      }
+    },
+    "springboot-test": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "테스트 작성 패턴 (JUnit5, Mockito, @Nested, BDD)",
+      "promptTriggers": {
+        "keywords": [
+          "test", "테스트", "junit", "mockito", "검증",
+          "단위 테스트", "통합 테스트", "WebMvcTest", "DataJpaTest"
+        ],
+        "intentPatterns": [
+          "(create|add|write).*?test",
+          "(만들|추가|작성).*?테스트"
+        ]
+      },
+      "fileTriggers": {
+        "pathPatterns": ["**/test/**/*.java"],
+        "contentPatterns": ["@Test", "@Nested", "@WebMvcTest", "@DataJpaTest"]
+      }
+    },
+    "springboot-validation": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "medium",
+      "description": "입력 검증 패턴 (Jakarta Validation)",
+      "promptTriggers": {
+        "keywords": ["validation", "valid", "검증", "유효성", "@NotNull", "@NotBlank"],
+        "intentPatterns": [
+          "(add|implement).*?valid",
+          "(추가|구현).*?검증"
+        ]
+      },
+      "fileTriggers": {
+        "pathPatterns": ["**/dto/request/**/*.java"],
+        "contentPatterns": ["@Valid", "@NotNull", "@NotBlank", "@Positive"]
+      }
+    }
+  }
+}

@@ -1,0 +1,176 @@
+pipeline {
+    agent any
+
+    environment {
+        PROJECT_DIR            = 'backend/climingo'
+
+        DOCKERHUB_CREDENTIAL   = 'dockerhub-credentials'
+        DOCKERHUB_REPO         = 'dabinchiii/climingo-backend'
+        IMAGE_TAG              = "${env.BUILD_NUMBER}"
+
+        ENV_CREDENTIAL_ID      = 'climingo-backend-prod-env'
+        PROD_YML_CREDENTIAL_ID = 'climingo-application-prod-yml'
+        CONTAINER_NAME         = 'climingo-backend'
+        NETWORK_NAME           = 'climingo-network'
+
+        GITLAB_STATUS_NAME     = 'backend-cd-dabin'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'running'
+                }
+                checkout scm
+            }
+        }
+
+        stage('Check Branch') {
+            steps {
+                script {
+                    def branch = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '')
+                        .replaceFirst(/^origin\//, '')
+                        .trim()
+
+                    if (branch != 'release') {
+                        currentBuild.result = 'NOT_BUILT'
+                        error("release 브랜치가 아님 (branch=${branch})")
+                    }
+                    echo "Resolved branch: ${branch}"
+                }
+            }
+        }
+
+        stage('Prepare Config') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    withCredentials([
+                        file(credentialsId: PROD_YML_CREDENTIAL_ID, variable: 'PROD_YML')
+                    ]) {
+                        sh '''
+                            mkdir -p runtime
+                            cp "$PROD_YML" runtime/application.yml
+                            sed -i 's/\\r$//' runtime/application.yml
+                            chmod 600 runtime/application.yml
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Build') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    sh '''
+                        chmod +x ./gradlew
+                        ./gradlew clean bootJar -x test
+                    '''
+                }
+            }
+        }
+
+        stage('Docker Build & Push') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    withCredentials([
+                        usernamePassword(
+                            credentialsId: "${DOCKERHUB_CREDENTIAL}",
+                            usernameVariable: 'DOCKERHUB_USER',
+                            passwordVariable: 'DOCKERHUB_PASS'
+                        )
+                    ]) {
+                        sh """
+                            echo "\$DOCKERHUB_PASS" | docker login -u "\$DOCKERHUB_USER" --password-stdin
+
+                            docker build \
+                                -t ${DOCKERHUB_REPO}:${IMAGE_TAG} \
+                                -t ${DOCKERHUB_REPO}:latest \
+                                .
+
+                            docker push ${DOCKERHUB_REPO}:${IMAGE_TAG}
+                            docker push ${DOCKERHUB_REPO}:latest
+
+                            docker logout
+                        """
+                    }
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                dir("${PROJECT_DIR}") {
+                    withCredentials([
+                        file(credentialsId: "${ENV_CREDENTIAL_ID}", variable: 'ENV_FILE')
+                    ]) {
+                        sh """
+                            cp "\$ENV_FILE" .env
+                            sed -i 's/\\r\$//' .env
+                            echo "COMPOSE_PROJECT_DIR=\$(pwd)" >> .env
+
+                            docker-compose --env-file .env -f compose-prod.yml pull
+                            docker-compose --env-file .env -f compose-prod.yml up -d --force-recreate backend
+                        """
+                    }
+                }
+            }
+        }
+
+        stage('Health Check') {
+            steps {
+                sh '''
+                    for i in $(seq 1 20); do
+                        CONTAINER_STATUS=$(docker inspect --format='{{.State.Status}}' climingo-backend 2>/dev/null || echo "not_found")
+
+                        if [ "$CONTAINER_STATUS" = "exited" ] || [ "$CONTAINER_STATUS" = "not_found" ]; then
+                            echo "컨테이너 종료됨"
+                            docker logs --tail=50 climingo-backend || true
+                            exit 1
+                        fi
+
+                        STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/actuator/health || true)
+                        echo "Health Check ${i}/20 - HTTP STATUS: ${STATUS}"
+
+                        if [ "$STATUS" = "200" ]; then
+                            echo "SUCCESS"
+                            exit 0
+                        fi
+
+                        sleep 3
+                    done
+
+                    echo "FAILED"
+                    docker logs --tail=200 climingo-backend || true
+                    exit 1
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            sh """
+                rm -f ${PROJECT_DIR}/.env || true
+                rm -rf ${PROJECT_DIR}/runtime/application.yml || true
+                docker logout || true
+                docker image prune -f || true
+            """
+        }
+
+        success {
+            echo '✅ Jenkins-backend-cd SUCCESS'
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'success'
+        }
+
+        failure {
+            echo '❌ Jenkins-backend-cd FAILED'
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'failed'
+        }
+
+        aborted {
+            echo '⚠️  Jenkins-backend-cd ABORTED'
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'canceled'
+        }
+    }
+}

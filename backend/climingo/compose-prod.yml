@@ -4,9 +4,6 @@ services:
     container_name: climingo-backend
     restart: unless-stopped
 
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-
     ports:
       - "8080:8080"
 
@@ -18,10 +15,18 @@ services:
       SPRING_CONFIG_ADDITIONAL_LOCATION: file:/config/
 
     volumes:
-      - ./runtime/application.yml:/config/application.yml:ro
+      - ${COMPOSE_PROJECT_DIR}/runtime/application.yml:/config/application.yml:ro
+
+    networks:
+      - climingo-network
 
     logging:
       driver: "json-file"
       options:
         max-size: "50m"
         max-file: "3"
+
+networks:
+  climingo-network:
+    external: true
+    name: climingo-network

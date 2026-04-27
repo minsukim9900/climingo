@@ -1,5 +1,5 @@
 // ================================
-// Backend CD Pipeline (FIXED)
+// Backend CD Pipeline
 // ================================
 
 pipeline {
@@ -23,15 +23,9 @@ pipeline {
 
         GITLAB_STATUS_NAME = 'backend-cd'
         SHOULD_RUN_BACKEND_CD = 'true'
-
-        PREVIOUS_IMAGE_FILE = 'previous-backend-image.txt'
     }
 
     stages {
-
-        // ===========================
-        // Checkout
-        // ===========================
         stage('Checkout') {
             steps {
                 script {
@@ -41,9 +35,6 @@ pipeline {
             }
         }
 
-        // ===========================
-        // Check Branch
-        // ===========================
         stage('Check Branch') {
             steps {
                 script {
@@ -51,16 +42,16 @@ pipeline {
                         .replaceFirst(/^origin\//, '')
                         .trim()
 
+                    echo "Resolved branch: ${branch}"
+
                     if (branch != 'release') {
+                        echo "release 브랜치가 아니므로 CD 스킵"
                         env.SHOULD_RUN_BACKEND_CD = 'false'
                     }
                 }
             }
         }
 
-        // ===========================
-        // Prepare Config
-        // ===========================
         stage('Prepare Config') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -78,29 +69,27 @@ pipeline {
                             chmod 600 .env
 
                             echo ">>> Inject runtime/application.yml"
-
                             mkdir -p runtime
-
                             rm -rf runtime/application.yml
 
                             cp "$PROD_YML" runtime/application.yml
                             sed -i 's/\\r$//' runtime/application.yml
                             chmod 600 runtime/application.yml
 
+                            # 기존 .env 마지막 줄에 개행이 없어도 안전하게 추가
+                            printf '\\nCOMPOSE_PROJECT_DIR=%s\\n' "$(pwd)" >> .env
+
                             echo "===== CONFIG DEBUG ====="
-                            file runtime/application.yml
+                            test -f runtime/application.yml
                             ls -al runtime
-                            echo "===== ENV DEBUG ====="
-                            cat .env
+                            grep -n "datasource" -A 5 runtime/application.yml
+                            grep -n "COMPOSE_PROJECT_DIR" .env
                         '''
                     }
                 }
             }
         }
 
-        // ===========================
-        // Build Jar
-        // ===========================
         stage('Build Jar') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -115,9 +104,6 @@ pipeline {
             }
         }
 
-        // ===========================
-        // Docker Build
-        // ===========================
         stage('Docker Build') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -134,9 +120,6 @@ pipeline {
             }
         }
 
-        // ===========================
-        // Docker Push
-        // ===========================
         stage('Docker Push') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -159,9 +142,6 @@ pipeline {
             }
         }
 
-        // ===========================
-        // Deploy
-        // ===========================
         stage('Deploy') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -169,17 +149,29 @@ pipeline {
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
+                        echo "===== DEPLOY DEBUG ====="
+                        pwd
+                        ls -al runtime
+                        test -f runtime/application.yml
+
+                        docker-compose --env-file .env -f compose-prod.yml config
+
                         docker-compose --env-file .env \
                             -f compose-prod.yml \
                             up -d --force-recreate backend
+
+                        echo "===== MOUNT DEBUG ====="
+                        docker inspect climingo-backend \
+                          --format '{{range .Mounts}}{{println .Source "->" .Destination "type=" .Type}}{{end}}'
+
+                        echo "===== ENV DEBUG ====="
+                        docker inspect climingo-backend \
+                          --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E 'POSTGRES|REDIS|SPRING_CONFIG'
                     '''
                 }
             }
         }
 
-        // ===========================
-        // Health Check (디버깅 강화)
-        // ===========================
         stage('Health Check') {
             when {
                 expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
@@ -188,12 +180,11 @@ pipeline {
                 sh '''
                     echo ">>> Health Check 시작"
 
-                    docker logs --tail=50 climingo-backend
-
                     for i in $(seq 1 20); do
-                        STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/actuator/health || true)
+                        STATUS=$(docker exec climingo-backend \
+                            sh -c 'wget -qO- http://localhost:8080/actuator/health >/dev/null 2>&1 && echo 200 || echo 000' || true)
 
-                        echo "Health Check ${i}/20 - HTTP STATUS: ${STATUS}"
+                        echo "Health Check ${i}/20 - STATUS: ${STATUS}"
 
                         if [ "$STATUS" = "200" ]; then
                             echo "SUCCESS"
@@ -204,7 +195,7 @@ pipeline {
                     done
 
                     echo "FAILED"
-                    docker logs --tail=200 climingo-backend
+                    docker logs --tail=200 climingo-backend || true
                     exit 1
                 '''
             }
@@ -212,13 +203,27 @@ pipeline {
     }
 
     post {
+        success {
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'success'
+            echo 'CD SUCCESS'
+        }
+
+        failure {
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'failed'
+            echo 'CD FAILED'
+        }
+
+        aborted {
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'canceled'
+            echo 'CD CANCELED'
+        }
+
         cleanup {
             script {
                 if (fileExists("${PROJECT_DIR}/.env")) {
                     dir("${PROJECT_DIR}") {
                         sh '''
                             rm -f .env
-                            rm -f runtime/application.yml
                         '''
                     }
                 }
