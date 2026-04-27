@@ -2,9 +2,6 @@
 // 공통 유틸 함수
 // ================================
 
-/**
- * 컨테이너 health 체크
- */
 def waitForContainer(String containerName, int maxRetries = 30) {
     for (int i = 1; i <= maxRetries; i++) {
         def status = sh(
@@ -25,9 +22,6 @@ def waitForContainer(String containerName, int maxRetries = 30) {
     error("${containerName} health check failed")
 }
 
-/**
- * Jenkins 컨테이너 ID 조회
- */
 def getJenkinsContainerId() {
     return sh(
         script: '''
@@ -48,6 +42,10 @@ def getJenkinsContainerId() {
 pipeline {
     agent any
 
+    options {
+        gitLabConnection('gitlab_connection_test')
+    }
+
     environment {
         PROJECT_DIR          = 'backend/climingo'
         TEST_COMPOSE_FILE    = 'compose-ci.yml'
@@ -60,12 +58,16 @@ pipeline {
         REDIS_CONTAINER    = 'climingo-ci-redis'
 
         SHOULD_RUN_BACKEND_CI = 'true'
+        GITLAB_STATUS_NAME    = 'backend-ci'
     }
 
     stages {
 
         stage('Checkout') {
             steps {
+                script {
+                    updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'running'
+                }
                 checkout scm
             }
         }
@@ -91,28 +93,35 @@ pipeline {
                     def isMRToDevelop = changeId && changeTarget == 'develop'
 
                     if (!isDevelop && !isMRToDevelop) {
-                        currentBuild.result = 'NOT_BUILT'
-                        error("CI 대상 아님")
+                        echo "CI 대상 아님 → SUCCESS 처리"
+                        env.SHOULD_RUN_BACKEND_CI = 'false'
+                        return
                     }
 
-                    if (isMRToDevelop && !(changeBranch ==~ /^be\\/.+/)) {
-                        currentBuild.result = 'NOT_BUILT'
-                        error("backend MR 아님")
+                    // backend MR은 be/** 브랜치만 허용
+                    if (isMRToDevelop && !(changeBranch ==~ /^be\/.+$/)) {
+                        echo "backend MR 아님 → SUCCESS 처리"
+                        env.SHOULD_RUN_BACKEND_CI = 'false'
+                        return
                     }
                 }
             }
         }
 
         stage('Check Backend Changes') {
+            when {
+                expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
+            }
             steps {
                 script {
                     def changedFiles = sh(
                         script: '''
                             set +e
 
-                            if [ -n "$CHANGE_ID" ]; then
-                                git fetch origin "$CHANGE_TARGET" || true
-                                git diff --name-only origin/$CHANGE_TARGET...HEAD
+                            if [ -n "$CHANGE_ID" ] || [ -n "$gitlabMergeRequestId" ]; then
+                                TARGET="${CHANGE_TARGET:-$gitlabTargetBranch}"
+                                git fetch origin "$TARGET" || true
+                                git diff --name-only origin/$TARGET...HEAD
 
                             elif [ -n "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" ]; then
                                 git diff --name-only "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" "$GIT_COMMIT"
@@ -227,6 +236,7 @@ pipeline {
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
+                        set +x
                         set -a
                         . ./.env
                         set +a
@@ -244,43 +254,49 @@ pipeline {
     post {
         always {
             script {
-                if (!fileExists("${PROJECT_DIR}")) {
-                    echo "PROJECT_DIR not found — cleanup skip"
-                    return
-                }
+                if (fileExists("${PROJECT_DIR}/.env")) {
+                    dir("${PROJECT_DIR}") {
+                        script {
+                            def id = getJenkinsContainerId()
 
-                dir("${PROJECT_DIR}") {
-                    script {
-                        def id = getJenkinsContainerId()
+                            sh """
+                                docker-compose --env-file .env \
+                                    -p ${COMPOSE_PROJECT_NAME} \
+                                    -f ${TEST_COMPOSE_FILE} \
+                                    logs || true
 
-                        sh """
-                            docker-compose --env-file .env \
-                                -p ${COMPOSE_PROJECT_NAME} \
-                                -f ${TEST_COMPOSE_FILE} \
-                                logs || true
+                                docker network disconnect \
+                                    ${COMPOSE_PROJECT_NAME}_default ${id} || true
 
-                            docker network disconnect \
-                                ${COMPOSE_PROJECT_NAME}_default ${id} || true
+                                docker-compose --env-file .env \
+                                    -p ${COMPOSE_PROJECT_NAME} \
+                                    -f ${TEST_COMPOSE_FILE} \
+                                    down -v || true
 
-                            docker-compose --env-file .env \
-                                -p ${COMPOSE_PROJECT_NAME} \
-                                -f ${TEST_COMPOSE_FILE} \
-                                down -v || true
-
-                            rm -f .env
-                            rm -f src/test/resources/application-test.yml
-                        """
+                                rm -f .env
+                                rm -f src/test/resources/application-test.yml
+                            """
+                        }
                     }
+                } else {
+                    echo ".env 없음 → cleanup skip"
                 }
             }
         }
 
         success {
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'success'
             echo '✅ CI SUCCESS (Merge 가능)'
         }
 
         failure {
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'failed'
             echo '❌ CI FAILED (Merge 불가)'
+        }
+
+        aborted {
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'canceled'
+            echo '⚠️ CI CANCELED'
         }
     }
 }
