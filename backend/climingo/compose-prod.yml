@@ -12,7 +12,7 @@ services:
 
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      SPRING_CONFIG_LOCATION: file:/config/application.yml
+      SPRING_CONFIG_ADDITIONAL_LOCATION: file:/config/
 
     volumes:
       - ${COMPOSE_PROJECT_DIR}/runtime/application.yml:/config/application.yml:ro
