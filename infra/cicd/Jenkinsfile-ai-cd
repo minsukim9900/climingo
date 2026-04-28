@@ -141,4 +141,28 @@ pipeline {
     
     }
 
+    post {
+        success {
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'success'
+            echo 'CD SUCCESS ✅'
+        }
+        failure {
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'failed'
+            echo 'CD FAILED ❌'
+        }
+        aborted {
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'canceled'
+            echo 'CD CANCELED'
+        }
+        cleanup {
+            script {
+                if (fileExists("${PROJECT_DIR}/.env")) {
+                    dir("${PROJECT_DIR}") {
+                        sh 'rm -f .env'
+                    }
+                }
+            }
+        }
+    }
+
 }
