@@ -14,9 +14,6 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       SPRING_CONFIG_ADDITIONAL_LOCATION: file:/config/
 
-    volumes:
-      - ${COMPOSE_PROJECT_DIR}/runtime/application.yml:/config/application.yml:ro
-
     networks:
       - climingo-network
 
