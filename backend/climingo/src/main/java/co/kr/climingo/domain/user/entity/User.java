@@ -32,13 +32,13 @@ public class User extends BaseEntity {
     private Gender gender;
 
     @Column(name = "height")
-    private Short height;
+    private Integer height;
 
     @Column(name = "weight")
-    private Short weight;
+    private Integer weight;
 
     @Column(name = "reach")
-    private Short reach;
+    private Integer reach;
 
     // TODO: pgvector 의존성 추가 후 체형임베딩 작업 필요
 //    @Column(name = "체형임베딩")
@@ -68,7 +68,33 @@ public class User extends BaseEntity {
     }
 
     public void updateNickname(String nickname) {
+
         this.nickname = nickname;
+    }
+
+    public void updateHeight(Integer height) {
+
+        this.height = height;
+    }
+
+    public void updateWeight(Integer weight) {
+
+        this.weight = weight;
+    }
+
+    public void updateReach(Integer reach) {
+
+        this.reach = reach;
+    }
+
+
+    public void updateSurveyInfo(String nickname, Gender gender, Integer height, Integer weight, Integer reach) {
+
+        this.nickname = nickname;
+        this.gender = gender;
+        this.height = height;
+        this.weight = weight;
+        this.reach = reach;
     }
 
     public enum Gender {
@@ -78,4 +104,5 @@ public class User extends BaseEntity {
     public enum Role {
         GUEST, USER, ADMIN
     }
+
 }
