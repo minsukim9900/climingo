@@ -36,8 +36,8 @@ pipeline {
         }
         
         //==========
-        // [2단계] 현재 브랜치가 `release-test`인지 확인 (현재 테스트 중 - TOOD: 테스트 완료 후 release로 지정)
-        //         release-test가 아니면 이후 모든 CD 단계를 스킵
+        // [2단계] 현재 브랜치가 `release`인지 확인
+        //         release가 아니면 이후 모든 CD 단계를 스킵
         //==========
         stage('Check Branch') {
             steps {
@@ -46,8 +46,8 @@ pipeline {
                         .replaceFirst(/^origin\//, '')
                         .trim()
                     echo "Resolved branch: ${branch}"
-                    if (branch != 'release-test') {
-                        echo "release-test"
+                    if (branch != 'release') {
+                        echo "release"
                         env.SHOULD_RUN_AI_CD = 'false'
                     }
                 }
