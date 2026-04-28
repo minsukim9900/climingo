@@ -22,6 +22,10 @@ pipeline {
     }
 
     stages {
+
+        //==========
+        // [1단계] GitLab 상태를 'running'으로 업데이트 후 소스코드 체크아웃
+        //==========
         stage('Checkout') {
             steps {
                 script {
@@ -31,6 +35,10 @@ pipeline {
             }
         }
         
+        //==========
+        // [2단계] 현재 브랜치가 `release-test`인지 확인 (현재 테스트 중 - TOOD: 테스트 완료 후 release로 지정)
+        //         release-test가 아니면 이후 모든 CD 단계를 스킵
+        //==========
         stage('Check Branch') {
             steps {
                 script {
@@ -46,6 +54,10 @@ pipeline {
             }
         }
 
+        //==========
+        // [3단계] Jenkins Credentials에서 .env를 꺼내
+        //         프로젝트 디렉토리에 복사 (개행 문자 정리 포함)
+        //==========
         stage('Prepare Config') {
             when { expression { env.SHOULD_RUN_AI_CD == 'true' } }
             steps {
@@ -66,6 +78,10 @@ pipeline {
             }
         }
 
+         //==========
+        // [4단계] Docker 이미지 빌드 후 Docker Hub에 Push
+        //         태그: BUILD_NUMBER (고정 버전) + latest (최신)
+        //==========
         stage('Docker Build & Push') {
             when { expression { env.SHOULD_RUN_AI_CD == 'true' } }
             steps {
@@ -94,6 +110,11 @@ pipeline {
             }
         }
 
+        //==========
+        // [5단계] 컨테이너 배포
+        //         - climingo-network 없으면 생성
+        //         - Docker Hub에서 최신 이미지 pull 후 컨테이너 재시작
+        //==========
         stage('Deploy') {
             when { expression { env.SHOULD_RUN_AI_CD == 'true' } }
             steps {
@@ -113,6 +134,10 @@ pipeline {
             }
         }
 
+        //==========
+        // [6단계] /api/v1/health 를 3초 간격으로 최대 20회 호출
+        //         {"status":"ok"} 응답이 오면 성공, 끝까지 실패하면 로그 출력 후 파이프라인 실패 처리
+        //==========
         stage('Health Check') {
             when { expression { env.SHOULD_RUN_AI_CD == 'true' } }
             steps {
@@ -142,6 +167,10 @@ pipeline {
     
     }
 
+    //==========
+    // [후처리] GitLab 커밋 상태 업데이트
+    //          cleanup: .env 파일 항상 삭제
+    //==========
     post {
         success {
             updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'success'
