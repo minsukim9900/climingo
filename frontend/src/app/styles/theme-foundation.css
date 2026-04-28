@@ -1,0 +1,7 @@
+@theme static {
+  --font-sans: var(--font-primary);
+  --font-mono: var(--font-geist-mono);
+
+  --color-background: var(--color-semantic-surface-canvas);
+  --color-foreground: var(--color-semantic-text-neutral-primary);
+}

@@ -15,7 +15,8 @@ public enum ErrorCode {
     USER_NOT_FOUND(NOT_FOUND, 1001, "사용자를 찾을 수 없습니다."),
     USER_NOT_AUTHENTICATED(UNAUTHORIZED, 1002, "로그인이 필요한 요청입니다."),
     ACCESS_DENIED(FORBIDDEN, 1003, "접근 권한이 없습니다."),
-    ACCESS_TOKEN_INVALID(UNAUTHORIZED, 1004, "유효하지 않은 AccessToken 입니다.")
+    ACCESS_TOKEN_INVALID(UNAUTHORIZED, 1004, "유효하지 않은 AccessToken 입니다."),
+    DUPLICATE_NICKNAME(CONFLICT, 1005, "이미 사용 중인 닉네임입니다.")
     ;
 
     private final HttpStatus status;
