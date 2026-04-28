@@ -1,0 +1,20 @@
+@theme static {
+  --border-width-hairline: 1px;
+  --border-width-thin: 2px;
+  --border-width-thick: 4px;
+  --border-style-solid: solid;
+  --border-style-dashed: dashed;
+  --border-style-dotted: dotted;
+  --border-width-list-item: var(--border-width-hairline);
+  --border-style-list-item: var(--border-style-solid);
+  --border-style-input: var(--border-style-solid);
+  --border-width-input-default: var(--border-width-hairline);
+  --border-width-input-focus: var(--border-width-thin);
+  --border-width-accordion: var(--border-width-hairline);
+  --border-style-accordion: var(--border-style-solid);
+  --border-width-toggle: var(--border-width-hairline);
+  --border-style-toggle: var(--border-style-solid);
+  --border-style-select: var(--border-style-solid);
+  --border-width-select-default: var(--border-width-hairline);
+  --border-width-select-focus: var(--border-width-thin);
+}
