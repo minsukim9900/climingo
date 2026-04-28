@@ -102,8 +102,8 @@ pipeline {
                         docker network inspect climingo-network >/dev/null 2>&1 \
                             || docker network create climingo-network
 
-                        docker-compose --env-file .env -f compose.yml pull climingo-ai
-                        docker-compose --env-file .env -f compose.yml up -d --force-recreate climingo-ai
+                        docker-compose --env-file .env -f compose-prod.yml pull climingo-ai
+                        docker-compose --env-file .env -f compose-prod.yml up -d --force-recreate climingo-ai
 
                         echo "===== DEPLOY DONE ====="
                         docker inspect climingo-ai \
