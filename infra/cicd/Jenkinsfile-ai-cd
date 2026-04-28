@@ -38,8 +38,8 @@ pipeline {
                         .replaceFirst(/^origin\//, '')
                         .trim()
                     echo "Resolved branch: ${branch}"
-                    if (branch != 'infra/feature/S14P31A402-128-ai-cd') {
-                        echo "infra/feature/S14P31A402-128-ai-cd 브랜치가 아니므로 CD 스킵"
+                    if (branch != 'release-test') {
+                        echo "release-test"
                         env.SHOULD_RUN_AI_CD = 'false'
                     }
                 }
