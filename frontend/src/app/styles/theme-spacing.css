@@ -1,0 +1,59 @@
+@theme static {
+  --spacing-primitive-4: 4px;
+  --spacing-primitive-8: 8px;
+  --spacing-primitive-12: 12px;
+  --spacing-primitive-16: 16px;
+  --spacing-primitive-20: 20px;
+  --spacing-primitive-24: 24px;
+  --spacing-primitive-32: 32px;
+  --spacing-primitive-40: 40px;
+  --spacing-primitive-48: 48px;
+  --spacing-primitive-56: 56px;
+  --spacing-primitive-64: 64px;
+  --spacing-primitive-80: 80px;
+  --spacing-semantic-space-xxs: var(--spacing-primitive-4);
+  --spacing-semantic-space-xs: var(--spacing-primitive-8);
+  --spacing-semantic-space-sm: var(--spacing-primitive-12);
+  --spacing-semantic-space-md: var(--spacing-primitive-16);
+  --spacing-semantic-space-lg: var(--spacing-primitive-20);
+  --spacing-semantic-space-xl: var(--spacing-primitive-24);
+  --spacing-semantic-space-2xl: var(--spacing-primitive-32);
+  --spacing-semantic-space-3xl: var(--spacing-primitive-40);
+  --spacing-semantic-space-4xl: var(--spacing-primitive-48);
+  --spacing-semantic-space-5xl: var(--spacing-primitive-56);
+  --spacing-semantic-space-6xl: var(--spacing-primitive-64);
+  --spacing-semantic-space-7xl: var(--spacing-primitive-80);
+  --spacing-semantic-icon-xs: var(--spacing-primitive-12);
+  --spacing-semantic-icon-sm: var(--spacing-primitive-16);
+  --spacing-semantic-icon-md: var(--spacing-primitive-20);
+  --spacing-semantic-icon-lg: var(--spacing-primitive-24);
+  --spacing-component-accordion-vertical: var(--spacing-primitive-12);
+  --spacing-component-accordion-horizontal: var(--spacing-primitive-12);
+  --spacing-component-button-padding-vertical: var(--spacing-semantic-space-sm);
+  --spacing-component-button-padding-horizontal: var(
+    --spacing-semantic-space-lg
+  );
+  --spacing-component-info-box-vertical: var(--spacing-primitive-12);
+  --spacing-component-info-box-horizontal: var(--spacing-primitive-12);
+  --spacing-component-list-item-vertical: var(--spacing-primitive-12);
+  --spacing-component-list-item-horizontal: var(--spacing-primitive-12);
+  --spacing-component-app-bar-height: 56px;
+  --spacing-component-bottom-nav-height: 56px;
+  --spacing-component-input-height: var(--spacing-primitive-48);
+  --spacing-component-calendar-day-diameter: 40px;
+  --spacing-component-calendar-day-spacing: 8px;
+  --spacing-component-avatar-diameter-sm: var(--spacing-primitive-64);
+  --spacing-component-avatar-diameter-lg: 120px;
+  --spacing-component-navigation-item-icon: 24px;
+  --spacing-component-bottom-sheet-corner-radius: 24px;
+  --spacing-component-select-height: var(--spacing-primitive-48);
+  --spacing-component-select-content-padding-vertical: var(
+    --spacing-semantic-space-xxs
+  );
+  --spacing-component-select-content-item-padding-vertical: var(
+    --spacing-semantic-space-sm
+  );
+  --spacing-component-select-content-item-padding-horizontal: var(
+    --spacing-semantic-space-md
+  );
+}
