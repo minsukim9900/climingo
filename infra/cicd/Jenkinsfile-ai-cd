@@ -1,0 +1,98 @@
+pipeline {
+    agent any
+
+    options {
+        gitLabConnection('gitlab_connection_test')
+        disableConcurrentBuilds()
+    }
+
+    environment {
+        PROJECT_DIR            = 'ai/climingo-ai'
+
+        DOCKER_HUB_CREDENTIAL_ID   = 'dockerhub_rafaelmindesu'
+        DOCKER_HUB_ID  = 'rafaelmindesu'
+        IMAGE_NAME     = 'climingo-ai'
+        IMAGE_TAG              = "${env.BUILD_NUMBER}"
+
+        ENV_CREDENTIAL_ID      = 'climingo-ai-cd-env'
+        NETWORK_NAME           = 'climingo-network'
+
+        GITLAB_STATUS_NAME     = 'ai-cd'
+        SHOULD_RUN_AI_CD   = 'true'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'running'
+                }
+                checkout scm
+            }
+        }
+        
+        stage('Check Branch') {
+            steps {
+                script {
+                    def branch = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '')
+                        .replaceFirst(/^origin\//, '')
+                        .trim()
+                    echo "Resolved branch: ${branch}"
+                    if (branch != 'infra/feature/S14P31A402-128-ai-cd') {
+                        echo "infra/feature/S14P31A402-128-ai-cd 브랜치가 아니므로 CD 스킵"
+                        env.SHOULD_RUN_AI_CD = 'false'
+                    }
+                }
+            }
+        }
+
+        stage('Prepare Config') {
+            when { expression { env.SHOULD_RUN_AI_CD == 'true' } }
+            steps {
+                dir("${PROJECT_DIR}") {
+                    withCredentials([
+                        file(credentialsId: ENV_CREDENTIAL_ID, variable: 'ENV_FILE')
+                    ]) {
+                        sh '''
+                            cp "$ENV_FILE" .env
+                            sed -i 's/\\r$//' .env
+                            chmod 600 .env
+
+                            echo "===== CONFIG CHECK ====="
+                            ls -al .env
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Docker Build & Push') {
+            when { expression { env.SHOULD_RUN_AI_CD == 'true' } }
+            steps {
+                dir("${PROJECT_DIR}") {
+                    withCredentials([
+                        usernamePassword(
+                            credentialsId: DOCKER_HUB_CREDENTIAL_ID,
+                            usernameVariable: 'DOCKER_USERNAME',
+                            passwordVariable: 'DOCKER_PASSWORD'
+                        )
+                    ]) {
+                        sh '''
+                            echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
+
+                            docker build \
+                                -t ${DOCKER_HUB_ID}/${IMAGE_NAME}:${IMAGE_TAG} \
+                                -t ${DOCKER_HUB_ID}/${IMAGE_NAME}:latest \
+                                .
+
+                            docker push ${DOCKER_HUB_ID}/${IMAGE_NAME}:${IMAGE_TAG}
+                            docker push ${DOCKER_HUB_ID}/${IMAGE_NAME}:latest
+                            docker logout
+                        '''
+                    }
+                }
+            }
+        }
+    }
+
+}
