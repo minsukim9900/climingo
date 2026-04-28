@@ -3,10 +3,8 @@ package co.kr.climingo.domain.user.dto.request;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 
-public record SurveyRequest(
-        @NotBlank(message = "닉네임은 필수입니다.")
-        String nickname,
 
+public record SurveyRequest(
         @NotBlank(message = "성별은 필수입니다.")
         @Pattern(regexp = "^[MF]$", message = "성별은 M 또는 F여야 합니다.")
         String gender, // 컨트롤러/서비스에서 Enum으로 변환
@@ -24,13 +22,17 @@ public record SurveyRequest(
         String reach
 ) {
         public Integer parsedHeight() {
+
                 return Integer.parseInt(this.height);
         }
 
         public Integer parsedWeight() {
+
                 return Integer.parseInt(this.weight);
         }
+
         public Integer parsedReach() {
+
                 return Integer.parseInt(this.reach);
         }
 }

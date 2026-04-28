@@ -88,13 +88,17 @@ public class User extends BaseEntity {
     }
 
 
-    public void updateSurveyInfo(String nickname, Gender gender, Integer height, Integer weight, Integer reach) {
+    public void updateBodyInfo(Gender gender, Integer height, Integer weight, Integer reach) {
 
-        this.nickname = nickname;
         this.gender = gender;
         this.height = height;
         this.weight = weight;
         this.reach = reach;
+    }
+
+    public void updateRole(Role role) {
+
+        this.role = role;
     }
 
     public enum Gender {
