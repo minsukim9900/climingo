@@ -1,7 +1,3 @@
-// ================================
-// Backend CD Pipeline (FINAL)
-// ================================
-
 pipeline {
     agent any
 
@@ -17,19 +13,19 @@ pipeline {
         ENV_CREDENTIAL_ID        = 'climingo-backend-prod-env'
         PROD_YML_CREDENTIAL_ID   = 'climingo-application-prod-yml'
 
-        DOCKER_HUB_ID = 'rafaelmindesu'
-        IMAGE_NAME    = 'climingo-backend'
-        IMAGE_TAG     = "${BUILD_NUMBER}"
+        DOCKER_HUB_ID  = 'rafaelmindesu'
+        IMAGE_NAME     = 'climingo-backend'
+        IMAGE_TAG      = "${BUILD_NUMBER}"
 
-        GITLAB_STATUS_NAME = 'backend-cd'
+        GITLAB_STATUS_NAME    = 'backend-cd'
         SHOULD_RUN_BACKEND_CD = 'true'
     }
 
     stages {
 
-        // ===========================
-        // Checkout
-        // ===========================
+        //==========
+        // [1단계] GitLab 상태를 'running'으로 업데이트 후 소스코드 체크아웃
+        //==========
         stage('Checkout') {
             steps {
                 script {
@@ -39,18 +35,17 @@ pipeline {
             }
         }
 
-        // ===========================
-        // Check Branch
-        // ===========================
+        //==========
+        // [2단계] 현재 브랜치가 'release'인지 확인
+        //         release가 아니면 이후 모든 CD 단계를 스킵
+        //==========
         stage('Check Branch') {
             steps {
                 script {
                     def branch = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '')
                         .replaceFirst(/^origin\//, '')
                         .trim()
-
                     echo "Resolved branch: ${branch}"
-
                     if (branch != 'release') {
                         echo "release 브랜치가 아니므로 CD 스킵"
                         env.SHOULD_RUN_BACKEND_CD = 'false'
@@ -59,55 +54,46 @@ pipeline {
             }
         }
 
-        // ===========================
-        // Prepare Config
-        // ===========================
+        //==========
+        // [3단계] Jenkins Credentials에서 .env, application.yml을 꺼내
+        //         프로젝트 디렉토리에 복사 (개행 문자 정리 포함)
+        //         docker-compose 볼륨 마운트를 위해 COMPOSE_PROJECT_DIR도 .env에 추가
+        //==========
         stage('Prepare Config') {
-            when {
-                expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
-            }
+            when { expression { env.SHOULD_RUN_BACKEND_CD == 'true' } }
             steps {
                 dir("${PROJECT_DIR}") {
                     withCredentials([
-                        file(credentialsId: ENV_CREDENTIAL_ID, variable: 'ENV_FILE'),
+                        file(credentialsId: ENV_CREDENTIAL_ID,      variable: 'ENV_FILE'),
                         file(credentialsId: PROD_YML_CREDENTIAL_ID, variable: 'PROD_YML')
                     ]) {
                         sh '''
-                            echo ">>> Inject .env"
-                            cp "$ENV_FILE" .env
+                            cp "$ENV_FILE"  .env
                             sed -i 's/\\r$//' .env
                             chmod 600 .env
 
-                            echo ">>> Inject runtime/application.yml"
                             mkdir -p runtime
-                            rm -rf runtime/application.yml
-
                             cp "$PROD_YML" runtime/application.yml
                             sed -i 's/\\r$//' runtime/application.yml
                             chmod 600 runtime/application.yml
 
-                            # 🔥 핵심: 0바이트 방지
-                            test -s runtime/application.yml
-
-                            # 🔥 compose에서 사용할 경로 주입
                             printf '\\nCOMPOSE_PROJECT_DIR=%s\\n' "$(pwd)" >> .env
 
-                            echo "===== CONFIG DEBUG ====="
-                            ls -al runtime
-                            grep -n "datasource" -A 5 runtime/application.yml
+                            echo "===== CONFIG CHECK ====="
+                            ls -al runtime/
+                            grep "COMPOSE_PROJECT_DIR" .env
                         '''
                     }
                 }
             }
         }
 
-        // ===========================
-        // Build Jar
-        // ===========================
+        //==========
+        // [4단계] Gradle로 테스트 없이 bootJar 빌드
+        //         결과물: build/libs/*.jar
+        //==========
         stage('Build Jar') {
-            when {
-                expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
-            }
+            when { expression { env.SHOULD_RUN_BACKEND_CD == 'true' } }
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
@@ -118,109 +104,94 @@ pipeline {
             }
         }
 
-        // ===========================
-        // Docker Build
-        // ===========================
-        stage('Docker Build') {
-            when {
-                expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
-            }
+        //==========
+        // [5단계] JAR를 포함한 Docker 이미지 빌드 후 Docker Hub에 Push
+        //         태그: BUILD_NUMBER (고정 버전) + latest (최신)
+        //==========
+        stage('Docker Build & Push') {
+            when { expression { env.SHOULD_RUN_BACKEND_CD == 'true' } }
             steps {
                 dir("${PROJECT_DIR}") {
-                    sh '''
-                        docker build \
-                            -t ${DOCKER_HUB_ID}/${IMAGE_NAME}:${IMAGE_TAG} \
-                            -t ${DOCKER_HUB_ID}/${IMAGE_NAME}:latest \
-                            .
-                    '''
+                    withCredentials([
+                        usernamePassword(
+                            credentialsId: DOCKER_HUB_CREDENTIAL_ID,
+                            usernameVariable: 'DOCKER_USERNAME',
+                            passwordVariable: 'DOCKER_PASSWORD'
+                        )
+                    ]) {
+                        sh '''
+                            echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
+
+                            docker build \
+                                -t ${DOCKER_HUB_ID}/${IMAGE_NAME}:${IMAGE_TAG} \
+                                -t ${DOCKER_HUB_ID}/${IMAGE_NAME}:latest \
+                                .
+
+                            docker push ${DOCKER_HUB_ID}/${IMAGE_NAME}:${IMAGE_TAG}
+                            docker push ${DOCKER_HUB_ID}/${IMAGE_NAME}:latest
+                            docker logout
+                        '''
+                    }
                 }
             }
         }
 
-        // ===========================
-        // Docker Push
-        // ===========================
-        stage('Docker Push') {
-            when {
-                expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
-            }
-            steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: DOCKER_HUB_CREDENTIAL_ID,
-                        usernameVariable: 'DOCKER_USERNAME',
-                        passwordVariable: 'DOCKER_PASSWORD'
-                    )
-                ]) {
-                    sh '''
-                        echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
-                        docker push ${DOCKER_HUB_ID}/${IMAGE_NAME}:${IMAGE_TAG}
-                        docker push ${DOCKER_HUB_ID}/${IMAGE_NAME}:latest
-                        docker logout
-                    '''
-                }
-            }
-        }
-
-        // ===========================
-        // Deploy
-        // ===========================
+        //==========
+        // [6단계] EC2에 컨테이너 배포
+        //         - climingo-network 없으면 생성
+        //         - postgres, redis 컨테이너를 climingo-network에 연결 (이미 연결된 경우 무시)
+        //         - Docker Hub에서 최신 이미지 pull 후 컨테이너 재시작
+        //==========
         stage('Deploy') {
-            when {
-                expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
-            }
+            when { expression { env.SHOULD_RUN_BACKEND_CD == 'true' } }
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
-                        echo "===== DEPLOY DEBUG ====="
-                        pwd
-                        ls -al runtime
-                        test -s runtime/application.yml
+                        echo "===== PRE-DEPLOY CHECK ====="
+                        ls -al runtime/
+                        cat .env | grep COMPOSE_PROJECT_DIR
 
-                        docker-compose --env-file .env -f compose-prod.yml config
+                        docker network inspect climingo-network >/dev/null 2>&1 \
+                            || docker network create climingo-network
 
-                        docker-compose --env-file .env \
-                            -f compose-prod.yml \
-                            up -d --force-recreate backend
+                        docker network connect climingo-network infra-postgres-1 2>/dev/null || true
+                        docker network connect climingo-network infra-redis-1    2>/dev/null || true
 
-                        echo "===== MOUNT DEBUG ====="
+                        docker-compose --env-file .env -f compose-prod.yml pull backend
+                        docker-compose --env-file .env -f compose-prod.yml up -d --force-recreate backend
+
+                        echo "===== DEPLOY DONE ====="
                         docker inspect climingo-backend \
-                          --format '{{range .Mounts}}{{println .Source "->" .Destination "type=" .Type}}{{end}}'
-
-                        echo "===== ENV DEBUG ====="
-                        docker inspect climingo-backend \
-                          --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E 'POSTGRES|REDIS|SPRING_CONFIG'
+                            --format '{{range .Mounts}}{{println .Source "->" .Destination}}{{end}}'
                     '''
                 }
             }
         }
 
-        // ===========================
-        // Health Check
-        // ===========================
+        //==========
+        // [7단계] 컨테이너 안에서 /actuator/health 를 3초 간격으로 최대 20회 호출
+        //         {"status":"UP"} 응답이 오면 성공, 끝까지 실패하면 로그 출력 후 파이프라인 실패 처리
+        //==========
         stage('Health Check') {
-            when {
-                expression { env.SHOULD_RUN_BACKEND_CD == 'true' }
-            }
+            when { expression { env.SHOULD_RUN_BACKEND_CD == 'true' } }
             steps {
                 sh '''
-                    echo ">>> Health Check 시작"
-
+                    echo ">>> Health Check 시작 (최대 60초)"
                     for i in $(seq 1 20); do
-                        STATUS=$(docker exec climingo-backend \
-                            sh -c 'wget -qO- http://localhost:8080/actuator/health >/dev/null 2>&1 && echo 200 || echo 000' || true)
+                        RESULT=$(docker exec climingo-backend \
+                            wget -qO- http://localhost:8080/actuator/health 2>/dev/null || true)
 
-                        echo "Health Check ${i}/20 - STATUS: ${STATUS}"
+                        echo "Attempt ${i}/20: ${RESULT}"
 
-                        if [ "$STATUS" = "200" ]; then
-                            echo "SUCCESS"
+                        echo "${RESULT}" | grep -q '"status":"UP"' && {
+                            echo "✅ Health Check 성공"
                             exit 0
-                        fi
+                        }
 
                         sleep 3
                     done
 
-                    echo "FAILED"
+                    echo "❌ Health Check 실패"
                     docker logs --tail=200 climingo-backend || true
                     exit 1
                 '''
@@ -228,29 +199,29 @@ pipeline {
         }
     }
 
+    //==========
+    // [후처리] 파이프라인 종료 후 GitLab 커밋 상태 업데이트
+    //          성공: success / 실패: failed / 중단: canceled
+    //          cleanup: 민감 정보인 .env 파일 항상 삭제
+    //==========
     post {
         success {
             updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'success'
-            echo 'CD SUCCESS'
+            echo 'CD SUCCESS ✅'
         }
-
         failure {
             updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'failed'
-            echo 'CD FAILED'
+            echo 'CD FAILED ❌'
         }
-
         aborted {
             updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'canceled'
             echo 'CD CANCELED'
         }
-
         cleanup {
             script {
                 if (fileExists("${PROJECT_DIR}/.env")) {
                     dir("${PROJECT_DIR}") {
-                        sh '''
-                            rm -f .env
-                        '''
+                        sh 'rm -f .env'
                     }
                 }
             }
