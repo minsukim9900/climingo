@@ -14,7 +14,7 @@ pipeline {
         IMAGE_NAME     = 'climingo-ai'
         IMAGE_TAG              = "${env.BUILD_NUMBER}"
 
-        ENV_CREDENTIAL_ID      = 'climingo-ai-cd-env'
+        ENV_CREDENTIAL_ID      = 'climingo-ai-prod-env'
         NETWORK_NAME           = 'climingo-network'
 
         GITLAB_STATUS_NAME     = 'ai-cd'
