@@ -37,7 +37,7 @@ public class UserProfileService {
 
         User user = findUserOrThrow(userId);
 
-        user.updateHeight(request.height());
+        user.updateHeight(request.parsedHeight());
     }
 
     @Transactional
@@ -45,7 +45,7 @@ public class UserProfileService {
 
         User user = findUserOrThrow(userId);
 
-        user.updateWeight(request.weight());
+        user.updateWeight(request.parsedWeight());
     }
 
     @Transactional
@@ -53,7 +53,7 @@ public class UserProfileService {
 
         User user = findUserOrThrow(userId);
 
-        user.updateReach(request.reach());
+        user.updateReach(request.parsedReach());
     }
 
     private User findUserOrThrow(Long userId) {

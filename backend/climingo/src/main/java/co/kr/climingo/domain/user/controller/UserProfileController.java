@@ -23,42 +23,42 @@ public class UserProfileController {
     private final UserProfileService userProfileService;
 
     @PatchMapping("/nickname")
-    public ResponseEntity<ResponseBody<Void>> updateNickname(
+    public ResponseBody<Void> updateNickname(
             @AuthenticationPrincipal Long userId,
             @Valid @RequestBody UpdateNicknameRequest request) {
 
         userProfileService.updateNickname(userId, request);
 
-        return ResponseEntity.ok(ResponseBody.success(null));
+        return ResponseBody.success(null);
     }
 
     @PatchMapping("/height")
-    public ResponseEntity<ResponseBody<Void>> updateHeight(
+    public ResponseBody<Void> updateHeight(
             @AuthenticationPrincipal Long userId,
             @Valid @RequestBody UpdateHeightRequest request) {
 
         userProfileService.updateHeight(userId, request);
 
-        return ResponseEntity.ok(ResponseBody.success(null));
+        return ResponseBody.success(null);
     }
 
     @PatchMapping("/weight")
-    public ResponseEntity<ResponseBody<Void>> updateWeight(
+    public ResponseBody<Void> updateWeight(
             @AuthenticationPrincipal Long userId,
             @Valid @RequestBody UpdateWeightRequest request) {
 
         userProfileService.updateWeight(userId, request);
 
-        return ResponseEntity.ok(ResponseBody.success(null));
+        return ResponseBody.success(null);
     }
 
     @PatchMapping("/reach")
-    public ResponseEntity<ResponseBody<Void>> updateReach(
+    public ResponseBody<Void> updateReach(
             @AuthenticationPrincipal Long userId,
             @Valid @RequestBody UpdateReachRequest request) {
 
         userProfileService.updateReach(userId, request);
 
-        return ResponseEntity.ok(ResponseBody.success(null));
+        return ResponseBody.success(null);
     }
 }
