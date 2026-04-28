@@ -120,7 +120,7 @@ class UserProfileControllerTest {
         void givenValidHeight_whenUpdateHeight_thenReturns200() throws Exception {
 
             // given
-            UpdateHeightRequest request = new UpdateHeightRequest(175);
+            UpdateHeightRequest request = new UpdateHeightRequest("175");
             doNothing().when(userProfileService).updateHeight(eq(USER_ID), any());
 
             // when & then
@@ -137,7 +137,7 @@ class UserProfileControllerTest {
         void givenOutOfRangeHeight_whenUpdateHeight_thenReturns400() throws Exception {
 
             // given
-            UpdateHeightRequest request = new UpdateHeightRequest(50);
+            UpdateHeightRequest request = new UpdateHeightRequest("50");
 
             // when & then
             mockMvc.perform(patch("/users/me/height")
@@ -157,7 +157,7 @@ class UserProfileControllerTest {
         void givenValidWeight_whenUpdateWeight_thenReturns200() throws Exception {
 
             // given
-            UpdateWeightRequest request = new UpdateWeightRequest(70);
+            UpdateWeightRequest request = new UpdateWeightRequest("70");
             doNothing().when(userProfileService).updateWeight(eq(USER_ID), any());
 
             // when & then
@@ -174,7 +174,7 @@ class UserProfileControllerTest {
         void givenOutOfRangeWeight_whenUpdateWeight_thenReturns400() throws Exception {
 
             // given
-            UpdateWeightRequest request = new UpdateWeightRequest(10);
+            UpdateWeightRequest request = new UpdateWeightRequest("10");
 
             // when & then
             mockMvc.perform(patch("/users/me/weight")
@@ -194,7 +194,7 @@ class UserProfileControllerTest {
         void givenValidReach_whenUpdateReach_thenReturns200() throws Exception {
 
             // given
-            UpdateReachRequest request = new UpdateReachRequest(180);
+            UpdateReachRequest request = new UpdateReachRequest("180");
             doNothing().when(userProfileService).updateReach(eq(USER_ID), any());
 
             // when & then
@@ -211,7 +211,7 @@ class UserProfileControllerTest {
         void givenOutOfRangeReach_whenUpdateReach_thenReturns400() throws Exception {
 
             // given
-            UpdateReachRequest request = new UpdateReachRequest(50);
+            UpdateReachRequest request = new UpdateReachRequest("50");
 
             // when & then
             mockMvc.perform(patch("/users/me/reach")

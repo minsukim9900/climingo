@@ -127,7 +127,7 @@ class UserProfileServiceTest {
             User user = mock(User.class);
             given(userRepository.findById(userId)).willReturn(Optional.of(user));
 
-            UpdateHeightRequest request = new UpdateHeightRequest(175);
+            UpdateHeightRequest request = new UpdateHeightRequest("175");
 
             // when
             userProfileService.updateHeight(userId, request);
@@ -143,7 +143,7 @@ class UserProfileServiceTest {
             // given
             given(userRepository.findById(999L)).willReturn(Optional.empty());
 
-            UpdateHeightRequest request = new UpdateHeightRequest(175);
+            UpdateHeightRequest request = new UpdateHeightRequest("175");
 
             // when & then
             assertThatThrownBy(() -> userProfileService.updateHeight(999L, request))
@@ -166,7 +166,7 @@ class UserProfileServiceTest {
             User user = mock(User.class);
             given(userRepository.findById(userId)).willReturn(Optional.of(user));
 
-            UpdateWeightRequest request = new UpdateWeightRequest(70);
+            UpdateWeightRequest request = new UpdateWeightRequest("70");
 
             // when
             userProfileService.updateWeight(userId, request);
@@ -182,7 +182,7 @@ class UserProfileServiceTest {
             // given
             given(userRepository.findById(999L)).willReturn(Optional.empty());
 
-            UpdateWeightRequest request = new UpdateWeightRequest(70);
+            UpdateWeightRequest request = new UpdateWeightRequest("70");
 
             // when & then
             assertThatThrownBy(() -> userProfileService.updateWeight(999L, request))
@@ -205,7 +205,7 @@ class UserProfileServiceTest {
             User user = mock(User.class);
             given(userRepository.findById(userId)).willReturn(Optional.of(user));
 
-            UpdateReachRequest request = new UpdateReachRequest(180);
+            UpdateReachRequest request = new UpdateReachRequest("180");
 
             // when
             userProfileService.updateReach(userId, request);
@@ -221,7 +221,7 @@ class UserProfileServiceTest {
             // given
             given(userRepository.findById(999L)).willReturn(Optional.empty());
 
-            UpdateReachRequest request = new UpdateReachRequest(180);
+            UpdateReachRequest request = new UpdateReachRequest("180");
 
             // when & then
             assertThatThrownBy(() -> userProfileService.updateReach(999L, request))
