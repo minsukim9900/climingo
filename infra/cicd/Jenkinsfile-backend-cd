@@ -57,7 +57,7 @@ pipeline {
         //==========
         // [3단계] Jenkins Credentials에서 .env, application.yml을 꺼내
         //         프로젝트 디렉토리에 복사 (개행 문자 정리 포함)
-        //         docker-compose 볼륨 마운트를 위해 COMPOSE_PROJECT_DIR도 .env에 추가
+        //         application.yml은 Docker 빌드 시 이미지에 포함되므로 runtime/ 에 위치
         //==========
         stage('Prepare Config') {
             when { expression { env.SHOULD_RUN_BACKEND_CD == 'true' } }
@@ -68,20 +68,16 @@ pipeline {
                         file(credentialsId: PROD_YML_CREDENTIAL_ID, variable: 'PROD_YML')
                     ]) {
                         sh '''
-                            cp "$ENV_FILE"  .env
+                            cp "$ENV_FILE" .env
                             sed -i 's/\\r$//' .env
                             chmod 600 .env
 
                             mkdir -p runtime
                             cp "$PROD_YML" runtime/application.yml
                             sed -i 's/\\r$//' runtime/application.yml
-                            chmod 600 runtime/application.yml
-
-                            printf '\\nCOMPOSE_PROJECT_DIR=%s\\n' "$(pwd)" >> .env
 
                             echo "===== CONFIG CHECK ====="
                             ls -al runtime/
-                            grep "COMPOSE_PROJECT_DIR" .env
                         '''
                     }
                 }
@@ -105,7 +101,7 @@ pipeline {
         }
 
         //==========
-        // [5단계] JAR를 포함한 Docker 이미지 빌드 후 Docker Hub에 Push
+        // [5단계] JAR + application.yml을 포함한 Docker 이미지 빌드 후 Docker Hub에 Push
         //         태그: BUILD_NUMBER (고정 버전) + latest (최신)
         //==========
         stage('Docker Build & Push') {
@@ -147,10 +143,6 @@ pipeline {
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
-                        echo "===== PRE-DEPLOY CHECK ====="
-                        ls -al runtime/
-                        cat .env | grep COMPOSE_PROJECT_DIR
-
                         docker network inspect climingo-network >/dev/null 2>&1 \
                             || docker network create climingo-network
 
