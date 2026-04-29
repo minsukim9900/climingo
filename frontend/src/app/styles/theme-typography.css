@@ -41,4 +41,8 @@
   --text-select-helper: var(--text-xs);
   --font-weight-select-helper: var(--font-weight-regular);
   --leading-select-helper: var(--leading-xs);
+  --font-calendar-day: var(--font-primary);
+  --text-calendar-day: 18px;
+  --font-weight-calendar-day: var(--font-weight-medium);
+  --leading-calendar-day: 1;
 }

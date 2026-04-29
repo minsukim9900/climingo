@@ -42,8 +42,10 @@
   --spacing-component-icon-button-icon-size: var(--spacing-semantic-icon-md);
   --spacing-component-bottom-nav-height: 56px;
   --spacing-component-input-height: var(--spacing-primitive-48);
-  --spacing-component-calendar-day-diameter: 40px;
+  --spacing-component-calendar-day-diameter: 38px;
   --spacing-component-calendar-day-spacing: 8px;
+  --spacing-component-calendar-day-today-dot-size: 6px;
+  --spacing-component-calendar-day-today-dot-bottom: 4px;
   --spacing-component-avatar-diameter-sm: var(--spacing-primitive-64);
   --spacing-component-avatar-diameter-lg: 120px;
   --spacing-component-navigation-item-icon: 24px;
