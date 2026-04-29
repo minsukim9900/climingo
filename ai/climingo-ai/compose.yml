@@ -1,7 +1,36 @@
 services:
+  minio:
+    image: minio/minio:latest
+    container_name: climingo-minio
+    profiles: ["local"]
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: climingo-minio-init
+    profiles: ["local"]
+    depends_on:
+      minio:
+        condition: service_started
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+      S3_BUCKET: ${S3_BUCKET:-climingo}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - until (mc alias set local http://minio:9000 "$S3_ACCESS_KEY" "$S3_SECRET_KEY" && mc ls local >/dev/null 2>&1); do echo "waiting for minio..."; sleep 2; done; mc mb -p "local/$S3_BUCKET" || true; mc anonymous set none "local/$S3_BUCKET" || true; mc ls "local/$S3_BUCKET"
+
   climingo-ai:
     build:
-      context: .
+      context: . 
       dockerfile: Dockerfile
     image: climingo-ai:latest
     container_name: climingo-ai
@@ -11,6 +40,11 @@ services:
     environment:
       APP_HOST: 0.0.0.0
       APP_PORT: 8000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-climingo}
+      S3_ADDRESSING_STYLE: ${S3_ADDRESSING_STYLE:-path}
     ports:
       - "${HOST_PORT:-8000}:8000"
     volumes:
@@ -27,3 +61,6 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+volumes:
+  minio-data:

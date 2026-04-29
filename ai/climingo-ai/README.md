@@ -1,35 +1,72 @@
 # climingo-ai
 
-FastAPI 기반 ClimbingGo 내부 AI 서버입니다.
+FastAPI backend for AI-related endpoints and S3 presigned upload URLs.
 
-현재 구현은 실제 AI 모델, S3, DB 연동 전 단계의 endpoint/schema/service 골격입니다. 서비스 레이어의 TODO 위치에 추후 모델 추론, S3 다운로드, DB 저장 로직을 연결하면 됩니다.
+## What it supports
 
-## Requirements
+- Local development with MinIO
+- Production with AWS S3
+- Zero code changes between the two, switching only through environment variables
 
-- Python 3.11
+## S3 behavior
 
-## Install
+- `S3_ENDPOINT_URL` set: use S3-compatible storage such as MinIO or LocalStack
+- `S3_ENDPOINT_URL` empty: use AWS S3
+- Presigned URLs use `PUT`
+
+## Run locally with MinIO
 
 ```bash
-pip install -r requirements.txt
+docker compose --profile local up --build
 ```
 
-## Run
+This starts:
+
+- `climingo-ai`
+- `minio`
+- `minio-init` for bucket bootstrap
+
+## Run for production / AWS S3
 
 ```bash
-uvicorn app.main:app --reload --port 8000
+docker compose up --build
 ```
 
-## Docs
+In this mode, MinIO does not run.
 
-- Swagger UI: http://localhost:8000/docs
-- Health check: http://localhost:8000/health
-- Existing versioned health check: http://localhost:8000/api/v1/health
+## Environment variables
 
-## Endpoints
+Required:
 
-- `POST /ai/walls/{wallId}/embeddings`
-- `POST /ai/problems/{problemId}/embeddings`
-- `POST /ai/walls/search`
-- `POST /ai/{userId}/body-embedding`
-- `POST /ai/user-problems/{userProblemId}/classify`
+- `S3_ACCESS_KEY`
+- `S3_SECRET_KEY`
+- `S3_REGION`
+- `S3_BUCKET`
+
+Optional:
+
+- `S3_ENDPOINT_URL`
+- `S3_ADDRESSING_STYLE` (`path` or `virtual`)
+- `S3_PRESIGNED_URL_TTL_SECONDS`
+
+## Upload URL endpoint
+
+`GET /upload-url`
+
+Query params:
+
+- `user_id`
+- `filename`
+- `content_type`
+
+Response:
+
+- `object_key`
+- `upload_url`
+- `expires_in_seconds`
+
+## Health checks
+
+- `GET /health`
+- `GET /api/v1/health`
+

@@ -1,3 +1,4 @@
+from typing import Literal
 from functools import lru_cache
 
 from pydantic import Field
@@ -33,6 +34,19 @@ class Settings(BaseSettings):
     )
     request_timeout_seconds: int = Field(
         default=60, validation_alias="REQUEST_TIMEOUT_SECONDS"
+    )
+    s3_endpoint_url: str | None = Field(
+        default=None, validation_alias="S3_ENDPOINT_URL"
+    )
+    s3_access_key: str = Field(default="", validation_alias="S3_ACCESS_KEY")
+    s3_secret_key: str = Field(default="", validation_alias="S3_SECRET_KEY")
+    s3_region: str = Field(default="us-east-1", validation_alias="S3_REGION")
+    s3_bucket: str = Field(default="", validation_alias="S3_BUCKET")
+    s3_addressing_style: Literal["path", "virtual"] = Field(
+        default="path", validation_alias="S3_ADDRESSING_STYLE"
+    )
+    s3_presigned_url_ttl_seconds: int = Field(
+        default=900, validation_alias="S3_PRESIGNED_URL_TTL_SECONDS"
     )
 
 
