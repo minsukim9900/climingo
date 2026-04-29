@@ -1,5 +1,5 @@
-import { LogbookPage } from "@/widgets/logbook";
+import { RouteFindingPage } from "@/widgets/route-finding";
 
 export default function Page() {
-  return <LogbookPage />;
+  return <RouteFindingPage />;
 }
