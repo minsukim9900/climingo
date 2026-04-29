@@ -308,12 +308,12 @@
   );
   --color-component-input-border-focus: var(--color-semantic-border-focus);
   --color-component-input-border-error: var(--color-semantic-status-error-base);
-  --color-component-toggle-selected-background: var(
-    --color-semantic-brand-primary
+  --color-component-toggle-selected-background: color-mix(
+    in srgb,
+    var(--color-semantic-brand-primary) 12%,
+    transparent
   );
-  --color-component-toggle-selected-text: var(
-    --color-semantic-text-on-brand-primary
-  );
+  --color-component-toggle-selected-text: var(--color-semantic-brand-primary);
   --color-component-toggle-selected-border: var(--color-semantic-brand-primary);
   --color-component-toggle-unselected-background: var(
     --color-semantic-surface-container-muted

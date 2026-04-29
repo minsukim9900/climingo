@@ -7,12 +7,13 @@ import { cn } from "@/shared/lib/cn";
 const toggleBase =
   "inline-flex min-h-[88px] min-w-[163px] items-center gap-4 rounded-[24px] border-2 py-[22px] pl-[22px] pr-[49px] text-[18px] font-medium leading-[28px] transition-colors";
 const togglePressed =
-  "border-[#ff833e] bg-[rgba(255,240,230,0.3)] text-[#ff833e] shadow-[0_0_0_4px_rgba(255,138,61,0.05)]";
+  "border-(--color-component-toggle-selected-border) bg-(--color-component-toggle-selected-background) text-(--color-component-toggle-selected-text) shadow-[var(--shadow-component-toggle-selected)]";
 const toggleDefault =
   "border-(--color-component-toggle-unselected-border) bg-(--color-component-toggle-unselected-background) text-(--color-component-toggle-unselected-text)";
 const toggleLeadingSlot =
   "flex size-10 shrink-0 items-center justify-center rounded-full transition-colors [&_svg]:size-4";
-const toggleLeadingSlotPressed = "bg-[#ff833e] text-white";
+const toggleLeadingSlotPressed =
+  "bg-(--color-component-toggle-selected-border) text-(--color-semantic-text-on-brand-primary)";
 const toggleLeadingSlotDefault =
   "bg-(--color-component-toggle-unselected-border) text-(--color-component-toggle-unselected-text)";
 const toggleTrailingSlot = "shrink-0";
