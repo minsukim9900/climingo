@@ -157,16 +157,35 @@ src/app/
 
 ---
 
+### 🔹 segment 공통 의미
+
+같은 segment 이름이라도 레이어에 따라 책임 범위가 다르다. 아래 표는 모든 레이어에 공통으로 적용되는 기본 의미다.
+
+| segment    | 의미                         | 포함 가능                                      | 금지                                           |
+| ---------- | ---------------------------- | ---------------------------------------------- | ---------------------------------------------- |
+| `ui`       | 화면에 렌더링되는 컴포넌트   | JSX/TSX, 스타일 조합, 하위 컴포넌트 조립       | 직접 API 호출, DTO 변환, 복잡한 상태 계산      |
+| `model`    | 해당 slice의 상태/타입/데이터 | 타입, 상수, mock/fixture, atom, hook, selector | JSX/TSX, HTTP 요청, 다른 레이어 전용 상태 침범 |
+| `api`      | 외부 데이터 경계             | HTTP 요청, Server Action, DTO 타입/변환        | UI 렌더링, 화면 상태 관리                      |
+| `lib`      | slice 내부 보조 로직         | 순수 함수, formatter, parser, 계산 함수        | JSX/TSX, HTTP 요청, 전역 상태                  |
+| `config`   | 설정값                       | env key, 옵션, 정적 설정                       | 비즈니스 로직, UI                              |
+| `index.ts` | public API                   | 외부에 공개할 export만                         | 내부 구현 파일 전체 재노출                     |
+
+판단 기준은 “이 코드가 무엇을 책임지는가”이다. 렌더링이면 `ui`, 상태나 타입이면 `model`, 외부 통신이면 `api`, 순수 보조 계산이면 `lib`에 둔다.
+
+---
+
 ### 🔹 app (예외 레이어)
 
 * **segment 구조 사용하지 않음**
 
-| 역할       | 위치                  |
-| -------- | ------------------- |
-| 라우팅      | `page.tsx`          |
-| layout   | `layout.tsx`        |
-| fetch    | Server Component 내부 |
-| provider | `app/providers`     |
+| 역할     | 위치                     | 설명                                                       |
+| -------- | ------------------------ | ---------------------------------------------------------- |
+| 라우팅   | `page.tsx`               | route entry. 서버 데이터 fetch 후 widget에 props로 전달    |
+| layout   | `layout.tsx`             | route layout, metadata, 공통 shell 구성                    |
+| provider | `app/providers`          | QueryClient, Jotai Provider 등 앱 전역 provider 연결       |
+| styles   | `app/styles`             | 전역 CSS, theme token import                               |
+
+`app`은 조립 시작점이다. 재사용 컴포넌트나 비즈니스 로직을 만들지 않는다.
 
 ---
 
@@ -181,12 +200,16 @@ widgets/
     index.ts
 ```
 
-| 요소    | segment |
-| ----- | ------- |
-| UI    | ui      |
-| 조합 상태 | model   |
-| 보조 함수 | lib     |
-| API   | ❌ 지양    |
+| segment | 책임                         | 예시                                                     | 기준                                      |
+| ------- | ---------------------------- | -------------------------------------------------------- | ----------------------------------------- |
+| `ui`    | 페이지를 구성하는 큰 UI 블록  | `RouteFindingPage`, `RecentAnalysisSection`              | feature/entity/shared를 조합해서 화면 구성 |
+| `model` | 위젯 조립에 필요한 상태/데이터 | 탭 상태, 섹션 정렬값, 화면용 mock 목록, derived props    | 해당 widget 밖에서 의미가 없으면 여기에 둠 |
+| `lib`   | 위젯 내부 보조 함수          | 섹션별 정렬 함수, 레이아웃 계산 함수                     | 재사용 범위가 해당 widget이면 여기에 둠   |
+| `api`   | 사용하지 않음                | 없음                                                     | widget은 API 호출을 직접 하지 않음        |
+
+`widgets/model`은 도메인 모델이 아니다. 특정 페이지 블록을 조립하기 위한 상태와 임시 데이터만 둔다. API 연결 후 사라질 mock 데이터나 widget 내부에서만 쓰는 derived data가 대표적이다.
+
+widget에서 데이터가 필요하면 `app`에서 fetch 후 props로 받거나, 하위 `entities/api`, `features/api`의 결과를 전달받는다.
 
 ---
 
@@ -202,12 +225,14 @@ features/
     index.ts
 ```
 
-| 요소         | segment |
-| ---------- | ------- |
-| UI         | ui      |
-| 상태 / 훅     | model   |
-| 서버 액션 / 요청 | api     |
-| 유틸         | lib     |
+| segment | 책임                         | 예시                                         | 기준                                      |
+| ------- | ---------------------------- | -------------------------------------------- | ----------------------------------------- |
+| `ui`    | 사용자가 조작하는 UI          | 업로드 버튼, 로그인 폼, 필터 토글            | 클릭/입력/제출 같은 사용자 행동이 중심     |
+| `model` | 행동을 수행하기 위한 상태/훅  | form state, mutation state, Jotai atom, hook | 특정 사용자 행동에 종속된 상태             |
+| `api`   | 행동 실행을 위한 요청/액션    | upload action, login request, toggle request | 사용자 행동으로 발생하는 외부 통신         |
+| `lib`   | 행동 내부 보조 로직          | 입력값 검증, 파일 크기 계산, payload 생성    | 해당 feature 안에서만 쓰는 순수 로직       |
+
+`features`는 대부분 Client Component가 될 수 있다. 단, `use client`는 이벤트가 필요한 가장 작은 `ui` 파일에만 둔다.
 
 ---
 
@@ -223,12 +248,14 @@ entities/
     index.ts
 ```
 
-| 요소      | segment |
-| ------- | ------- |
-| UI      | ui      |
-| 타입 / 상태 | model   |
-| DTO 변환  | api     |
-| 포맷      | lib     |
+| segment | 책임                         | 예시                                      | 기준                                      |
+| ------- | ---------------------------- | ----------------------------------------- | ----------------------------------------- |
+| `ui`    | 도메인을 표시하는 UI          | `UserAvatar`, `RouteAnalysisCard`         | 특정 도메인 하나를 표현                   |
+| `model` | 도메인 타입/상태/상수         | `User`, `RouteAnalysis`, status union     | 화면과 무관하게 도메인 자체를 설명        |
+| `api`   | 도메인 데이터 요청/DTO 변환   | `getUser`, `getRouteAnalyses`, DTO mapper | 백엔드 응답을 도메인 모델로 바꾸는 경계   |
+| `lib`   | 도메인 표시/계산 보조 함수   | 날짜 포맷, 등급 라벨 변환, 표시명 생성    | 도메인 규칙이 들어간 순수 로직            |
+
+`entities/model`은 여러 화면에서 공유 가능한 도메인 정의다. 특정 widget에서만 필요한 mock 목록이나 UI 조립 상태는 `widgets/model`에 둔다.
 
 ---
 
@@ -243,13 +270,15 @@ shared/
   model/
 ```
 
-| 요소         | segment |
-| ---------- | ------- |
-| UI Kit     | ui      |
-| API client | api     |
-| util       | lib     |
-| config     | config  |
-| 전역 상태      | model   |
+| segment | 책임                         | 예시                                      | 기준                                      |
+| ------- | ---------------------------- | ----------------------------------------- | ----------------------------------------- |
+| `ui`    | 비즈니스 의미 없는 UI Kit     | `Button`, `Input`, `BottomNav`            | 어떤 도메인에도 직접 의존하지 않음        |
+| `api`   | 공통 API 기반 코드            | axios instance, 공통 response type        | 특정 도메인 endpoint가 아닌 공통 통신 기반 |
+| `lib`   | 범용 유틸                    | `cn`, date helper, string helper          | 프로젝트 어디서든 의미가 동일한 순수 함수 |
+| `config`| 공통 설정                    | route path, env config, theme config      | 전역 설정값                               |
+| `model` | 전역 기반 상태               | theme atom, toast store, modal store      | 도메인과 무관한 앱 공통 상태              |
+
+`shared`는 상위 레이어를 import하지 않는다. 도메인 이름이 들어가면 대부분 `entities`, 사용자 행동이면 `features`로 올린다.
 
 ---
 
