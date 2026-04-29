@@ -1,5 +1,5 @@
-import { HomePage } from "@/widgets/home";
+import { LogbookPage } from "@/widgets/logbook";
 
 export default function Page() {
-  return <HomePage />;
+  return <LogbookPage />;
 }
