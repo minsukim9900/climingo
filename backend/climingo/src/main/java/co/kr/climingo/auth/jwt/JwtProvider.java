@@ -1,5 +1,6 @@
 package co.kr.climingo.auth.jwt;
 
+import co.kr.climingo.domain.user.entity.Role;
 import co.kr.climingo.domain.user.entity.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -31,7 +32,7 @@ public class JwtProvider {
         this.secretKey = Keys.hmacShaKeyFor(key.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateAccessToken(Long userId, User.Role role) {
+    public String generateAccessToken(Long userId, Role role) {
         Date issuedDate = new Date();
         Date expiryDate = new Date(issuedDate.getTime() + accessTokenTtl.toMillis());
 
@@ -57,9 +58,9 @@ public class JwtProvider {
         }
     }
 
-    public User.Role getRoleFromToken(String token) {
+    public Role getRoleFromToken(String token) {
         Claims claims = parseToken(token);
-        return User.Role.valueOf(claims.get("role", String.class));
+        return Role.valueOf(claims.get("role", String.class));
     }
 
 

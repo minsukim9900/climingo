@@ -2,6 +2,7 @@ package co.kr.climingo.auth.jwt;
 
 import co.kr.climingo.auth.OAuth2UserInfo;
 import co.kr.climingo.common.util.CookieUtil;
+import co.kr.climingo.domain.user.entity.Role;
 import co.kr.climingo.domain.user.entity.User;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -31,7 +32,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         if (token != null && jwtProvider.validateAccessToken(token)) {
             Long userId = jwtProvider.getUserIdFromToken(token);
-            User.Role role = jwtProvider.getRoleFromToken(token);
+            Role role = jwtProvider.getRoleFromToken(token);
 
             UsernamePasswordAuthenticationToken auth =
                 new UsernamePasswordAuthenticationToken(

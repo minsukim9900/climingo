@@ -8,6 +8,8 @@ import co.kr.climingo.common.util.CookieUtil;
 import co.kr.climingo.common.util.HashUtil;
 import co.kr.climingo.domain.user.dto.request.RegisterNicknameRequest;
 import co.kr.climingo.domain.user.dto.request.SurveyRequest;
+import co.kr.climingo.domain.user.entity.Gender;
+import co.kr.climingo.domain.user.entity.Role;
 import co.kr.climingo.domain.user.entity.User;
 import co.kr.climingo.domain.user.repository.UserRepository;
 import co.kr.climingo.domain.user.util.NicknameReservationUtil;
@@ -55,12 +57,12 @@ public class UserOnboardingService {
 
         user.updateNickname(reservedNickname);
         user.updateBodyInfo(
-                User.Gender.valueOf(request.gender()),
+                Gender.valueOf(request.gender()),
                 request.parsedHeight(),
                 request.parsedWeight(),
                 request.parsedReach()
         );
-        user.updateRole(User.Role.USER);
+        user.updateRole(Role.USER);
 
         nicknameReservationUtil.delete(userId, reservedNickname);
 
@@ -77,7 +79,7 @@ public class UserOnboardingService {
         String newRefreshToken = refreshTokenService.issue(user);
         cookieUtil.addRefreshTokenCookie(httpResponse, newRefreshToken);
 
-        String newAccessToken = jwtProvider.generateAccessToken(user.getId(), User.Role.USER);
+        String newAccessToken = jwtProvider.generateAccessToken(user.getId(), Role.USER);
         cookieUtil.addAccessTokenCookie(httpResponse, newAccessToken);
     }
 }
