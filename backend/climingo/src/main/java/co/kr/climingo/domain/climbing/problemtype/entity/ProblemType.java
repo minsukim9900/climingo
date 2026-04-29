@@ -19,7 +19,7 @@ public class ProblemType extends BaseEntity {
     @Id
     @GeneratedValue(strategy = IDENTITY)
     @Column(name = "problem_type_id")
-    private Integer id;
+    private Long id;
 
     @Column(name = "name", nullable = false, length = 10)
     private String name;

@@ -23,7 +23,7 @@ public class ProblemTopEmbedding extends BaseEntity {
     @Id
     @GeneratedValue(strategy = IDENTITY)
     @Column(name = "problem_top_embedding_id")
-    private Integer id;
+    private Long id;
 
     @ManyToOne(fetch = LAZY)
     @JoinColumn(name = "problem_id", nullable = false)

@@ -18,7 +18,7 @@ public class ClimbingCenter extends BaseEntity {
     @Id
     @GeneratedValue(strategy = IDENTITY)
     @Column(name = "climbing_center_id")
-    private Integer id;
+    private Long id;
 
     @Column(name = "name", length = 30, nullable = false)
     private String name;

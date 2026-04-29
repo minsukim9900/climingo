@@ -23,7 +23,7 @@ public class ClimbingCenterWallImage extends BaseEntity {
     @Id
     @GeneratedValue(strategy = IDENTITY)
     @Column(name = "climbing_center_wall_image_id")
-    private Integer id;
+    private Long id;
 
     @ManyToOne(fetch = LAZY)
     @JoinColumn(name = "climbing_center_wall_id", nullable = false)
