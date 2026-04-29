@@ -17,9 +17,9 @@ repositories {
 	mavenCentral()
 }
 
-//ext {
-//	set('springAiVersion', "1.1.4")
-//}
+ext {
+	set('springAiVersion', "1.1.4")
+}
 
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
@@ -30,9 +30,10 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
-//	implementation 'org.springframework.ai:spring-ai-advisors-vector-store'
-//	implementation 'org.springframework.ai:spring-ai-starter-model-openai'
-//	implementation 'org.springframework.ai:spring-ai-starter-vector-store-pgvector'
+	implementation 'org.springframework.ai:spring-ai-advisors-vector-store'
+	implementation 'org.springframework.ai:spring-ai-starter-model-openai'
+	implementation 'org.springframework.ai:spring-ai-starter-vector-store-pgvector'
+	implementation 'org.hibernate.orm:hibernate-vector:6.6.45.Final'
 
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.16'
 
@@ -61,7 +62,7 @@ dependencies {
 
 dependencyManagement {
 	imports {
-//		mavenBom "org.springframework.ai:spring-ai-bom:${springAiVersion}"
+		mavenBom "org.springframework.ai:spring-ai-bom:${springAiVersion}"
 		mavenBom "io.awspring.cloud:spring-cloud-aws-dependencies:3.4.0"
 		mavenBom "software.amazon.awssdk:bom:2.25.0"
 	}

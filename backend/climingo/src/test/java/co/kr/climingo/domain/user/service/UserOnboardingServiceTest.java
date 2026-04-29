@@ -8,6 +8,7 @@ import co.kr.climingo.common.exception.GlobalException;
 import co.kr.climingo.common.util.CookieUtil;
 import co.kr.climingo.domain.user.dto.request.RegisterNicknameRequest;
 import co.kr.climingo.domain.user.dto.request.SurveyRequest;
+import co.kr.climingo.domain.user.entity.Role;
 import co.kr.climingo.domain.user.entity.User;
 import co.kr.climingo.domain.user.repository.UserRepository;
 import co.kr.climingo.domain.user.util.NicknameReservationUtil;
@@ -134,7 +135,7 @@ class UserOnboardingServiceTest {
             given(userRepository.findById(userId)).willReturn(Optional.of(user));
             given(cookieUtil.getRefreshTokenFromCookie(any())).willReturn("old-refresh-token");
             given(refreshTokenService.issue(user)).willReturn("new-refresh-token");
-            given(jwtProvider.generateAccessToken(userId, User.Role.USER)).willReturn("new-access-token");
+            given(jwtProvider.generateAccessToken(userId, Role.USER)).willReturn("new-access-token");
 
             SurveyRequest request = new SurveyRequest("M", "175", "70", "180");
             HttpServletRequest httpRequest = mock(HttpServletRequest.class);
@@ -146,7 +147,7 @@ class UserOnboardingServiceTest {
             // then
             then(user).should().updateNickname("클라이머");
             then(user).should().updateBodyInfo(any(), any(), any(), any());
-            then(user).should().updateRole(User.Role.USER);
+            then(user).should().updateRole(Role.USER);
             then(nicknameReservationUtil).should().delete(userId, "클라이머");
             then(cookieUtil).should().addAccessTokenCookie(any(), anyString());
             then(cookieUtil).should().addRefreshTokenCookie(any(), anyString());
