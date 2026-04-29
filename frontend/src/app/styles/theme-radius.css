@@ -16,6 +16,7 @@
   --radius-component-calendar-day: var(--radius-semantic-surface-sm);
   --radius-component-analysis-hero: var(--radius-semantic-surface-lg);
   --radius-component-app-bar: var(--radius-semantic-surface-none);
+  --radius-component-icon-button: var(--radius-semantic-surface-pill);
   --radius-component-input-card: var(--radius-semantic-surface-sm);
   --radius-component-info-box-radius: var(--radius-primitive-lg);
   --radius-component-button-default: var(--radius-semantic-surface-md);

@@ -86,3 +86,4 @@ dump.rdb
 ################################
 *.swp
 *.swo
+frontend/storybook-static
