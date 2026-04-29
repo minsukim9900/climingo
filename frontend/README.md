@@ -21,6 +21,8 @@ pnpm dev
 ```bash
 pnpm lint
 pnpm typecheck
+pnpm checkpoint
+pnpm checkpoint:full
 pnpm build
 pnpm format
 pnpm format:write
@@ -44,3 +46,7 @@ src/
 - `shared`: 재사용 기반 코드
 
 상세 규칙은 `./CONVENTION.md`를 기준으로 따릅니다.
+
+백엔드 API 요청/응답 속성명은 `src/shared/api/backend-contract.ts`를 기준으로 맞춥니다.
+
+에이전트 작업 체크포인트 규칙은 `./docs/agent-driven-engineering.md`를 기준으로 따릅니다.
