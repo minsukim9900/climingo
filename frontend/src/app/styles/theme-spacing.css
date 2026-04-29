@@ -38,6 +38,8 @@
   --spacing-component-list-item-vertical: var(--spacing-primitive-12);
   --spacing-component-list-item-horizontal: var(--spacing-primitive-12);
   --spacing-component-app-bar-height: 56px;
+  --spacing-component-icon-button-size: var(--spacing-primitive-40);
+  --spacing-component-icon-button-icon-size: var(--spacing-semantic-icon-md);
   --spacing-component-bottom-nav-height: 56px;
   --spacing-component-input-height: var(--spacing-primitive-48);
   --spacing-component-calendar-day-diameter: 40px;

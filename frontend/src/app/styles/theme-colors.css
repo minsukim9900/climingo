@@ -168,6 +168,21 @@
   --color-component-app-bar-text: var(--color-semantic-brand-primary);
   --color-component-app-bar-icon: var(--color-semantic-brand-primary);
   --color-component-app-bar-border: var(--color-semantic-border-neutral-subtle);
+  --color-component-icon-button-default-background: transparent;
+  --color-component-icon-button-default-foreground: var(
+    --color-component-app-bar-icon
+  );
+  --color-component-icon-button-disabled-background: transparent;
+  --color-component-icon-button-disabled-foreground: var(
+    --color-semantic-text-neutral-disabled
+  );
+  --color-component-icon-button-splash: var(--color-primitive-gray-100);
+  --color-component-icon-button-pressed-background: var(
+    --color-component-icon-button-splash
+  );
+  --color-component-icon-button-pressed-foreground: var(
+    --color-component-app-bar-icon
+  );
   --color-component-bottom-nav-background: var(
     --color-semantic-surface-container-default
   );
