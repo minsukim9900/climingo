@@ -29,7 +29,7 @@
   --spacing-semantic-icon-lg: var(--spacing-primitive-24);
   --spacing-component-accordion-vertical: var(--spacing-primitive-12);
   --spacing-component-accordion-horizontal: var(--spacing-primitive-12);
-  --spacing-component-button-padding-vertical: var(--spacing-semantic-space-sm);
+  --spacing-component-button-padding-vertical: var(--spacing-semantic-space-md);
   --spacing-component-button-padding-horizontal: var(
     --spacing-semantic-space-lg
   );
