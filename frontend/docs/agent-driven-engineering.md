@@ -48,7 +48,7 @@ root commitlint 규칙에 맞춰 Conventional Commits 형식을 사용한다.
 refactor(route-finding): split page into FSD slices
 ```
 
-필요하면 본문에 검증 내역을 남긴다.
+필요하면 푸터에 검증 내역을 남긴다.
 
 ```text
 Tests: pnpm checkpoint
