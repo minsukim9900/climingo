@@ -97,16 +97,25 @@ pipeline {
             steps {
                 sh '''
                     for i in $(seq 1 20); do
-                        HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000 2>/dev/null || echo "000")
-                        echo "시도 $i/20: HTTP $HTTP_CODE"
-                        case "$HTTP_CODE" in
-                            2*|3*) echo "✅ Health Check 성공 (HTTP $HTTP_CODE)"; exit 0 ;;
+                        STATUS=$(docker exec frontend node -e "
+                            const http = require('http');
+                            const req = http.get('http://localhost:3000/', res => {
+                                process.stdout.write(String(res.statusCode));
+                                process.exit(0);
+                            });
+                            req.on('error', e => { process.stdout.write('ERR:' + e.code); process.exit(1); });
+                            req.setTimeout(3000, () => { req.destroy(); process.stdout.write('TIMEOUT'); process.exit(1); });
+                        " 2>/dev/null || echo "EXEC_FAILED")
+                        echo "시도 $i/20: $STATUS"
+                        case "$STATUS" in
+                            2*|3*) echo "✅ Health Check 성공 (HTTP $STATUS)"; exit 0 ;;
                         esac
                         sleep 3
                     done
 
                     echo "❌ Health Check 실패"
-                    docker logs --tail=200 frontend || true
+                    docker inspect frontend --format="컨테이너 상태: {{.State.Status}} / 재시작: {{.RestartCount}}회" || true
+                    docker logs --tail=50 frontend || true
                     exit 1
                 '''
             }
