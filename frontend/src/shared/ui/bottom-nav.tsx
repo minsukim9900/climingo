@@ -1,5 +1,6 @@
 "use client";
 
+import { BookOpen, Compass, House, UserRound } from "lucide-react";
 import * as React from "react";
 
 import { cn } from "@/shared/lib/cn";
@@ -12,14 +13,21 @@ export interface BottomNavItem {
 
 export interface BottomNavProps extends React.HTMLAttributes<HTMLElement> {
   activeKey: string;
-  items: BottomNavItem[];
+  items?: BottomNavItem[];
   onValueChange?: (key: string) => void;
 }
+
+const defaultItems: BottomNavItem[] = [
+  { key: "home", label: "홈", icon: <House className="size-5" /> },
+  { key: "logbook", label: "로그북", icon: <BookOpen className="size-5" /> },
+  { key: "discover", label: "발견", icon: <Compass className="size-5" /> },
+  { key: "profile", label: "내 정보", icon: <UserRound className="size-5" /> },
+];
 
 export function BottomNav({
   activeKey,
   className,
-  items,
+  items = defaultItems,
   onValueChange,
   ...props
 }: BottomNavProps) {

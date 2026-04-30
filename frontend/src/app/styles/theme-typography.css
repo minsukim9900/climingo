@@ -22,7 +22,7 @@
   --font-weight-app-bar-title: var(--font-weight-semibold);
   --leading-app-bar-title: var(--leading-lg);
   --font-button-label: var(--font-primary);
-  --text-button-label: var(--text-md);
+  --text-button-label: var(--text-lg);
   --font-weight-button-label: var(--font-weight-medium);
   --leading-button-label: var(--leading-md);
   --font-input-label: var(--font-primary);
@@ -41,4 +41,8 @@
   --text-select-helper: var(--text-xs);
   --font-weight-select-helper: var(--font-weight-regular);
   --leading-select-helper: var(--leading-xs);
+  --font-calendar-day: var(--font-primary);
+  --text-calendar-day: 18px;
+  --font-weight-calendar-day: var(--font-weight-medium);
+  --leading-calendar-day: 1;
 }

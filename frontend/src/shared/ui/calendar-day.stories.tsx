@@ -17,9 +17,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Empty: Story = {};
 
-export const Selected: Story = {
+export const Today: Story = {
   args: {
-    selected: true,
+    activityLevel: 3,
+    today: true,
   },
 };
 

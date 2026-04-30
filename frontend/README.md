@@ -21,6 +21,8 @@ pnpm dev
 ```bash
 pnpm lint
 pnpm typecheck
+pnpm checkpoint
+pnpm checkpoint:full
 pnpm build
 pnpm format
 pnpm format:write
@@ -43,4 +45,10 @@ src/
 - `entities`: 도메인 모델 표현
 - `shared`: 재사용 기반 코드
 
-상세 규칙은 `./CONVENTION.md`를 기준으로 따릅니다.
+상세 규칙은 `./docs/frontend-convention.md`를 기준으로 따릅니다.
+
+공통 API 응답/에러/엔드포인트는 `src/shared/api/backend-contract.ts`를 기준으로 맞추고, 도메인 타입과 validation 및 API DTO는 해당 `entities` 또는 `features` slice에 둡니다.
+
+에이전트 작업 체크포인트 규칙은 `./docs/agent-driven-engineering.md`를 기준으로 따릅니다.
+
+Git 브랜치와 커밋 규칙은 `./docs/git-convention.md`를 기준으로 따릅니다.

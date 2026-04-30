@@ -199,20 +199,41 @@
   --color-component-bottom-nav-text-inactive: var(
     --color-semantic-text-neutral-tertiary
   );
-  --color-component-calendar-day-background: var(
-    --color-semantic-surface-container-default
+  --color-component-calendar-day-activity0-background: var(
+    --color-primitive-gray-50
   );
-  --color-component-calendar-day-activity1: var(--color-primitive-orange-100);
-  --color-component-calendar-day-activity2: var(--color-primitive-orange-200);
-  --color-component-calendar-day-activity3: var(--color-primitive-orange-300);
-  --color-component-calendar-day-activity4: var(--color-primitive-orange-400);
-  --color-component-calendar-day-activity5: var(--color-primitive-orange-500);
-  --color-component-calendar-day-selected-border: var(
-    --color-semantic-brand-primary
+  --color-component-calendar-day-activity0-text: var(--color-primitive-black);
+  --color-component-calendar-day-activity1-background: var(
+    --color-primitive-orange-100
   );
-  --color-component-calendar-day-selected-text: var(
-    --color-semantic-brand-primary
+  --color-component-calendar-day-activity1-text: var(
+    --color-semantic-text-neutral-primary
   );
+  --color-component-calendar-day-activity2-background: var(
+    --color-primitive-orange-200
+  );
+  --color-component-calendar-day-activity2-text: var(
+    --color-semantic-text-neutral-primary
+  );
+  --color-component-calendar-day-activity3-background: var(
+    --color-primitive-orange-300
+  );
+  --color-component-calendar-day-activity3-text: var(
+    --color-semantic-text-on-brand-primary
+  );
+  --color-component-calendar-day-activity4-background: var(
+    --color-primitive-orange-400
+  );
+  --color-component-calendar-day-activity4-text: var(
+    --color-semantic-text-on-brand-primary
+  );
+  --color-component-calendar-day-activity5-background: var(
+    --color-primitive-orange-500
+  );
+  --color-component-calendar-day-activity5-text: var(
+    --color-semantic-text-on-brand-primary
+  );
+  --color-component-calendar-day-today-dot: var(--color-primitive-white);
   --color-component-tag-default-background: var(
     --color-semantic-surface-container-subtle
   );

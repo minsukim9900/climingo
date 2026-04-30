@@ -23,6 +23,7 @@ export { InfoBox, type InfoBoxProps } from "./info-box";
 export { IconButton, type IconButtonProps } from "./icon-button";
 export { Input, type InputProps } from "./input";
 export { ListItem, type ListItemProps } from "./list-item";
+export { Logo, type LogoProps } from "./logo";
 export {
   Select,
   SelectContent,
