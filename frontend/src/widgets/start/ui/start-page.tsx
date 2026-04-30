@@ -3,12 +3,12 @@ import { Logo } from "@/shared/ui";
 
 export function StartPage() {
   return (
-    <main className="flex min-h-dvh justify-center bg-[var(--color-semantic-surface-canvas)]">
-      <section className="flex min-h-dvh w-full max-w-[390px] flex-col items-center bg-white px-[21px] pt-[clamp(160px,30.7dvh,259px)] pb-[clamp(96px,23.2dvh,196px)]">
-        <div className="flex h-[260px] w-full max-w-[348px] items-center justify-center">
-          <Logo height={232} priority width={348} />
+    <main className="flex h-dvh justify-center overflow-hidden bg-(--color-semantic-surface-canvas)">
+      <section className="flex h-full w-full max-w-97.5 flex-col items-center bg-white px-5.25 pt-[30.7dvh]">
+        <div className="flex h-65 w-full max-w-87 items-center justify-center">
+          <Logo height={232} preload width={348} />
         </div>
-        <GoogleSignInButton className="mt-[78px]" />
+        <GoogleSignInButton />
       </section>
     </main>
   );
