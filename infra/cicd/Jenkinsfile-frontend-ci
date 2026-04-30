@@ -22,6 +22,8 @@ pipeline {
         // MR인지 develop push인지 구분
         IS_MR                    = 'false'
         IS_DEVELOP_PUSH          = 'false'
+
+        JENKINS_HOST_HOME = '/var/lib/docker/volumes/infra_jenkins_home/_data'
     }
 
     stages {
@@ -128,8 +130,10 @@ pipeline {
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
+                        HOST_PATH=$(pwd | sed "s|/var/jenkins_home|${JENKINS_HOST_HOME}|")
+
                         docker run --rm \
-                            -v "$(pwd):/app" \
+                            -v "${HOST_PATH}:/app" \
                             -w /app \
                             node:20-alpine sh -c "
                                 apk add --no-cache libc6-compat &&
