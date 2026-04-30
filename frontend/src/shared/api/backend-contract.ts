@@ -27,27 +27,6 @@ export const backendErrorCodes = {
   NICKNAME_NOT_RESERVED: 1006,
 } as const;
 
-export const backendValidation = {
-  nickname: {
-    minLength: 2,
-    maxLength: 20,
-    pattern: /^[가-힣a-zA-Z0-9_]+$/,
-  },
-  gender: ["M", "F"],
-  height: {
-    min: 100,
-    max: 250,
-  },
-  weight: {
-    min: 30,
-    max: 200,
-  },
-  reach: {
-    min: 100,
-    max: 250,
-  },
-} as const;
-
 export type BackendErrorCode =
   (typeof backendErrorCodes)[keyof typeof backendErrorCodes];
 
@@ -58,36 +37,6 @@ export type BackendResponse<TData = null> = {
   message: string;
   errorCode?: BackendErrorCode | BackendStatusErrorCode;
   data?: TData;
-};
-
-export type UserGender = "M" | "F";
-
-export type UserRole = "GUEST" | "USER" | "ADMIN";
-
-export type RegisterNicknameRequest = {
-  nickname: string;
-};
-
-// Backend DTOs parse body metrics from strings, not numbers.
-export type SurveyRequest = {
-  gender: UserGender;
-  height: string;
-  weight: string;
-  reach: string;
-};
-
-export type UpdateNicknameRequest = RegisterNicknameRequest;
-
-export type UpdateHeightRequest = {
-  height: string;
-};
-
-export type UpdateWeightRequest = {
-  weight: string;
-};
-
-export type UpdateReachRequest = {
-  reach: string;
 };
 
 export type EmptyBackendResponse = BackendResponse<null>;

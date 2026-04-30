@@ -47,7 +47,7 @@ src/
 
 상세 규칙은 `./docs/frontend-convention.md`를 기준으로 따릅니다.
 
-백엔드 API 요청/응답 속성명은 `src/shared/api/backend-contract.ts`를 기준으로 맞춥니다.
+공통 API 응답/에러/엔드포인트는 `src/shared/api/backend-contract.ts`를 기준으로 맞추고, 도메인 타입과 validation 및 API DTO는 해당 `entities` 또는 `features` slice에 둡니다.
 
 에이전트 작업 체크포인트 규칙은 `./docs/agent-driven-engineering.md`를 기준으로 따릅니다.
 

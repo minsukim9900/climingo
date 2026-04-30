@@ -25,5 +25,6 @@
 
 ## API Contract
 
-- 백엔드 API 요청/응답 속성명은 `src/shared/api/backend-contract.ts`를 기준으로 맞춘다.
+- 공통 API 응답/에러/엔드포인트는 `src/shared/api/backend-contract.ts`를 기준으로 맞춘다.
+- 도메인 타입, validation, API DTO는 해당 `entities` 또는 `features` slice에 둔다.
 - 개인 API 분석 컨텍스트는 repo 밖 `~/.claude/projects/...`에 둔다.
