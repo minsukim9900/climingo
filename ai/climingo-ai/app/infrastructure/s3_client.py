@@ -30,9 +30,6 @@ def create_s3_client(settings: Settings) -> Any:
             "S3_ACCESS_KEY and S3_SECRET_KEY must both be set or both be omitted."
         )
 
-    if not settings.s3_bucket:
-        raise ValueError("S3_BUCKET must be set.")
-
     client_kwargs: dict[str, object] = {
         "service_name": "s3",
         "config": _build_client_config(settings.s3_addressing_style),
@@ -59,4 +56,3 @@ def create_s3_client(settings: Settings) -> Any:
 def get_s3_client() -> Any:
     settings = get_settings()
     return create_s3_client(settings)
-

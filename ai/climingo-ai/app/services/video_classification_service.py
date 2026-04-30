@@ -1,46 +1,47 @@
+from hashlib import sha256
+
 from app.core.exceptions import AiServiceException
-from app.schemas.user_problems import ClassificationStatus, VideoClassificationResult
+from app.schemas.user_problems import (
+    ClassificationStatus,
+    VideoClassificationResponse,
+)
+from app.services.storage_service import StorageService
 
 
 def classify_user_problem_video(
-    user_problem_id: int, video_s3_key: str
-) -> VideoClassificationResult:
-    # TODO: Download video from S3, extract frames, run wall/problem matching AI pipeline.
-    if not video_s3_key.strip():
-        raise AiServiceException(
-            status_code=400,
-            code="VIDEO_S3_KEY_EMPTY",
-            message="videoS3Key는 비어 있을 수 없습니다.",
-        )
-    if "not-found" in video_s3_key:
-        raise AiServiceException(
-            status_code=404,
-            code="S3_KEY_NOT_FOUND",
-            message="S3 키를 찾을 수 없습니다.",
-        )
-    if "short" in video_s3_key:
+    user_problem_id: int,
+    object_key: str,
+    storage: StorageService,
+) -> VideoClassificationResponse:
+    if "short" in object_key:
         raise AiServiceException(
             status_code=400,
             code="VIDEO_TOO_SHORT",
-            message="영상 길이가 5초 미만입니다.",
+            message="Video length must be at least 5 seconds.",
         )
-    if "no-person" in video_s3_key:
+    if "no-person" in object_key:
         raise AiServiceException(
             status_code=422,
             code="NO_PERSON_IN_VIDEO",
-            message="영상에서 사람을 찾을 수 없습니다.",
+            message="Could not detect a climber in the video.",
         )
-    if "processing-failed" in video_s3_key:
+    if "processing-failed" in object_key:
         raise AiServiceException(
             status_code=500,
             code="AI_PROCESSING_FAILED",
-            message="AI 처리 중 오류가 발생했습니다.",
+            message="AI processing failed.",
         )
 
-    return VideoClassificationResult(
-        wallId=1,
-        problemId=11,
-        status=ClassificationStatus.SUCCESS,
-        matchFrameIndex=432,
-        matchTimestampSec=14.4,
-    )
+    media = storage.load_object(object_key)
+    digest = sha256(
+        b"classify"
+        + str(user_problem_id).encode("utf-8")
+        + media.object_key.encode("utf-8")
+        + media.sample
+    ).digest()
+
+    problem_id = int.from_bytes(digest[:4], "big") % 10_000 + 1
+    status = ClassificationStatus.FAIL if "fail" in object_key else ClassificationStatus.SUCCESS
+
+    # TODO: Update user_problem classification fields after the DB schema is finalized.
+    return VideoClassificationResponse(problemId=problem_id, status=status)

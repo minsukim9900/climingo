@@ -1,13 +1,14 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.schemas.common import ErrorResponse
 from app.schemas.user_problems import (
     VideoClassificationRequest,
     VideoClassificationResponse,
 )
+from app.services.storage_service import StorageService, get_storage_service
 from app.services.video_classification_service import classify_user_problem_video
 
-router = APIRouter(prefix="/ai/user-problems", tags=["User Problems"])
+router = APIRouter(prefix="/ai/user-problems", tags=["AI - User Problems"])
 
 error_responses = {
     400: {"model": ErrorResponse},
@@ -18,12 +19,17 @@ error_responses = {
 
 
 @router.post(
-    "/{userProblemId}/classify",
+    "/classify",
     response_model=VideoClassificationResponse,
     responses=error_responses,
+    summary="Classify an uploaded user problem video",
 )
-async def classify_user_problem(
-    userProblemId: int, request: VideoClassificationRequest
+def classify_user_problem(
+    request: VideoClassificationRequest,
+    storage: StorageService = Depends(get_storage_service),
 ) -> VideoClassificationResponse:
-    result = classify_user_problem_video(userProblemId, request.videoS3Key)
-    return VideoClassificationResponse(userProblemId=userProblemId, result=result)
+    return classify_user_problem_video(
+        request.userProblemId,
+        request.objectKey,
+        storage,
+    )

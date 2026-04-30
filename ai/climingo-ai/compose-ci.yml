@@ -5,11 +5,12 @@ services:
       dockerfile: Dockerfile
     image: climingo-ai:ci
     container_name: climingo-ai-ci
-    env_file:
-      - .env
     environment:
       APP_HOST: 0.0.0.0
       APP_PORT: 8000
+      STORAGE_BACKEND: local
+      MEDIA_LOCAL_ROOT: /tmp/climingo-ai
+      MEDIA_ALLOW_MISSING_OBJECTS: "true"
     healthcheck:
       test:
         [

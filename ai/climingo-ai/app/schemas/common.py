@@ -1,6 +1,13 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ErrorResponse(BaseModel):
-    code: str
+    statusCode: int
     message: str
+    code: str
+
+
+class OkResponse(BaseModel):
+    statusCode: int = Field(default=200, description="HTTP status code")
+    message: str = Field(default="OK", description="Result message")
+

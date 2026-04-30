@@ -4,7 +4,6 @@ from datetime import UTC, datetime
 from fastapi import FastAPI
 
 from app.api.routes.health import router as health_router
-from app.api.routes.upload_url import router as upload_url_router
 from app.api.routes.problems import router as problems_router
 from app.api.routes.user_problems import router as user_problems_router
 from app.api.routes.users import router as users_router
@@ -26,8 +25,9 @@ def create_app() -> FastAPI:
         version=settings.app_version,
         summary="Climingo AI orchestration service",
         description=(
-            "Receives requests from the Spring backend, runs media preprocessing, "
-            "delegates heavy AI inference to remote runtimes, and serves results."
+            "Receives objectKey-based AI jobs from the Spring backend. "
+            "Spring issues presigned URLs and records upload completion; "
+            "FastAPI only reads the uploaded media and runs AI processing."
         ),
         lifespan=lifespan,
     )
@@ -42,7 +42,6 @@ def create_app() -> FastAPI:
     app.include_router(problems_router)
     app.include_router(users_router)
     app.include_router(user_problems_router)
-    app.include_router(upload_url_router)
     return app
 
 

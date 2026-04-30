@@ -1,111 +1,202 @@
-"""Storage service responsible for presigned S3 upload URL generation."""
+"""Media object loading for AI jobs.
+
+Spring owns presigned URL generation and upload completion. The AI service only
+receives object keys from Spring, then reads the already-uploaded media.
+"""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from dataclasses import dataclass
 from pathlib import Path
-from re import sub
 from typing import Any
-from uuid import uuid4
 
 from botocore.exceptions import ClientError
-from fastapi import UploadFile
 
-from app.schemas.storage import DirectUploadResponse, PresignedUploadResponse
+from app.core.config import Settings, get_settings
+from app.core.exceptions import AiServiceException
+from app.infrastructure.s3_client import get_s3_client
 
 
-class StorageServiceError(Exception):
-    """Raised when S3 presigned URL generation fails."""
+@dataclass(frozen=True)
+class MediaObject:
+    object_key: str
+    source: str
+    size_bytes: int
+    content_type: str | None
+    sample: bytes
 
 
 class StorageService:
-    def __init__(
-        self,
-        *,
-        s3_client: Any,
-        bucket: str,
-        presigned_url_ttl_seconds: int = 900,
-    ) -> None:
+    def __init__(self, *, settings: Settings, s3_client: Any | None = None) -> None:
+        self._settings = settings
         self._s3_client = s3_client
-        self._bucket = bucket
-        self._presigned_url_ttl_seconds = presigned_url_ttl_seconds
+        self._local_root = Path(settings.media_local_root).resolve()
 
-    @staticmethod
-    def _sanitize_user_id(user_id: str) -> str:
-        safe_user_id = sub(r"[^A-Za-z0-9._-]", "-", user_id).strip("-._")
-        return safe_user_id or "user"
+    def load_object(self, object_key: str) -> MediaObject:
+        normalized_key = self._normalize_object_key(object_key)
 
-    @staticmethod
-    def _build_object_key(user_id: str, filename: str) -> str:
-        extension = Path(filename).suffix.lower().lstrip(".") or "bin"
-        safe_user_id = StorageService._sanitize_user_id(user_id)
-        object_date = datetime.now(timezone.utc).strftime("%Y/%m/%d")
-        return f"videos/{safe_user_id}/{object_date}/{uuid4().hex}.{extension}"
+        if self._settings.storage_backend == "local":
+            return self._load_local_object(normalized_key)
 
-    def create_presigned_upload_url(
-        self,
-        user_id: str,
-        filename: str,
-        content_type: str,
-    ) -> PresignedUploadResponse:
-        if not user_id:
-            raise ValueError("user_id is required.")
-        if not filename:
-            raise ValueError("filename is required.")
-        if not content_type:
-            raise ValueError("content_type is required.")
+        return self._load_s3_object(normalized_key)
 
-        object_key = self._build_object_key(user_id, filename)
+    def _normalize_object_key(self, object_key: str) -> str:
+        normalized_key = object_key.replace("\\", "/").strip()
 
-        try:
-            upload_url = self._s3_client.generate_presigned_url(
-                ClientMethod="put_object",
-                Params={
-                    "Bucket": self._bucket,
-                    "Key": object_key,
-                    "ContentType": content_type,
-                },
-                ExpiresIn=self._presigned_url_ttl_seconds,
-                HttpMethod="PUT",
+        if not normalized_key:
+            raise AiServiceException(
+                status_code=400,
+                code="OBJECT_KEY_EMPTY",
+                message="objectKey must not be empty.",
             )
-        except ClientError as exc:
-            raise StorageServiceError(
-                f"Failed to generate presigned URL: {exc.response.get('Error', {}).get('Message', str(exc))}"
+        if (
+            normalized_key.startswith("/")
+            or "://" in normalized_key
+            or ":" in normalized_key
+            or "\x00" in normalized_key
+        ):
+            raise AiServiceException(
+                status_code=400,
+                code="OBJECT_KEY_INVALID",
+                message="objectKey must be a storage key, not a URL or absolute path.",
+            )
+
+        parts = normalized_key.split("/")
+        if any(part in {"", ".", ".."} for part in parts):
+            raise AiServiceException(
+                status_code=400,
+                code="OBJECT_KEY_INVALID",
+                message="objectKey contains an unsafe path segment.",
+            )
+
+        return normalized_key
+
+    def _load_local_object(self, object_key: str) -> MediaObject:
+        object_path = (self._local_root / object_key).resolve()
+        try:
+            object_path.relative_to(self._local_root)
+        except ValueError as exc:
+            raise AiServiceException(
+                status_code=400,
+                code="OBJECT_KEY_INVALID",
+                message="objectKey points outside MEDIA_LOCAL_ROOT.",
             ) from exc
 
-        return PresignedUploadResponse(
+        if not object_path.exists():
+            return self._missing_or_synthetic_object(object_key, source="local")
+        if not object_path.is_file():
+            raise AiServiceException(
+                status_code=400,
+                code="MEDIA_OBJECT_NOT_FILE",
+                message="objectKey points to a directory, not a media file.",
+            )
+
+        size_bytes = object_path.stat().st_size
+        sample_size = max(self._settings.media_sample_bytes, 0)
+        with object_path.open("rb") as object_file:
+            sample = object_file.read(sample_size)
+
+        return MediaObject(
             object_key=object_key,
-            upload_url=upload_url,
-            expires_in_seconds=self._presigned_url_ttl_seconds,
+            source="local",
+            size_bytes=size_bytes,
+            content_type=None,
+            sample=sample,
         )
 
-    async def upload_file(
-        self,
-        user_id: str,
-        file: UploadFile,
-    ) -> DirectUploadResponse:
-        if not user_id:
-            raise ValueError("user_id is required.")
-        if not file.filename:
-            raise ValueError("filename is required.")
-
-        object_key = self._build_object_key(user_id, file.filename)
+    def _load_s3_object(self, object_key: str) -> MediaObject:
+        if not self._settings.s3_bucket:
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_NOT_CONFIGURED",
+                message="S3_BUCKET must be set when STORAGE_BACKEND=s3.",
+            )
+        if self._s3_client is None:
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_NOT_CONFIGURED",
+                message="S3 client is not configured.",
+            )
 
         try:
-            self._s3_client.upload_fileobj(
-                Fileobj=file.file,
-                Bucket=self._bucket,
+            head = self._s3_client.head_object(
+                Bucket=self._settings.s3_bucket,
                 Key=object_key,
-                ExtraArgs={"ContentType": file.content_type or "application/octet-stream"},
+            )
+            size_bytes = int(head.get("ContentLength", 0))
+            sample = b""
+            sample_size = max(self._settings.media_sample_bytes, 0)
+
+            if size_bytes > 0 and sample_size > 0:
+                end_byte = min(size_bytes, sample_size) - 1
+                response = self._s3_client.get_object(
+                    Bucket=self._settings.s3_bucket,
+                    Key=object_key,
+                    Range=f"bytes=0-{end_byte}",
+                )
+                body = response["Body"]
+                try:
+                    sample = body.read()
+                finally:
+                    body.close()
+
+            return MediaObject(
+                object_key=object_key,
+                source="s3",
+                size_bytes=size_bytes,
+                content_type=head.get("ContentType"),
+                sample=sample,
             )
         except ClientError as exc:
-            raise StorageServiceError(
-                f"Failed to upload file: {exc.response.get('Error', {}).get('Message', str(exc))}"
+            if self._is_not_found(exc):
+                return self._missing_or_synthetic_object(object_key, source="s3")
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_READ_FAILED",
+                message=f"Failed to read media object: {self._client_error_message(exc)}",
             ) from exc
-        finally:
-            await file.close()
 
-        return DirectUploadResponse(
-            object_key=object_key,
-            bucket=self._bucket,
+    def _missing_or_synthetic_object(self, object_key: str, *, source: str) -> MediaObject:
+        if self._settings.media_allow_missing_objects:
+            sample = f"missing:{source}:{object_key}".encode("utf-8")
+            return MediaObject(
+                object_key=object_key,
+                source=f"{source}:synthetic",
+                size_bytes=len(sample),
+                content_type=None,
+                sample=sample,
+            )
+
+        raise AiServiceException(
+            status_code=404,
+            code="MEDIA_OBJECT_NOT_FOUND",
+            message="Media object was not found for the given objectKey.",
         )
+
+    @staticmethod
+    def _is_not_found(exc: ClientError) -> bool:
+        error_code = str(exc.response.get("Error", {}).get("Code", ""))
+        status_code = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+        return status_code == 404 or error_code in {"404", "NoSuchKey", "NotFound"}
+
+    @staticmethod
+    def _client_error_message(exc: ClientError) -> str:
+        return str(exc.response.get("Error", {}).get("Message", exc))
+
+
+def get_storage_service() -> StorageService:
+    settings = get_settings()
+
+    if settings.storage_backend == "local":
+        return StorageService(settings=settings)
+
+    try:
+        s3_client = get_s3_client()
+    except Exception as exc:
+        raise AiServiceException(
+            status_code=500,
+            code="STORAGE_NOT_CONFIGURED",
+            message=f"Failed to configure S3 client: {exc}",
+        ) from exc
+
+    return StorageService(settings=settings, s3_client=s3_client)

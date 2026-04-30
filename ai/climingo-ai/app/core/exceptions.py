@@ -14,5 +14,9 @@ async def ai_service_exception_handler(
 ) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,
-        content={"code": exc.code, "message": exc.message},
+        content={
+            "statusCode": exc.status_code,
+            "message": exc.message,
+            "code": exc.code,
+        },
     )

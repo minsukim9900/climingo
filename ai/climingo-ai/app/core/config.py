@@ -1,5 +1,5 @@
-from typing import Literal
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -35,6 +35,18 @@ class Settings(BaseSettings):
     request_timeout_seconds: int = Field(
         default=60, validation_alias="REQUEST_TIMEOUT_SECONDS"
     )
+    storage_backend: Literal["local", "s3"] = Field(
+        default="s3", validation_alias="STORAGE_BACKEND"
+    )
+    media_local_root: str = Field(
+        default="/tmp/climingo-ai", validation_alias="MEDIA_LOCAL_ROOT"
+    )
+    media_sample_bytes: int = Field(
+        default=1_048_576, validation_alias="MEDIA_SAMPLE_BYTES"
+    )
+    media_allow_missing_objects: bool = Field(
+        default=False, validation_alias="MEDIA_ALLOW_MISSING_OBJECTS"
+    )
     s3_endpoint_url: str | None = Field(
         default=None, validation_alias="S3_ENDPOINT_URL"
     )
@@ -44,9 +56,6 @@ class Settings(BaseSettings):
     s3_bucket: str = Field(default="", validation_alias="S3_BUCKET")
     s3_addressing_style: Literal["path", "virtual"] = Field(
         default="path", validation_alias="S3_ADDRESSING_STYLE"
-    )
-    s3_presigned_url_ttl_seconds: int = Field(
-        default=900, validation_alias="S3_PRESIGNED_URL_TTL_SECONDS"
     )
 
 

@@ -1,56 +1,51 @@
 # climingo-ai 실행 가이드
 
-`climingo-ai`는 FastAPI 기반 서비스입니다. 로컬에서는 MinIO를 같이 띄우고, 배포에서는 AWS S3를 사용합니다.
-
-## 1. 로컬 실행
+## 1. 로컬 통합 실행(MinIO)
 
 ```bash
 cd ai/climingo-ai
+cp .env.example .env
 docker compose --profile local up --build
 ```
 
-이 명령은 다음을 함께 올립니다.
+- FastAPI: `http://localhost:8000`
+- Swagger: `http://localhost:8000/docs`
+- Health: `http://localhost:8000/api/v1/health`
+- MinIO Console: `http://localhost:9001`
 
-- `climingo-ai`
-- `minio`
-- `minio-init`
+이 모드는 `STORAGE_BACKEND=s3`, `S3_ENDPOINT_URL=http://minio:9000`을 사용합니다. Spring이 같은 MinIO bucket에 업로드한 뒤 FastAPI에 `objectKey`를 넘기는 흐름을 검증할 때 사용합니다.
 
-## 2. 배포 실행
+## 2. Swagger 단독 테스트(local file)
 
-```bash
-cd ai/climingo-ai
-docker compose up --build
-```
-
-이 모드에서는 MinIO가 실행되지 않습니다. `S3_ENDPOINT_URL`이 비어 있으면 AWS S3를 사용합니다.
-
-## 3. 환경변수 예시
-
-로컬 MinIO:
+S3/MinIO 없이 Swagger에서 API 형태만 확인할 때 사용합니다.
 
 ```env
-S3_ENDPOINT_URL=http://minio:9000
-S3_ACCESS_KEY=minioadmin
-S3_SECRET_KEY=minioadmin
-S3_REGION=us-east-1
-S3_BUCKET=climingo
-S3_ADDRESSING_STYLE=path
+STORAGE_BACKEND=local
+MEDIA_LOCAL_ROOT=/tmp/climingo-ai
+MEDIA_ALLOW_MISSING_OBJECTS=true
 ```
 
-AWS S3:
+이 설정을 `.env`에 넣고 실행하면 예시 `objectKey`로도 stub 응답을 받을 수 있습니다. 실제 파일 존재까지 확인하고 싶으면 `MEDIA_ALLOW_MISSING_OBJECTS=false`로 두고 `storage/images/...` 아래에 테스트 파일을 놓습니다.
+
+## 3. AWS S3 배포
+
+배포 환경의 `.env` 또는 secret에 아래 값을 설정합니다.
 
 ```env
+STORAGE_BACKEND=s3
 S3_ENDPOINT_URL=
-S3_ACCESS_KEY=<AWS_ACCESS_KEY_ID>
-S3_SECRET_KEY=<AWS_SECRET_ACCESS_KEY>
 S3_REGION=ap-northeast-2
 S3_BUCKET=climingo-prod
 S3_ADDRESSING_STYLE=virtual
 ```
 
-## 4. 확인할 URL
+IAM role을 쓰는 환경이면 `S3_ACCESS_KEY`, `S3_SECRET_KEY`를 비울 수 있습니다. Access key 기반이면 두 값을 모두 설정해야 합니다.
 
-- Swagger: `http://localhost:8000/docs`
-- Health: `http://localhost:8000/api/v1/health`
-- MinIO Console: `http://localhost:9001` only with `--profile local`
+## 4. CI smoke test
 
+```bash
+cd ai/climingo-ai
+docker compose -f compose-ci.yml up --build --abort-on-container-exit
+```
+
+`compose-ci.yml`은 외부 S3에 접근하지 않도록 local storage와 synthetic media mode를 사용합니다.

@@ -1,72 +1,84 @@
 # climingo-ai
 
-FastAPI backend for AI-related endpoints and S3 presigned upload URLs.
+Climingo Spring backend에서 호출하는 FastAPI AI 서버입니다. 이 서버는 Presigned URL을 발급하거나 업로드 완료를 직접 처리하지 않습니다. Spring이 업로드 흐름을 소유하고, FastAPI는 Spring이 전달한 `objectKey`로 이미 업로드된 미디어를 읽어 AI 작업을 수행합니다.
 
-## What it supports
+## 요청 흐름
 
-- Local development with MinIO
-- Production with AWS S3
-- Zero code changes between the two, switching only through environment variables
+1. Client -> Spring: request a presigned upload URL
+2. Spring -> S3/MinIO: create the presigned URL
+3. Client -> S3/MinIO: upload the file with PUT
+4. Client -> Spring: report upload completion
+5. Spring -> FastAPI: call `/ai/...` with `objectKey`
+6. FastAPI -> Storage: read media by `objectKey`
+7. FastAPI: run embedding/search/classification and respond
 
-## S3 behavior
+DB 스키마와 실제 모델 파이프라인이 확정되기 전까지는 결정적 stub 결과를 반환합니다. 저장 위치는 서비스 코드의 TODO 지점에 연결하면 됩니다.
 
-- `S3_ENDPOINT_URL` set: use S3-compatible storage such as MinIO or LocalStack
-- `S3_ENDPOINT_URL` empty: use AWS S3
-- Presigned URLs use `PUT`
+## 공개 API
 
-## Run locally with MinIO
+| Method | Path | Body |
+| --- | --- | --- |
+| POST | `/ai/body-embedding` | `userId`, `height`, `reach`, `weight`, `objectKey` |
+| POST | `/ai/walls/embeddings` | `climbingWallImages[].climbingCenterWallImageId`, `objectKey` |
+| POST | `/ai/walls/search` | `objectKey` |
+| POST | `/ai/problems/embeddings` | `problemTopImages[].problemTopEmbeddingId`, `objectKey` |
+| POST | `/ai/user-problems/classify` | `userProblemId`, `objectKey` |
+| GET | `/health`, `/api/v1/health` | health check |
+
+Swagger: `http://localhost:8000/docs`
+
+## 저장소 전환
+
+`STORAGE_BACKEND=s3`
+
+- 로컬 통합 테스트: `S3_ENDPOINT_URL=http://minio:9000`
+- AWS 배포: `S3_ENDPOINT_URL=`로 비우고 `S3_REGION`, `S3_BUCKET`, 인증 정보를 배포 환경에 맞게 설정
+- AWS IAM role을 쓰면 `S3_ACCESS_KEY`, `S3_SECRET_KEY`는 비워둘 수 있습니다.
+
+`STORAGE_BACKEND=local`
+
+- `MEDIA_LOCAL_ROOT` 아래에서 `objectKey`와 같은 상대 경로의 파일을 읽습니다.
+- Swagger 단독 테스트나 CI smoke test에 적합합니다.
+- `MEDIA_ALLOW_MISSING_OBJECTS=true`를 켜면 파일이 없어도 synthetic media로 stub 응답을 만들 수 있습니다. 운영에서는 `false`를 권장합니다.
+
+## 로컬 실행
+
+MinIO와 함께 실행:
 
 ```bash
+cp .env.example .env
 docker compose --profile local up --build
 ```
 
-This starts:
-
-- `climingo-ai`
-- `minio`
-- `minio-init` for bucket bootstrap
-
-## Run for production / AWS S3
+FastAPI만 로컬 파일 모드로 실행:
 
 ```bash
+cp .env.example .env
+# .env에서 STORAGE_BACKEND=local 로 변경
 docker compose up --build
 ```
 
-In this mode, MinIO does not run.
+## CI/CD
 
-## Environment variables
+`compose-ci.yml`은 S3에 의존하지 않도록 `STORAGE_BACKEND=local`, `MEDIA_ALLOW_MISSING_OBJECTS=true`로 실행합니다.
 
-Required:
+```bash
+docker compose -f compose-ci.yml up --build --abort-on-container-exit
+```
 
-- `S3_ACCESS_KEY`
-- `S3_SECRET_KEY`
-- `S3_REGION`
-- `S3_BUCKET`
+AWS 배포에서는 `.env` 또는 배포 시크릿에 다음 값을 둡니다.
 
-Optional:
+```env
+STORAGE_BACKEND=s3
+S3_ENDPOINT_URL=
+S3_REGION=ap-northeast-2
+S3_BUCKET=climingo-prod
+S3_ADDRESSING_STYLE=virtual
+```
 
-- `S3_ENDPOINT_URL`
-- `S3_ADDRESSING_STYLE` (`path` or `virtual`)
-- `S3_PRESIGNED_URL_TTL_SECONDS`
+## Runbook
 
-## Upload URL endpoint
-
-`GET /upload-url`
-
-Query params:
-
-- `user_id`
-- `filename`
-- `content_type`
-
-Response:
-
-- `object_key`
-- `upload_url`
-- `expires_in_seconds`
-
-## Health checks
-
-- `GET /health`
-- `GET /api/v1/health`
-
+- `MEDIA_OBJECT_NOT_FOUND`: Spring이 넘긴 `objectKey`가 실제 저장소에 없습니다. 업로드 완료 전에 AI를 호출했는지, bucket/key가 일치하는지 확인합니다.
+- `STORAGE_NOT_CONFIGURED`: `STORAGE_BACKEND=s3`인데 `S3_BUCKET` 또는 S3 client 설정이 빠졌습니다.
+- `OBJECT_KEY_INVALID`: URL이나 절대 경로가 들어왔습니다. AI API에는 `https://...`가 아니라 `images/.../file.png` 형태의 object key를 전달해야 합니다.
+- Swagger에서 빠르게 확인하려면 `STORAGE_BACKEND=local`, `MEDIA_ALLOW_MISSING_OBJECTS=true`를 켠 뒤 예시 body를 그대로 호출합니다.

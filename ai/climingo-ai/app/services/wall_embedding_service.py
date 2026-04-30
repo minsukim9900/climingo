@@ -1,22 +1,37 @@
-from fastapi import UploadFile
+from hashlib import sha256
 
-from app.schemas.walls import WallEmbeddingItem, WallSearchMatch
-
-
-def create_wall_embeddings(wall_id: int, s3_keys: list[str]) -> list[WallEmbeddingItem]:
-    # TODO: Download wall images from S3 and replace this stub with wall AI inference.
-    return [
-        WallEmbeddingItem(wallEmbeddingId=wall_id * 10 + index, s3Key=s3_key)
-        for index, s3_key in enumerate(s3_keys, start=1)
-    ]
+from app.schemas.walls import (
+    ClimbingWallImageInput,
+    WallSearchData,
+)
+from app.services.storage_service import MediaObject, StorageService
 
 
-async def search_similar_walls(image: UploadFile) -> list[WallSearchMatch]:
-    # TODO: Read multipart image, run wall embedding extraction, and search persisted vectors.
-    await image.read()
-    matches = [
-        WallSearchMatch(wallId=1, wallEmbeddingId=11, score=0.85),
-        WallSearchMatch(wallId=3, wallEmbeddingId=31, score=0.42),
-        WallSearchMatch(wallId=2, wallEmbeddingId=21, score=0.37),
-    ]
-    return sorted(matches, key=lambda match: match.score, reverse=True)[:5]
+def create_wall_embeddings(
+    images: list[ClimbingWallImageInput],
+    storage: StorageService,
+) -> None:
+    for image in images:
+        media = storage.load_object(image.objectKey)
+        _build_embedding(media)
+        # TODO: Persist wall_embedding after the DB schema is finalized.
+
+
+def search_similar_walls(object_key: str, storage: StorageService) -> WallSearchData:
+    media = storage.load_object(object_key)
+    digest = sha256(media.object_key.encode("utf-8") + media.sample).digest()
+    climbing_center_wall_id = int.from_bytes(digest[:4], "big") % 10_000 + 1
+
+    return WallSearchData(
+        climbingCenterWallId=climbing_center_wall_id,
+        wallImageObjectKey=media.object_key,
+    )
+
+
+def _build_embedding(media: MediaObject, dimensions: int = 8) -> list[float]:
+    digest = sha256(
+        media.object_key.encode("utf-8")
+        + str(media.size_bytes).encode("utf-8")
+        + media.sample
+    ).digest()
+    return [round(value / 255, 6) for value in digest[:dimensions]]
