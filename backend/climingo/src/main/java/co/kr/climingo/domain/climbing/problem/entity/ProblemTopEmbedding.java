@@ -29,6 +29,9 @@ public class ProblemTopEmbedding extends BaseEntity {
     @JoinColumn(name = "problem_id", nullable = false)
     private Problem problem;
 
+    @Column(name = "top_image_object_key", nullable = false)
+    private String topImageObjectKey;
+
     @Column(name = "top_image_url", nullable = false, length = 500)
     private String topImageUrl;
 
@@ -38,17 +41,20 @@ public class ProblemTopEmbedding extends BaseEntity {
     private float[] topEmbedding;
 
     @Builder(access = PRIVATE)
-    private ProblemTopEmbedding(Problem problem, String topImageUrl) {
+    private ProblemTopEmbedding(Problem problem, String topImageUrl, String topImageObjectKey) {
         this.problem = problem;
+        this.topImageObjectKey = topImageObjectKey;
         this.topImageUrl = topImageUrl;
     }
 
     public static ProblemTopEmbedding create(
             Problem problem,
+            String topImageObjectKey,
             String topImageUrl
     ) {
         return ProblemTopEmbedding.builder()
                 .problem(problem)
+                .topImageObjectKey(topImageObjectKey)
                 .topImageUrl(topImageUrl)
                 .build();
     }

@@ -46,6 +46,9 @@ public class User extends BaseEntity {
     @Column(name = "reach")
     private Integer reach;
 
+    @Column(name = "body_object_key")
+    private String bodyObjectKey;
+
     @Column(name = "body_embedding")
     @JdbcTypeCode(SqlTypes.VECTOR)
     @Array(length = 7) // 실제 모델 차원에 맞게 임베딩 차원 수 수정
