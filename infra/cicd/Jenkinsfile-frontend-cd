@@ -1,0 +1,148 @@
+pipeline {
+    agent any
+
+    options {
+        gitLabConnection('gitlab_connection_test')
+        disableConcurrentBuilds()
+    }
+
+    environment {
+        PROJECT_DIR            = 'frontend'
+
+        DOCKER_HUB_CREDENTIAL_ID = 'dockerhub_rafaelmindesu'
+        DOCKER_HUB_ID          = 'rafaelmindesu'
+        IMAGE_NAME             = 'climingo-frontend'
+
+        ENV_CREDENTIAL_ID      = 'climingo-frontend-prod-env'
+        NETWORK_NAME           = 'climingo-network'
+
+        GITLAB_STATUS_NAME     = 'frontend-cd'
+        SHOULD_RUN_FRONTEND_CD = 'true'
+    }
+
+    stages {
+        // ===== 1. 코드 체크아웃 =====
+        stage('Checkout') {
+            steps {
+                script {
+                    updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'running'
+                }
+                checkout scm
+            }
+        }
+
+        // ===== 2. release 브랜치 확인 =====
+        stage('Check Branch') {
+            steps {
+                script {
+                    def branch = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '').replaceFirst(/^origin\//, '').trim()
+                    if (branch != 'release') {
+                        env.SHOULD_RUN_FRONTEND_CD = 'false'
+                    }
+                }
+            }
+        }
+
+        // ===== 3. .env 파일 준비 (런타임 환경변수용) =====
+        stage('Prepare Config') {
+            when { expression { env.SHOULD_RUN_FRONTEND_CD == 'true' } }
+            steps {
+                dir("${PROJECT_DIR}") {
+                    withCredentials([
+                        file(credentialsId: ENV_CREDENTIAL_ID, variable: 'ENV_FILE')
+                    ]) {
+                        sh '''
+                            cp "$ENV_FILE" .env
+                            sed -i 's/\\r$//' .env
+                            chmod 600 .env
+                        '''
+                    }
+                }
+            }
+        }
+
+        // ===== 4. 배포 (빌드 없이 pull만) =====
+        // 이미지는 CI(develop push)에서 이미 빌드+push 완료됨
+        // CD에서는 Docker Hub에서 pull → 컨테이너 교체만 수행
+        stage('Deploy') {
+            when { expression { env.SHOULD_RUN_FRONTEND_CD == 'true' } }
+            steps {
+                dir("${PROJECT_DIR}") {
+                    withCredentials([
+                        usernamePassword(
+                            credentialsId: DOCKER_HUB_CREDENTIAL_ID,
+                            usernameVariable: 'DOCKER_USERNAME',
+                            passwordVariable: 'DOCKER_PASSWORD'
+                        )
+                    ]) {
+                        sh '''
+                            echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
+
+                            docker network inspect ${NETWORK_NAME} >/dev/null 2>&1 \
+                                || docker network create ${NETWORK_NAME}
+
+                            docker compose --env-file .env -f compose-prod.yml pull frontend
+                            docker compose --env-file .env -f compose-prod.yml up -d --force-recreate frontend
+
+                            docker logout
+                        '''
+                    }
+                }
+            }
+        }
+
+        // ===== 5. 헬스체크 =====
+        stage('Health Check') {
+            when { expression { env.SHOULD_RUN_FRONTEND_CD == 'true' } }
+            steps {
+                sh '''
+                    for i in $(seq 1 20); do
+                        STATUS=$(docker exec frontend node -e "
+                            const http = require('http');
+                            const req = http.get('http://localhost:3000/', res => {
+                                process.stdout.write(String(res.statusCode));
+                                process.exit(0);
+                            });
+                            req.on('error', e => { process.stdout.write('ERR:' + e.code); process.exit(1); });
+                            req.setTimeout(3000, () => { req.destroy(); process.stdout.write('TIMEOUT'); process.exit(1); });
+                        " 2>/dev/null || echo "EXEC_FAILED")
+                        echo "시도 $i/20: $STATUS"
+                        case "$STATUS" in
+                            2*|3*) echo "✅ Health Check 성공 (HTTP $STATUS)"; exit 0 ;;
+                        esac
+                        sleep 3
+                    done
+
+                    echo "❌ Health Check 실패"
+                    docker inspect frontend --format="컨테이너 상태: {{.State.Status}} / 재시작: {{.RestartCount}}회" || true
+                    docker logs --tail=50 frontend || true
+                    exit 1
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'success'
+            echo '✅ Frontend CD SUCCESS'
+        }
+        failure {
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'failed'
+            echo '❌ Frontend CD FAILED'
+        }
+        aborted {
+            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'canceled'
+            echo '⚠️ Frontend CD CANCELED'
+        }
+        cleanup {
+            script {
+                if (fileExists("${PROJECT_DIR}/.env")) {
+                    dir("${PROJECT_DIR}") {
+                        sh 'rm -f .env'
+                    }
+                }
+            }
+        }
+    }
+}

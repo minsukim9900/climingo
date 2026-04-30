@@ -1,4 +1,10 @@
 // ================================
+// 공통 상태 변수
+// ================================
+
+def shouldRunBackendCI = true
+
+// ================================
 // 공통 유틸 함수
 // ================================
 
@@ -39,6 +45,7 @@ def getJenkinsContainerId() {
 // ================================
 // Pipeline
 // ================================
+
 pipeline {
     agent any
 
@@ -57,8 +64,7 @@ pipeline {
         POSTGRES_CONTAINER = 'climingo-ci-postgres'
         REDIS_CONTAINER    = 'climingo-ci-redis'
 
-        SHOULD_RUN_BACKEND_CI = 'true'
-        GITLAB_STATUS_NAME    = 'backend-ci'
+        GITLAB_STATUS_NAME = 'backend-ci'
     }
 
     stages {
@@ -73,6 +79,7 @@ pipeline {
                 script {
                     updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'running'
                 }
+
                 checkout scm
             }
         }
@@ -105,13 +112,13 @@ pipeline {
 
                     if (!isDevelop && !isMRToDevelop) {
                         echo "CI 대상 아님 → SUCCESS 처리"
-                        env.SHOULD_RUN_BACKEND_CI = 'false'
+                        shouldRunBackendCI = false
                         return
                     }
 
                     if (isMRToDevelop && !(changeBranch ==~ /^be\/.+$/)) {
                         echo "backend MR 아님 → SUCCESS 처리"
-                        env.SHOULD_RUN_BACKEND_CI = 'false'
+                        shouldRunBackendCI = false
                         return
                     }
                 }
@@ -126,8 +133,9 @@ pipeline {
         // ==================================================
         stage('Check Backend Changes') {
             when {
-                expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
+                expression { shouldRunBackendCI }
             }
+
             steps {
                 script {
                     def changedFiles = sh(
@@ -142,6 +150,9 @@ pipeline {
                             elif [ -n "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" ]; then
                                 git diff --name-only "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" "$GIT_COMMIT"
 
+                            elif [ -n "$GIT_PREVIOUS_COMMIT" ]; then
+                                git diff --name-only "$GIT_PREVIOUS_COMMIT" "$GIT_COMMIT"
+
                             else
                                 git ls-tree --name-only -r HEAD
                             fi
@@ -151,14 +162,18 @@ pipeline {
 
                     echo "Changed files:\n${changedFiles}"
 
-                    def hasBackendChanges = changedFiles?.split('\n').any {
-                        it.startsWith('backend/climingo/') ||
-                        it == 'infra/cicd/Jenkinsfile-backend-ci'
-                    }
+                    def hasBackendChanges = changedFiles
+                        ?.split('\n')
+                        ?.any { file ->
+                            file.startsWith('backend/climingo/') ||
+                            file == 'infra/cicd/Jenkinsfile-backend-ci'
+                        }
 
                     if (!hasBackendChanges) {
                         echo "backend 변경 없음 → 테스트 스킵 (SUCCESS 처리)"
-                        env.SHOULD_RUN_BACKEND_CI = 'false'
+                        shouldRunBackendCI = false
+                    } else {
+                        echo "backend 변경 감지 → 테스트 실행"
                     }
                 }
             }
@@ -171,8 +186,9 @@ pipeline {
         // ==================================================
         stage('Prepare Config') {
             when {
-                expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
+                expression { shouldRunBackendCI }
             }
+
             steps {
                 dir("${PROJECT_DIR}") {
                     withCredentials([
@@ -201,8 +217,9 @@ pipeline {
         // ==================================================
         stage('Clean') {
             when {
-                expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
+                expression { shouldRunBackendCI }
             }
+
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
@@ -221,8 +238,9 @@ pipeline {
         // ==================================================
         stage('Start Containers') {
             when {
-                expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
+                expression { shouldRunBackendCI }
             }
+
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''
@@ -242,12 +260,17 @@ pipeline {
         // ==================================================
         stage('Connect Network') {
             when {
-                expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
+                expression { shouldRunBackendCI }
             }
+
             steps {
                 script {
                     def id = getJenkinsContainerId()
-                    sh "docker network connect ${COMPOSE_PROJECT_NAME}_default ${id} || true"
+
+                    sh """
+                        docker network connect \
+                            ${COMPOSE_PROJECT_NAME}_default ${id} || true
+                    """
                 }
             }
         }
@@ -258,8 +281,9 @@ pipeline {
         // ==================================================
         stage('Wait Services') {
             when {
-                expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
+                expression { shouldRunBackendCI }
             }
+
             steps {
                 script {
                     waitForContainer(env.POSTGRES_CONTAINER)
@@ -275,8 +299,9 @@ pipeline {
         // ==================================================
         stage('Run Tests') {
             when {
-                expression { env.SHOULD_RUN_BACKEND_CI == 'true' }
+                expression { shouldRunBackendCI }
             }
+
             steps {
                 dir("${PROJECT_DIR}") {
                     sh '''

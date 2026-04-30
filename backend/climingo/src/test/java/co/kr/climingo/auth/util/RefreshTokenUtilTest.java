@@ -2,7 +2,7 @@ package co.kr.climingo.auth.util;
 
 import co.kr.climingo.auth.AuthConstants;
 import co.kr.climingo.auth.dto.response.RefreshTokenValueResponse;
-import co.kr.climingo.domain.user.entity.User;
+import co.kr.climingo.domain.user.entity.Role;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -29,7 +29,7 @@ class RefreshTokenUtilTest {
     private static final String TOKEN_HASH = "test-token-hash";
     private static final String REDIS_KEY = AuthConstants.REDIS_REFRESH_TOKEN_PREFIX + TOKEN_HASH;
     private static final Long USER_ID = 1L;
-    private static final User.Role ROLE = User.Role.USER;
+    private static final Role ROLE = Role.USER;
 
     @AfterEach
     void cleanup() {

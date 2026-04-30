@@ -3,19 +3,25 @@ package co.kr.climingo.domain.user.entity;
 import co.kr.climingo.common.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Array;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import static jakarta.persistence.GenerationType.*;
+import static lombok.AccessLevel.*;
 
 @Entity
 @Table(name = "users")
 @Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@NoArgsConstructor(access = PROTECTED)
 public class User extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = IDENTITY)
     @Column(name = "user_id")
     private Long id;
 
-    @Column(name = "provider_id", nullable = false)
+    @Column(name = "provider_id", nullable = false, unique = true)
     private String providerId;
 
     @Column(name = "email", nullable = false)
@@ -24,33 +30,35 @@ public class User extends BaseEntity {
     @Column(name = "profile_image_url", nullable = false)
     private String profileImageUrl;
 
-    @Column(name = "nickname", unique = true)
+    @Column(name = "nickname", unique = true, length = 20)
     private String nickname;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "gender")
+    @Column(name = "gender", length = 1)
     private Gender gender;
 
     @Column(name = "height")
-    private Short height;
+    private Integer height;
 
     @Column(name = "weight")
-    private Short weight;
+    private Integer weight;
 
     @Column(name = "reach")
-    private Short reach;
+    private Integer reach;
 
-    // TODO: pgvector 의존성 추가 후 체형임베딩 작업 필요
-//    @Column(name = "체형임베딩")
-//    @JdbcTypeCode(SqlTypes.VECTOR)
-//    @Array(length = 512) // 실제 모델 차원에 맞게 임베딩 차원 수 수정
-//    private float[] bodyEmbedding;
+    @Column(name = "body_object_key")
+    private String bodyObjectKey;
+
+    @Column(name = "body_embedding")
+    @JdbcTypeCode(SqlTypes.VECTOR)
+    @Array(length = 7) // 실제 모델 차원에 맞게 임베딩 차원 수 수정
+    private float[] bodyEmbedding;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
     private Role role = Role.GUEST;
 
-    @Builder(access = AccessLevel.PRIVATE)
+    @Builder(access = PRIVATE)
     private User(String providerId, String email, String profileImageUrl, Role role) {
         this.providerId = providerId;
         this.email = email;
@@ -68,14 +76,34 @@ public class User extends BaseEntity {
     }
 
     public void updateNickname(String nickname) {
+
         this.nickname = nickname;
     }
 
-    public enum Gender {
-        M, F
+    public void updateHeight(Integer height) {
+
+        this.height = height;
     }
 
-    public enum Role {
-        GUEST, USER, ADMIN
+    public void updateWeight(Integer weight) {
+
+        this.weight = weight;
+    }
+
+    public void updateReach(Integer reach) {
+
+        this.reach = reach;
+    }
+
+
+    public void updateBodyInfo(Gender gender, Integer height, Integer weight, Integer reach) {
+        this.gender = gender;
+        this.height = height;
+        this.weight = weight;
+        this.reach = reach;
+    }
+
+    public void updateRole(Role role) {
+        this.role = role;
     }
 }
