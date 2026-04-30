@@ -2,68 +2,90 @@
 
 set -euo pipefail
 
-full_verify=0
+command="create"
+message=""
 
-for arg in "$@"; do
-  case "$arg" in
-    --full)
-      full_verify=1
+if [ "${1:-}" = "--" ]; then
+  shift
+fi
+
+usage() {
+  printf 'Usage:\n'
+  printf '  pnpm checkpoint -- [message]\n'
+  printf '  pnpm checkpoint -- create [message]\n'
+  printf '  pnpm checkpoint -- list\n'
+  printf '  pnpm checkpoint -- show [stash]\n'
+  printf '  pnpm checkpoint -- apply [stash]\n'
+}
+
+if [ "$#" -gt 0 ]; then
+  case "$1" in
+    create)
+      command="create"
+      shift
+      ;;
+    list|show|apply)
+      command="$1"
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
       ;;
     *)
-      printf 'Unknown option: %s\n' "$arg" >&2
-      printf 'Usage: pnpm checkpoint -- [--full]\n' >&2
-      exit 2
+      command="create"
       ;;
   esac
-done
+fi
+
+if [ "$#" -gt 0 ]; then
+  message="$*"
+fi
 
 repo_root="$(git rev-parse --show-toplevel)"
-frontend_dir="$repo_root/frontend"
 
 cd "$repo_root"
 
-printf '\n== Frontend Worktree ==\n'
-git status --short -- frontend
+case "$command" in
+  list)
+    git stash list --grep='frontend checkpoint:'
+    exit 0
+    ;;
+  show)
+    git stash show --stat "${message:-stash@{0}}"
+    exit 0
+    ;;
+  apply)
+    git stash apply "${message:-stash@{0}}"
+    exit 0
+    ;;
+esac
 
-printf '\n== Frontend Diff Summary ==\n'
-git diff --stat -- frontend
-git diff --cached --stat -- frontend
-
-if git diff --cached --name-only -- frontend | grep -Eq '(^|/)(\.env|\.env\..*|credentials\.json|.*secret.*|.*private.*)$'; then
-  printf '\nRefusing checkpoint: staged frontend files look like secrets or local credentials.\n' >&2
-  exit 1
-fi
-
-mapfile -t changed_files < <(
+mapfile -t changed_paths < <(
   {
     git diff --name-only --diff-filter=ACMR -- frontend
     git diff --cached --name-only --diff-filter=ACMR -- frontend
     git ls-files --others --exclude-standard -- frontend
-  } | sed 's#^frontend/##' | sort -u
+  } | sort -u
 )
 
-cd "$frontend_dir"
-
-printf '\n== Frontend Verification ==\n'
-pnpm lint
-pnpm typecheck
-
-format_files=()
-for file in "${changed_files[@]}"; do
-  if [[ -f "$file" && "$file" =~ \.(css|js|jsx|json|md|mjs|ts|tsx)$ ]]; then
-    format_files+=("$file")
-  fi
-done
-
-if [ "${#format_files[@]}" -gt 0 ]; then
-  pnpm prettier --check "${format_files[@]}"
-else
-  printf 'Skipped Prettier: no changed frontend files require formatting.\n'
+if [ "${#changed_paths[@]}" -eq 0 ]; then
+  printf 'No frontend changes to checkpoint.\n'
+  exit 0
 fi
 
-if [ "$full_verify" -eq 1 ]; then
-  printf '\n== Frontend Build ==\n'
-  pnpm build
+if printf '%s\n' "${changed_paths[@]}" | grep -Eq '(^|/)(\.env|\.env\..*|credentials\.json|.*secret.*|.*private.*)$'; then
+  printf 'Refusing checkpoint: frontend changes look like secrets or local credentials.\n' >&2
+  exit 1
 fi
 
-printf '\nFrontend checkpoint completed. Review git diff -- frontend before committing.\n'
+if [ -z "$message" ]; then
+  branch="$(git branch --show-current)"
+  timestamp="$(date '+%Y-%m-%d %H:%M:%S')"
+  message="frontend checkpoint: ${branch:-detached} ${timestamp}"
+fi
+
+printf '\n== Frontend Checkpoint ==\n'
+git stash push -u -m "$message" -- frontend
+
+printf '\nCheckpoint saved. Inspect with `pnpm checkpoint -- list`; restore with `pnpm checkpoint -- apply stash@{0}`.\n'

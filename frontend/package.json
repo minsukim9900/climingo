@@ -7,7 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "checkpoint": "scripts/agent-checkpoint.sh",
-    "checkpoint:full": "scripts/agent-checkpoint.sh --full",
+    "checkpoint:list": "scripts/agent-checkpoint.sh list",
     "start": "next start",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
@@ -17,6 +17,8 @@
     "format": "prettier --check .",
     "format:write": "prettier --write .",
     "verify": "pnpm lint && pnpm typecheck",
+    "verify:changes": "scripts/agent-verify-changes.sh",
+    "verify:changes:full": "scripts/agent-verify-changes.sh --full",
     "verify:full": "pnpm verify && pnpm build"
   },
   "dependencies": {
