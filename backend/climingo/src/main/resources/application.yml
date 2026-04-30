@@ -62,7 +62,6 @@ app:
   aws:
     region: ${AWS_REGION}
     bucket: ${AWS_S3_BUCKET}
-    prefix: images
 
   domain: ${DOMAIN}
 
@@ -72,8 +71,12 @@ app:
     base-url: ${CDN_BASE_URL}
 
   images:
-    presigned-put-ttl: ${PRESIGNED_PUT_TTL}
-    max-file-size: ${MAX_FILE_SIZE}
+    presigned-put-ttl: ${IMAGE_PRESIGNED_PUT_TTL}
+    max-file-size: ${IMAGE_MAX_FILE_SIZE}
+
+  videos:
+    presigned-put-ttl: ${VIDEO_PRESIGNED_PUT_TTL}
+    max-file-size: ${VIDEO_MAX_FILE_SIZE}
 
 springdoc:
   swagger-ui:
