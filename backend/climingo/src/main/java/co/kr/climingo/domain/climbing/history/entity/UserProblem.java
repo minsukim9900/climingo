@@ -41,11 +41,11 @@ public class UserProblem extends BaseEntity {
     @Column(name = "completed_date", nullable = false)
     private LocalDate completedDate;
 
+    @Column(name = "video_object_key", nullable = false)
+    private String videoObjectKey;
+
     @Column(name = "video_url", nullable = false, length = 500)
     private String videoUrl;
-
-    @Column(name = "thumbnail_url", length = 500)
-    private String thumbnailUrl;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "review_status", nullable = false)
@@ -55,13 +55,13 @@ public class UserProblem extends BaseEntity {
     private UserProblem(
             User user,
             Problem problem,
-            String videoUrl,
-            String thumbnailUrl
+            String videoObjectKey,
+            String videoUrl
     ) {
         this.user = user;
         this.problem = problem;
+        this.videoObjectKey = videoObjectKey;
         this.videoUrl = videoUrl;
-        this.thumbnailUrl = thumbnailUrl;
         this.status = ProblemStatus.IN_PROGRESS;
         this.reviewStatus = ReviewStatus.NONE;
     }
@@ -69,14 +69,14 @@ public class UserProblem extends BaseEntity {
     public static UserProblem create(
             User user,
             Problem problem,
-            String videoUrl,
-            String thumbnailUrl
+            String videoObjectKey,
+            String videoUrl
     ) {
         return UserProblem.builder()
                 .user(user)
                 .problem(problem)
+                .videoObjectKey(videoObjectKey)
                 .videoUrl(videoUrl)
-                .thumbnailUrl(thumbnailUrl)
                 .build();
     }
 

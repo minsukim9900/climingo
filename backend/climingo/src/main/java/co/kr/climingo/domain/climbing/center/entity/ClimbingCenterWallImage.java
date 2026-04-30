@@ -29,6 +29,9 @@ public class ClimbingCenterWallImage extends BaseEntity {
     @JoinColumn(name = "climbing_center_wall_id", nullable = false)
     private ClimbingCenterWall wall;
 
+    @Column(name = "wall_image_object_key", nullable = false)
+    private String wallImageObjectKey;
+
     @Column(name = "wall_image_url", nullable = false, length = 500)
     private String wallImageUrl;
 
@@ -43,21 +46,25 @@ public class ClimbingCenterWallImage extends BaseEntity {
     @Builder(access = PRIVATE)
     private ClimbingCenterWallImage(
             ClimbingCenterWall wall,
+            String wallImageObjectKey,
             String wallImageUrl,
             boolean isDefault
     ) {
         this.wall = wall;
+        this.wallImageObjectKey = wallImageObjectKey;
         this.wallImageUrl = wallImageUrl;
         this.isDefault = isDefault;
     }
 
     public static ClimbingCenterWallImage create(
             ClimbingCenterWall wall,
+            String wallImageObjectKey,
             String wallImageUrl,
             boolean isDefault
     ) {
         return ClimbingCenterWallImage.builder()
                 .wall(wall)
+                .wallImageObjectKey(wallImageObjectKey)
                 .wallImageUrl(wallImageUrl)
                 .isDefault(isDefault)
                 .build();
