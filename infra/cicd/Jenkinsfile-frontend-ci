@@ -48,27 +48,34 @@ pipeline {
                     def changeBranch = env.CHANGE_BRANCH ?: env.gitlabSourceBranch
                     def changeTarget = env.CHANGE_TARGET ?: env.gitlabTargetBranch
 
-                    def isDevelop      = branch == 'develop-test'
-                    def isMRToDevelop  = changeId && changeTarget == 'develop-test'
+                    echo "branch: '${branch}', changeId: '${changeId}'"
 
-                    // develop 브랜치도 아니고, develop으로의 MR도 아니면 → 스킵
+                    def isDevelop     = branch == 'develop-test'
+                    def isMRToDevelop = changeId && changeTarget == 'develop-test'
+
+                    // develop-test 브랜치도 아니고 MR도 아니면 스킵
                     if (!isDevelop && !isMRToDevelop) {
                         env.SHOULD_RUN_FRONTEND_CI = 'false'
                         return
                     }
 
-                    // MR인데 소스 브랜치가 fe/로 시작하지 않으면 → 스킵
+                    // MR인데 fe/ 접두사 아니면 스킵
                     if (isMRToDevelop && !(changeBranch ==~ /^fe\/.+$/)) {
                         env.SHOULD_RUN_FRONTEND_CI = 'false'
                         return
                     }
 
-                    // MR인지 develop push인지 구분
-                    if (isMRToDevelop) {
-                        env.IS_MR = 'true'
-                    }
-                    if (isDevelop && !changeId) {
+                    // ===== 핵심 변경 =====
+                    // changeId 유무가 아니라 브랜치 이름으로 판단
+                    if (isDevelop) {
+                        // develop-test에 push된 것 (MR 머지 포함)
+                        // → 항상 Docker Build + Push 실행
                         env.IS_DEVELOP_PUSH = 'true'
+                        echo "→ develop push (MR 머지 포함) → Docker Build 실행"
+                    } else if (isMRToDevelop) {
+                        // 아직 머지 안 된 MR → lint + typecheck만
+                        env.IS_MR = 'true'
+                        echo "→ MR → lint + typecheck만"
                     }
                 }
             }
