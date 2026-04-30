@@ -50,10 +50,10 @@ pipeline {
 
                     echo "branch: '${branch}', changeId: '${changeId}'"
 
-                    def isDevelop     = branch == 'develop-test'
-                    def isMRToDevelop = changeId && changeTarget == 'develop-test'
+                    def isDevelop     = branch == 'develop'
+                    def isMRToDevelop = changeId && changeTarget == 'develop'
 
-                    // develop-test 브랜치도 아니고 MR도 아니면 스킵
+                    // develop 브랜치도 아니고 MR도 아니면 스킵
                     if (!isDevelop && !isMRToDevelop) {
                         env.SHOULD_RUN_FRONTEND_CI = 'false'
                         return
@@ -68,7 +68,7 @@ pipeline {
                     // ===== 핵심 변경 =====
                     // changeId 유무가 아니라 브랜치 이름으로 판단
                     if (isDevelop) {
-                        // develop-test에 push된 것 (MR 머지 포함)
+                        // develop에 push된 것 (MR 머지 포함)
                         // → 항상 Docker Build + Push 실행
                         env.IS_DEVELOP_PUSH = 'true'
                         echo "→ develop push (MR 머지 포함) → Docker Build 실행"
@@ -163,7 +163,7 @@ pipeline {
                     if (env.SHOULD_RUN_FRONTEND_CI != 'true') return false
                     def branch   = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '').replaceFirst(/^origin\//, '').trim()
                     def changeId = env.CHANGE_ID ?: env.gitlabMergeRequestId
-                    return branch == 'develop-test' && !changeId
+                    return branch == 'develop' && !changeId
                 }
             }
             steps {
