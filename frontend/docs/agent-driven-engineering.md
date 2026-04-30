@@ -14,9 +14,8 @@ frontend 작업은 검증된 체크포인트 커밋을 기준으로 한다.
 
 ## Branch Policy
 
-- 기능 작업: `agent/frontend-<scope>` 또는 `feature/frontend-<scope>`
-- 리팩터링: `agent/frontend-refactor-<scope>`
-- 실험 작업: `agent/frontend-experiment-<scope>`
+- 브랜치 이름은 `docs/git-convention.md`를 기준으로 한다.
+- frontend 기능 브랜치는 `feature/fe/<JIRA issue>-<work-unit>` 형식을 사용한다.
 - backend와 동시에 작업하면 브랜치나 worktree를 분리한다.
 
 ## Checkpoint Commands
@@ -42,10 +41,10 @@ pnpm verify
 
 ## Commit Message
 
-root commitlint 규칙에 맞춰 Conventional Commits 형식을 사용한다.
+root commitlint와 `docs/git-convention.md`에 맞춰 Conventional Commits 형식을 사용한다.
 
 ```text
-refactor(route-finding): split page into FSD slices
+refactor(route-finding): 루트 파인딩 페이지를 FSD 슬라이스로 분리
 ```
 
 필요하면 푸터에 검증 내역을 남긴다.
