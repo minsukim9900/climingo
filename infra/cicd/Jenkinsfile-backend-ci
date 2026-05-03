@@ -79,48 +79,77 @@ pipeline {
                 script {
                     updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'running'
                 }
-
                 checkout scm
             }
         }
 
         // ==================================================
         // Check Branch / MR
-        // - develop 브랜치 or develop 대상 MR인지 검사
-        // - backend CI 대상이 아니면 전체 pipeline skip
-        // - MR인 경우 be/** 브랜치만 허용
+        // - develop 브랜치 직접 push인지 확인
+        // - develop 대상 MR이고 be/** 브랜치인지 확인
+        // - 둘 다 아니면 backend CI 대상 아님 → 전체 pipeline skip
+        // - GitLab 플러그인 환경변수가 없는 경우를 대비해 다중 fallback 적용
         // ==================================================
         stage('Check Branch / MR') {
             steps {
                 script {
-                    def branch = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '')
-                        .replaceFirst(/^origin\//, '')
-                        .trim()
+                    def branch = (
+                        env.BRANCH_NAME ?:
+                        env.GIT_BRANCH ?:
+                        env.gitlabSourceBranch ?:
+                        env.gitlabSourceBranchName ?:
+                        ''
+                    ).replaceFirst(/^origin\//, '').trim()
 
-                    def changeId     = env.CHANGE_ID ?: env.gitlabMergeRequestId
-                    def changeBranch = env.CHANGE_BRANCH ?: env.gitlabSourceBranch
-                    def changeTarget = env.CHANGE_TARGET ?: env.gitlabTargetBranch
+                    def changeId = (
+                        env.CHANGE_ID ?:
+                        env.gitlabMergeRequestId ?:
+                        env.gitlabMergeRequestIid ?:
+                        ''
+                    ).toString().trim()
 
-                    echo "BRANCH_NAME   : ${env.BRANCH_NAME}"
-                    echo "GIT_BRANCH    : ${env.GIT_BRANCH}"
-                    echo "CHANGE_ID     : ${changeId}"
-                    echo "CHANGE_BRANCH : ${changeBranch}"
-                    echo "CHANGE_TARGET : ${changeTarget}"
+                    def changeBranch = (
+                        env.CHANGE_BRANCH ?:
+                        env.gitlabSourceBranch ?:
+                        env.gitlabSourceBranchName ?:
+                        branch
+                    ).toString().trim()
 
-                    def isDevelop = branch == 'develop'
-                    def isMRToDevelop = changeId && changeTarget == 'develop'
+                    def changeTarget = (
+                        env.CHANGE_TARGET ?:
+                        env.gitlabTargetBranch ?:
+                        env.gitlabTargetBranchName ?:
+                        ''
+                    ).toString().trim()
 
-                    if (!isDevelop && !isMRToDevelop) {
-                        echo "CI 대상 아님 → SUCCESS 처리"
+                    echo "BRANCH_NAME              : ${env.BRANCH_NAME}"
+                    echo "GIT_BRANCH               : ${env.GIT_BRANCH}"
+                    echo "gitlabSourceBranch       : ${env.gitlabSourceBranch}"
+                    echo "gitlabSourceBranchName   : ${env.gitlabSourceBranchName}"
+                    echo "gitlabTargetBranch       : ${env.gitlabTargetBranch}"
+                    echo "gitlabTargetBranchName   : ${env.gitlabTargetBranchName}"
+                    echo "CHANGE_ID                : ${env.CHANGE_ID}"
+                    echo "gitlabMergeRequestId     : ${env.gitlabMergeRequestId}"
+                    echo "gitlabMergeRequestIid    : ${env.gitlabMergeRequestIid}"
+
+                    echo "resolved branch          : ${branch}"
+                    echo "resolved changeId        : ${changeId}"
+                    echo "resolved changeBranch    : ${changeBranch}"
+                    echo "resolved changeTarget    : ${changeTarget}"
+
+                    def isMR = changeId != ''
+                    def isDevelopPush = !isMR && branch == 'develop'
+                    def isBackendMRToDevelop = isMR &&
+                            changeTarget == 'develop' &&
+                            changeBranch ==~ /^be\/.+$/
+
+                    if (!isDevelopPush && !isBackendMRToDevelop) {
+                        echo "backend CI 대상 아님 → SUCCESS 처리"
                         shouldRunBackendCI = false
                         return
                     }
 
-                    if (isMRToDevelop && !(changeBranch ==~ /^be\/.+$/)) {
-                        echo "backend MR 아님 → SUCCESS 처리"
-                        shouldRunBackendCI = false
-                        return
-                    }
+                    echo "backend CI 대상 확인 완료"
                 }
             }
         }
@@ -128,6 +157,8 @@ pipeline {
         // ==================================================
         // Check Backend Changes
         // - 변경 파일 목록 diff로 추출
+        // - MR이면 target 브랜치 기준 diff
+        // - push이면 이전 커밋 기준 diff (동일 커밋이면 HEAD~1 fallback)
         // - backend/climingo/** 또는 Jenkinsfile 변경 여부 확인
         // - backend 변경 없으면 테스트 skip
         // ==================================================
@@ -138,33 +169,51 @@ pipeline {
 
             steps {
                 script {
+                    def changeIdVal = (
+                        env.CHANGE_ID ?:
+                        env.gitlabMergeRequestId ?:
+                        env.gitlabMergeRequestIid ?:
+                        ''
+                    ).toString().trim()
+
+                    def targetVal = (
+                        env.CHANGE_TARGET ?:
+                        env.gitlabTargetBranch ?:
+                        env.gitlabTargetBranchName ?:
+                        'develop'
+                    ).toString().trim()
+
+                    def prevSuccess = (env.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: '').trim()
+                    def prevCommit  = (env.GIT_PREVIOUS_COMMIT ?: '').trim()
+                    def curCommit   = (env.GIT_COMMIT ?: '').trim()
+
                     def changedFiles = sh(
-                        script: '''
+                        script: """
                             set +e
 
-                            if [ -n "$CHANGE_ID" ] || [ -n "$gitlabMergeRequestId" ]; then
-                                TARGET="${CHANGE_TARGET:-$gitlabTargetBranch}"
-                                git fetch origin "$TARGET" || true
-                                git diff --name-only origin/$TARGET...HEAD
+                            if [ -n "${changeIdVal}" ]; then
+                                git fetch origin "${targetVal}" || true
+                                git diff --name-only origin/${targetVal}...HEAD
 
-                            elif [ -n "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" ]; then
-                                git diff --name-only "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" "$GIT_COMMIT"
+                            elif [ -n "${prevSuccess}" ] && [ "${prevSuccess}" != "${curCommit}" ]; then
+                                git diff --name-only "${prevSuccess}" "${curCommit}"
 
-                            elif [ -n "$GIT_PREVIOUS_COMMIT" ]; then
-                                git diff --name-only "$GIT_PREVIOUS_COMMIT" "$GIT_COMMIT"
+                            elif [ -n "${prevCommit}" ] && [ "${prevCommit}" != "${curCommit}" ]; then
+                                git diff --name-only "${prevCommit}" "${curCommit}"
 
                             else
-                                git ls-tree --name-only -r HEAD
+                                git diff --name-only HEAD~1 HEAD || git ls-tree --name-only -r HEAD
                             fi
-                        ''',
+                        """,
                         returnStdout: true
                     ).trim()
 
                     echo "Changed files:\n${changedFiles}"
 
                     def hasBackendChanges = changedFiles
-                        ?.split('\n')
-                        ?.any { file ->
+                        .split('\n')
+                        .findAll { it.trim() }
+                        .any { file ->
                             file.startsWith('backend/climingo/') ||
                             file == 'infra/cicd/Jenkinsfile-backend-ci'
                         }
@@ -266,7 +315,6 @@ pipeline {
             steps {
                 script {
                     def id = getJenkinsContainerId()
-
                     sh """
                         docker network connect \
                             ${COMPOSE_PROJECT_NAME}_default ${id} || true
@@ -327,13 +375,7 @@ pipeline {
                     dir("${PROJECT_DIR}") {
                         script {
                             def id = getJenkinsContainerId()
-
                             sh """
-                                docker-compose --env-file .env \
-                                    -p ${COMPOSE_PROJECT_NAME} \
-                                    -f ${TEST_COMPOSE_FILE} \
-                                    logs || true
-
                                 docker network disconnect \
                                     ${COMPOSE_PROJECT_NAME}_default ${id} || true
 
