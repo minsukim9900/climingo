@@ -1,6 +1,6 @@
 package co.kr.climingo.domain.user.service;
 
-import co.kr.climingo.domain.user.client.AiServerClient;
+import co.kr.climingo.domain.ai.client.AiServerClient;
 import co.kr.climingo.domain.user.dto.request.CompleteBodyImageUploadRequest;
 import co.kr.climingo.domain.user.entity.User;
 import co.kr.climingo.domain.user.repository.UserRepository;
