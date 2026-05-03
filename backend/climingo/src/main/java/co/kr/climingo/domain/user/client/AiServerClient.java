@@ -17,7 +17,9 @@ public class AiServerClient {
 
     public void requestHealthCheck(){
         restClient.get()
-                .uri(aiBaseUrl + "/health");
+                .uri(aiBaseUrl + "/health")
+                .retrieve()
+                .toBodilessEntity();
     }
 
     public void requestBodyEmbedding(BodyEmbeddingRequest request) {
