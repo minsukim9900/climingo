@@ -1,5 +1,6 @@
 package co.kr.climingo.domain.ai.client;
 
+import co.kr.climingo.domain.ai.constants.AiApiEndpoint;
 import co.kr.climingo.domain.ai.dto.request.BodyEmbeddingRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,7 +18,7 @@ public class AiServerClient {
 
     public void requestHealthCheck(){
         restClient.get()
-                .uri(aiBaseUrl + "/health")
+                .uri(AiApiEndpoint.HEALTH.getUrl(aiBaseUrl))
                 .retrieve()
                 .toBodilessEntity();
     }
@@ -25,7 +26,7 @@ public class AiServerClient {
     public void requestBodyEmbedding(BodyEmbeddingRequest request) {
 
         restClient.post()
-                .uri(aiBaseUrl + "/body-embedding")
+                .uri(AiApiEndpoint.BODY_EMBEDDING.getUrl(aiBaseUrl))
                 .body(request)
                 .retrieve()
                 .toBodilessEntity();
