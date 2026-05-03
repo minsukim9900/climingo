@@ -1,6 +1,7 @@
 package co.kr.climingo.domain.user.controller;
 
 import co.kr.climingo.common.response.ResponseBody;
+import co.kr.climingo.domain.user.dto.request.CompleteBodyImageUploadRequest;
 import co.kr.climingo.domain.user.dto.request.IssueBodyImagePresignedUrlRequest;
 import co.kr.climingo.domain.user.dto.response.IssueBodyImagePresignedUrlResponse;
 import co.kr.climingo.domain.user.service.BodyImageS3Service;
@@ -28,5 +29,16 @@ public class UserBodyImageController {
         IssueBodyImagePresignedUrlResponse response = bodyImageS3Service.createPresignedUrl(userId, request);
 
         return ResponseBody.success(response);
+    }
+
+    @PostMapping("/complete")
+    public ResponseBody<Void> completeBodyImageUpload(
+            @AuthenticationPrincipal Long userId,
+            @Valid @RequestBody CompleteBodyImageUploadRequest request
+    ) {
+
+        bodyImageS3Service.completeBodyImageUpload(userId, request);
+
+        return ResponseBody.success();
     }
 }

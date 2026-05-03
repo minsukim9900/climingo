@@ -1,5 +1,10 @@
 package co.kr.climingo.domain.user.service;
 
+import co.kr.climingo.domain.user.client.AiServerClient;
+import co.kr.climingo.domain.user.dto.request.BodyEmbeddingRequest;
+import co.kr.climingo.domain.user.dto.request.CompleteBodyImageUploadRequest;
+import co.kr.climingo.domain.user.entity.User;
+import co.kr.climingo.domain.user.repository.UserRepository;
 import co.kr.climingo.s3.config.AwsProps;
 import co.kr.climingo.s3.config.CdnProps;
 import co.kr.climingo.s3.config.ImageProps;
@@ -23,6 +28,25 @@ public class BodyImageS3Service {
     private final AwsProps awsProps;
     private final CdnProps cdnProps;
     private final ImageProps imageProps;
+    private final UserRepository userRepository;
+    private final AiServerClient aiServerClient;
+
+    public void completeBodyImageUpload(Long userId, CompleteBodyImageUploadRequest request) {
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 유저입니다."));
+
+        BodyEmbeddingRequest embeddingRequest = BodyEmbeddingRequest.of(
+                userId,
+                user.getHeight(),
+                user.getReach(),
+                user.getWeight(),
+                request.objectKey()
+        );
+
+//        aiServerClient.requestBodyEmbedding(embeddingRequest); // TODO: 체형 임베딩 추출 api 구현 후 활성화
+        aiServerClient.requestHealthCheck(); // TODO: 체형 임베딩 추출 api 구현 후 제거
+    }
 
     public IssueBodyImagePresignedUrlResponse createPresignedUrl(Long userId, IssueBodyImagePresignedUrlRequest request) {
 

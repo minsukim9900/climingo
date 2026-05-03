@@ -15,10 +15,15 @@ public class AiServerClient {
     @Value("${app.ai.base-url}")
     private String aiBaseUrl;
 
+    public void requestHealthCheck(){
+        restClient.get()
+                .uri(aiBaseUrl + "/health");
+    }
+
     public void requestBodyEmbedding(BodyEmbeddingRequest request) {
 
         restClient.post()
-                .uri(aiBaseUrl + "/ai/body-embedding")
+                .uri(aiBaseUrl + "/body-embedding")
                 .body(request)
                 .retrieve()
                 .toBodilessEntity();
