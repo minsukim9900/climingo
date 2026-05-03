@@ -22,13 +22,6 @@ public class ResponseBody<T> {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private T data;
 
-    public static ResponseBody<Void> success() {
-        return ResponseBody.<Void>builder()
-                .statusCode(HttpStatus.OK.value())
-                .message(HttpStatus.OK.getReasonPhrase())
-                .build();
-    }
-
     public static <T> ResponseBody<T> success(T data) {
         return ResponseBody.<T>builder()
                 .statusCode(HttpStatus.OK.value())

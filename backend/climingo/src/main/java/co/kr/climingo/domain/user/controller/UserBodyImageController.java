@@ -39,6 +39,6 @@ public class UserBodyImageController {
 
         bodyImageS3Service.completeBodyImageUpload(userId, request);
 
-        return ResponseBody.success();
+        return ResponseBody.success(null);
     }
 }
