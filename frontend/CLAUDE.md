@@ -1,30 +1,70 @@
 # CLAUDE.md
 
-이 디렉터리에서 에이전트는 `docs/agent-driven-engineering.md`의 frontend 체크포인트 기반 작업 규칙과 `docs/git-convention.md`의 Git 컨벤션을 따른다.
+Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
 
-## 핵심 규칙
+**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
 
-- frontend 코드 변경이 있는 사용자 요청 1개를 하나의 커밋 후보 단위로 본다.
-- 커밋은 사용자가 명시적으로 요청했을 때만 실행한다.
-- 커밋 전에는 `pnpm checkpoint`를 실행하고 root 기준 `git status`, `git diff -- frontend`를 확인한다.
-- push와 PR 생성은 사용자가 명시적으로 요청했을 때만 실행한다.
-- `.env`, credentials, 개인 컨텍스트, 임시 파일은 커밋하지 않는다.
+## 1. Think Before Coding
 
-## Git Convention
+**Don't assume. Don't hide confusion. Surface tradeoffs.**
 
-- 브랜치 이름은 `feature/fe/<JIRA issue>-<work-unit>` 형식을 따른다.
-- 커밋 메시지는 root commitlint와 `docs/git-convention.md`의 Conventional Commits 규칙을 따른다.
-- 커밋 description과 body는 한글로 작성한다.
-- 검증 내역을 남길 때는 커밋 푸터에 `Tests: ...` 형식으로 작성한다.
+Before implementing:
 
-## Architecture
+- State your assumptions explicitly. If uncertain, ask.
+- If multiple interpretations exist, present them - don't pick silently.
+- If a simpler approach exists, say so. Push back when warranted.
+- If something is unclear, stop. Name what's confusing. Ask.
 
-- `docs/frontend-convention.md`의 Feature-Sliced Design 규칙을 따른다.
-- 기본은 Server Component이며, 이벤트 핸들러/브라우저 API/클라이언트 상태가 필요할 때만 `use client`를 둔다.
-- widgets는 페이지 UI 조립, features는 사용자 행동, entities는 도메인 모델, shared는 기반 코드로 유지한다.
+## 2. Simplicity First
 
-## API Contract
+**Minimum code that solves the problem. Nothing speculative.**
 
-- 공통 API 응답/에러/엔드포인트는 `src/shared/api/backend-contract.ts`를 기준으로 맞춘다.
-- 도메인 타입, validation, API DTO는 해당 `entities` 또는 `features` slice에 둔다.
-- 개인 API 분석 컨텍스트는 repo 밖 `~/.claude/projects/...`에 둔다.
+- No features beyond what was asked.
+- No abstractions for single-use code.
+- No "flexibility" or "configurability" that wasn't requested.
+- No error handling for impossible scenarios.
+- If you write 200 lines and it could be 50, rewrite it.
+
+Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
+
+## 3. Surgical Changes
+
+**Touch only what you must. Clean up only your own mess.**
+
+When editing existing code:
+
+- Don't "improve" adjacent code, comments, or formatting.
+- Don't refactor things that aren't broken.
+- Match existing style, even if you'd do it differently.
+- If you notice unrelated dead code, mention it - don't delete it.
+
+When your changes create orphans:
+
+- Remove imports/variables/functions that YOUR changes made unused.
+- Don't remove pre-existing dead code unless asked.
+
+The test: Every changed line should trace directly to the user's request.
+
+## 4. Goal-Driven Execution
+
+**Define success criteria. Loop until verified.**
+
+Transform tasks into verifiable goals:
+
+- "Add validation" → "Write tests for invalid inputs, then make them pass"
+- "Fix the bug" → "Write a test that reproduces it, then make it pass"
+- "Refactor X" → "Ensure tests pass before and after"
+
+For multi-step tasks, state a brief plan:
+
+```
+1. [Step] → verify: [check]
+2. [Step] → verify: [check]
+3. [Step] → verify: [check]
+```
+
+Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+
+---
+
+**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
