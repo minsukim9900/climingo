@@ -4,4 +4,8 @@ public record IssueBodyImagePresignedUrlResponse(
         String uploadUrl,
         String objectKey,
         String publicUrl
-) {}
+) {
+    public static IssueBodyImagePresignedUrlResponse of(String uploadUrl, String objectKey, String publicUrl) {
+        return new IssueBodyImagePresignedUrlResponse(uploadUrl, objectKey, publicUrl);
+    }
+}
