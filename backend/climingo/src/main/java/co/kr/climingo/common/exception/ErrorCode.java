@@ -17,8 +17,12 @@ public enum ErrorCode {
     ACCESS_DENIED(FORBIDDEN, 1003, "접근 권한이 없습니다."),
     ACCESS_TOKEN_INVALID(UNAUTHORIZED, 1004, "유효하지 않은 AccessToken 입니다."),
     DUPLICATE_NICKNAME(CONFLICT, 1005, "이미 사용 중인 닉네임입니다."),
-    NICKNAME_NOT_RESERVED(BAD_REQUEST, 1006, "선점된 닉네임이 없습니다. 닉네임을 먼저 선택해주세요.")
-    ;
+    NICKNAME_NOT_RESERVED(BAD_REQUEST, 1006, "선점된 닉네임이 없습니다. 닉네임을 먼저 선택해주세요."),
+
+
+    FILE_SIZE_EXCEEDED(HttpStatus.PAYLOAD_TOO_LARGE, 2000, "업로드 가능한 파일 크기를 초과했습니다."),
+    UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, 2001, "지원하지 않는 파일 형식입니다."),
+    INVALID_REQUEST(BAD_REQUEST, 2002, "잘못된 요청 값입니다.");
 
     private final HttpStatus status;
     private final int code;

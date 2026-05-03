@@ -40,6 +40,16 @@ spring:
             scope:
               - profile
               - email
+              -
+  ai:
+    openai:
+      api-key: test-openai-api-key
+      base-url: test-gms-base-url
+
+      chat:
+        options:
+          model: test-ai-model
+          temperature: 0.7
 
 jwt:
   key: test-jwt-secret-key-for-test-only-1234567890
@@ -52,7 +62,6 @@ app:
   aws:
     region: ap-northeast-2
     bucket: test-bucket
-    prefix: images
 
   domain: localhost
 
@@ -64,6 +73,13 @@ app:
   images:
     presigned-put-ttl: 10m
     max-file-size: 10485760
+
+  videos:
+    presigned-put-ttl: 10m
+    max-file-size: 104857600
+
+  ai:
+    base-url: http://localhost:8000/api/v1
 
 springdoc:
   swagger-ui:

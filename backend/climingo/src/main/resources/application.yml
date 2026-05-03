@@ -78,6 +78,9 @@ app:
     presigned-put-ttl: ${VIDEO_PRESIGNED_PUT_TTL}
     max-file-size: ${VIDEO_MAX_FILE_SIZE}
 
+  ai:
+    base-url: ${AI_BASE_URL}
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
