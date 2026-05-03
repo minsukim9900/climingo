@@ -8,11 +8,11 @@ import co.kr.climingo.domain.user.dto.request.CompleteBodyImageUploadRequest;
 import co.kr.climingo.domain.user.entity.User;
 import co.kr.climingo.domain.user.repository.UserRepository;
 import co.kr.climingo.s3.config.AwsProps;
-import co.kr.climingo.s3.config.CdnProps;
 import co.kr.climingo.s3.config.ImageProps;
-import co.kr.climingo.s3.constant.S3ObjectKeyPrefix;
 import co.kr.climingo.domain.user.dto.request.IssueBodyImagePresignedUrlRequest;
 import co.kr.climingo.domain.user.dto.response.IssueBodyImagePresignedUrlResponse;
+import co.kr.climingo.s3.util.CdnUrlGenerator;
+import co.kr.climingo.s3.util.S3ObjectKeyGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
@@ -20,23 +20,22 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
-import java.util.UUID;
-
 @Service
 @RequiredArgsConstructor
 public class BodyImageS3Service {
 
     private final S3Presigner s3Presigner;
     private final AwsProps awsProps;
-    private final CdnProps cdnProps;
     private final ImageProps imageProps;
     private final UserRepository userRepository;
     private final AiServerClient aiServerClient;
+    private final S3ObjectKeyGenerator objectKeyGenerator;
+    private final CdnUrlGenerator cdnUrlGenerator;
 
     public void completeBodyImageUpload(Long userId, CompleteBodyImageUploadRequest request) {
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 유저입니다."));
+                .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
 
         BodyEmbeddingRequest embeddingRequest = BodyEmbeddingRequest.of(
                 userId,
@@ -54,7 +53,7 @@ public class BodyImageS3Service {
 
         validateFileSize(request.fileSize());
 
-        String objectKey = buildObjectKey(userId, request.fileExt());
+        String objectKey = objectKeyGenerator.generateBodyImageKey(userId, request.fileExt());
 
         PutObjectRequest putObjectRequest = PutObjectRequest.builder()
                 .bucket(awsProps.bucket())
@@ -69,7 +68,7 @@ public class BodyImageS3Service {
                 .build();
 
         PresignedPutObjectRequest presigned = s3Presigner.presignPutObject(presignRequest);
-        String publicUrl = cdnProps.baseUrl() + "/" + objectKey;
+        String publicUrl = cdnUrlGenerator.generate(objectKey);
 
         return new IssueBodyImagePresignedUrlResponse(
                 presigned.url().toString(),
@@ -82,13 +81,5 @@ public class BodyImageS3Service {
         if (fileSize > imageProps.maxFileSize()) {
             throw new GlobalException(ErrorCode.FILE_SIZE_EXCEEDED);
         }
-    }
-
-    private String buildObjectKey(Long userId, String fileExt) {
-
-        return S3ObjectKeyPrefix.BODY_IMAGE.value()
-                + "/" + userId
-                + "/" + UUID.randomUUID()
-                + "." + fileExt;
     }
 }
