@@ -1,5 +1,7 @@
 package co.kr.climingo.domain.user.service;
 
+import co.kr.climingo.common.exception.ErrorCode;
+import co.kr.climingo.common.exception.GlobalException;
 import co.kr.climingo.domain.ai.client.AiServerClient;
 import co.kr.climingo.domain.ai.dto.request.BodyEmbeddingRequest;
 import co.kr.climingo.domain.user.dto.request.CompleteBodyImageUploadRequest;
@@ -77,11 +79,8 @@ public class BodyImageS3Service {
     }
 
     private void validateFileSize(long fileSize) {
-
         if (fileSize > imageProps.maxFileSize()) {
-            throw new IllegalArgumentException(
-                    "파일 크기가 허용 범위를 초과했습니다. 최대: " + imageProps.maxFileSize() + " bytes"
-            );
+            throw new GlobalException(ErrorCode.FILE_SIZE_EXCEEDED);
         }
     }
 
