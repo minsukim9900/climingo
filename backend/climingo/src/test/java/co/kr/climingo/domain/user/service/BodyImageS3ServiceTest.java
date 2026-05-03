@@ -36,7 +36,7 @@ class BodyImageS3ServiceTest {
 
     @Nested
     @DisplayName("completeBodyImageUpload 메서드")
-    @Disabled("AI 서버 연동 미구현")
+    @Disabled("AI 서버 연동 미구현") // TODO: 체형 임베딩 분석 api 내용 적용 후, 테스트 활성화
     class CompleteBodyImageUploadTest {
 
         @Test
