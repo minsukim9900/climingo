@@ -9,8 +9,18 @@ import java.util.UUID;
 public class S3ObjectKeyGenerator {
 
     public String generateBodyImageKey(Long userId, String fileExt) {
-        return S3ObjectKeyPrefix.BODY_IMAGE.value()
+        return generate(S3ObjectKeyPrefix.BODY_IMAGE, userId, fileExt);
+    }
+
+    public String generate(S3ObjectKeyPrefix prefix, Long userId, String fileExt) {
+        return prefix.value()
                 + "/" + userId
+                + "/" + UUID.randomUUID()
+                + "." + fileExt;
+    }
+
+    public String generate(S3ObjectKeyPrefix prefix, String fileExt) {
+        return prefix.value()
                 + "/" + UUID.randomUUID()
                 + "." + fileExt;
     }
