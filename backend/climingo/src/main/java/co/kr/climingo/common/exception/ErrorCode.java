@@ -9,7 +9,6 @@ import static org.springframework.http.HttpStatus.*;
 @Getter
 @RequiredArgsConstructor
 public enum ErrorCode {
-    DEMO_ERROR(BAD_REQUEST, 9999, "데모 에러입니다."),
 
     REFRESH_TOKEN_EXPIRED(UNAUTHORIZED, 1000, "로그인이 만료되었습니다. 다시 로그인해주세요."),
     USER_NOT_FOUND(NOT_FOUND, 1001, "사용자를 찾을 수 없습니다."),
@@ -22,8 +21,15 @@ public enum ErrorCode {
 
     FILE_SIZE_EXCEEDED(HttpStatus.PAYLOAD_TOO_LARGE, 2000, "업로드 가능한 파일 크기를 초과했습니다."),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, 2001, "지원하지 않는 파일 형식입니다."),
-    INVALID_REQUEST(BAD_REQUEST, 2002, "잘못된 요청 값입니다.");
+    INVALID_REQUEST(BAD_REQUEST, 2002, "잘못된 요청 값입니다."),
 
+    CLIMBING_CENTER_NOT_FOUND(NOT_FOUND, 3000, "클라이밍 센터를 찾을 수 없습니다."),
+    WALL_IMAGE_REQUIRED(BAD_REQUEST, 3001, "벽 이미지는 최소 1개 이상 등록해야 합니다."),
+    WALL_IMAGE_COUNT_EXCEEDED(BAD_REQUEST, 3002, "벽 이미지는 최대 10개까지 등록할 수 있습니다."),
+    INVALID_DEFAULT_WALL_IMAGE_COUNT(BAD_REQUEST, 3003, "기본 벽 이미지는 반드시 1개만 지정해야 합니다."),
+
+    DEMO_ERROR(BAD_REQUEST, 9999, "데모 에러입니다."),
+    ;
     private final HttpStatus status;
     private final int code;
     private final String message;

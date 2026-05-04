@@ -1,9 +1,8 @@
 package co.kr.climingo.s3.util;
 
 import co.kr.climingo.s3.constant.S3ObjectKeyPrefix;
+import com.github.f4b6a3.tsid.TsidCreator;
 import org.springframework.stereotype.Component;
-
-import java.util.UUID;
 
 @Component
 public class S3ObjectKeyGenerator {
@@ -12,16 +11,16 @@ public class S3ObjectKeyGenerator {
         return generate(S3ObjectKeyPrefix.BODY_IMAGE, userId, fileExt);
     }
 
-    public String generate(S3ObjectKeyPrefix prefix, Long userId, String fileExt) {
+    public String generate(S3ObjectKeyPrefix prefix, Long ownerId, String fileExt) {
         return prefix.value()
-                + "/" + userId
-                + "/" + UUID.randomUUID()
+                + "/" + ownerId
+                + "/" + TsidCreator.getTsid().toString()
                 + "." + fileExt;
     }
 
     public String generate(S3ObjectKeyPrefix prefix, String fileExt) {
         return prefix.value()
-                + "/" + UUID.randomUUID()
+                + "/" + TsidCreator.getTsid().toString()
                 + "." + fileExt;
     }
 }
