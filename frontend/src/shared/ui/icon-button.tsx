@@ -22,7 +22,6 @@ export interface IconButtonProps extends Omit<
 export function IconButton({
   className,
   icon,
-  style,
   type = "button",
   ...props
 }: IconButtonProps) {
@@ -35,7 +34,6 @@ export function IconButton({
         iconButtonIcon,
         className,
       )}
-      style={style}
       type={type}
       {...props}
     >

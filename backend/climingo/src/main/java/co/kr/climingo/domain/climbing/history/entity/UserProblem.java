@@ -8,7 +8,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import static jakarta.persistence.FetchType.LAZY;
 import static jakarta.persistence.GenerationType.IDENTITY;
@@ -38,8 +38,8 @@ public class UserProblem extends BaseEntity {
     @Column(name = "status", nullable = false)
     private ProblemStatus status;
 
-    @Column(name = "completed_date", nullable = false)
-    private LocalDate completedDate;
+    @Column(name = "completed_at", nullable = false)
+    private LocalDateTime completedAt;
 
     @Column(name = "video_object_key", nullable = false)
     private String videoObjectKey;
@@ -80,14 +80,14 @@ public class UserProblem extends BaseEntity {
                 .build();
     }
 
-    public void success(LocalDate date) {
+    public void success(LocalDateTime time) {
         this.status = ProblemStatus.SUCCESS;
-        this.completedDate = date;
+        this.completedAt = time;
     }
 
-    public void fail(LocalDate date) {
+    public void fail(LocalDateTime time) {
         this.status = ProblemStatus.FAIL;
-        this.completedDate = date;
+        this.completedAt = time;
     }
 
     public void requestReview() {
