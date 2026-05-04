@@ -29,16 +29,30 @@
   --spacing-semantic-icon-lg: var(--spacing-primitive-24);
   --spacing-component-accordion-vertical: var(--spacing-primitive-12);
   --spacing-component-accordion-horizontal: var(--spacing-primitive-12);
-  --spacing-component-button-padding-vertical: var(--spacing-semantic-space-md);
-  --spacing-component-button-padding-horizontal: var(
-    --spacing-semantic-space-lg
+  --spacing-component-button-sm-padding-vertical: var(
+    --spacing-semantic-space-xs
+  );
+  --spacing-component-button-sm-padding-horizontal: var(
+    --spacing-semantic-space-sm
+  );
+  --spacing-component-button-md-padding-vertical: var(
+    --spacing-semantic-space-sm
+  );
+  --spacing-component-button-md-padding-horizontal: var(
+    --spacing-semantic-space-md
+  );
+  --spacing-component-button-lg-padding-vertical: var(
+    --spacing-semantic-space-md
+  );
+  --spacing-component-button-lg-padding-horizontal: var(
+    --spacing-semantic-space-xl
   );
   --spacing-component-info-box-vertical: var(--spacing-primitive-12);
   --spacing-component-info-box-horizontal: var(--spacing-primitive-12);
   --spacing-component-list-item-vertical: var(--spacing-primitive-12);
   --spacing-component-list-item-horizontal: var(--spacing-primitive-12);
   --spacing-component-app-bar-height: 56px;
-  --spacing-component-icon-button-size: var(--spacing-primitive-40);
+  --spacing-component-icon-button-size: var(--spacing-primitive-48);
   --spacing-component-icon-button-icon-size: var(--spacing-semantic-icon-md);
   --spacing-component-bottom-nav-height: 56px;
   --spacing-component-input-height: var(--spacing-primitive-48);

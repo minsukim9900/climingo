@@ -7,7 +7,7 @@ import { cn } from "@/shared/lib/cn";
 const toggleBase =
   "inline-flex min-h-[88px] min-w-[163px] items-center gap-4 rounded-[24px] border-2 py-[22px] pl-[22px] pr-[49px] text-[18px] font-medium leading-[28px] transition-colors";
 const togglePressed =
-  "border-(--color-component-toggle-selected-border) bg-(--color-component-toggle-selected-background) text-(--color-component-toggle-selected-text) shadow-[var(--shadow-component-toggle-selected)]";
+  "border-(--color-component-toggle-selected-border) bg-(--color-component-toggle-selected-background) text-(--color-component-toggle-selected-text) shadow-(--shadow-component-toggle-selected)";
 const toggleDefault =
   "border-(--color-component-toggle-unselected-border) bg-(--color-component-toggle-unselected-background) text-(--color-component-toggle-unselected-text)";
 const toggleLeadingSlot =
@@ -47,7 +47,11 @@ export function Toggle({
   return (
     <button
       aria-pressed={pressed}
-      className={cn(toggleBase, pressed ? togglePressed : toggleDefault, className)}
+      className={cn(
+        toggleBase,
+        pressed ? togglePressed : toggleDefault,
+        className,
+      )}
       onClick={(event) => {
         onPressedChange?.(!pressed);
         onClick?.(event);
