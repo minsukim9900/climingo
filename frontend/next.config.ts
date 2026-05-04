@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: projectRoot,
   },
+  allowedDevOrigins: ["local.climbingo.co.kr"],
 };
 
 export default nextConfig;
