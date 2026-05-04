@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useState, type CSSProperties } from "react";
+import { startTransition, useState } from "react";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -20,17 +20,13 @@ import {
   isSameMonth,
 } from "../lib/calendar";
 
-const responsiveCalendarStyle = {
-  "--spacing-component-calendar-day-diameter": "clamp(32px, 9.75vw, 38px)",
-} as CSSProperties;
-
 const activityLegendColors = [
-  "bg-[var(--color-component-calendar-day-activity0-background)]",
-  "bg-[var(--color-component-calendar-day-activity1-background)]",
-  "bg-[var(--color-component-calendar-day-activity2-background)]",
-  "bg-[var(--color-component-calendar-day-activity3-background)]",
-  "bg-[var(--color-component-calendar-day-activity4-background)]",
-  "bg-[var(--color-component-calendar-day-activity5-background)]",
+  "bg-(--color-component-calendar-day-activity0-background)",
+  "bg-(--color-component-calendar-day-activity1-background)",
+  "bg-(--color-component-calendar-day-activity2-background)",
+  "bg-(--color-component-calendar-day-activity3-background)",
+  "bg-(--color-component-calendar-day-activity4-background)",
+  "bg-(--color-component-calendar-day-activity5-background)",
 ];
 
 export function ActivityHeatmapCard() {
@@ -52,37 +48,32 @@ export function ActivityHeatmapCard() {
     <section className="rounded-3xl bg-white p-4 shadow-[0_12px_32px_rgba(0,0,0,0.06)] min-[380px]:p-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h2 className="text-xl leading-7 font-normal text-[var(--color-semantic-text-neutral-primary)]">
+          <h2 className="text-xl leading-7 font-normal text-(--color-semantic-text-neutral-primary)">
             {visibleMonth.getFullYear()}년 {visibleMonth.getMonth() + 1}월 활동
           </h2>
-          <p className="mt-1 text-sm leading-5 font-medium text-[var(--color-semantic-brand-primary)]">
+          <p className="mt-1 text-sm leading-5 font-medium text-(--color-semantic-brand-primary)">
             총 {monthlyActivity.totalDays}일 등반
           </p>
         </div>
         <div className="flex gap-1">
           <IconButton
             aria-label="이전 달로 이동"
-            className="size-8 bg-[var(--color-semantic-surface-container-muted)] text-[var(--color-semantic-icon-neutral-secondary)] hover:bg-[var(--color-primitive-gray-200)]"
             icon={<ChevronLeft />}
             onClick={() => moveMonth(-1)}
           />
           <IconButton
             aria-label="다음 달로 이동"
-            className="size-8 bg-[var(--color-semantic-surface-container-muted)] text-[var(--color-semantic-icon-neutral-secondary)] hover:bg-[var(--color-primitive-gray-200)]"
             icon={<ChevronRight />}
             onClick={() => moveMonth(1)}
           />
         </div>
       </div>
 
-      <div
-        className="mt-6 grid grid-cols-7 gap-[clamp(4px,1.85vw,7.3px)]"
-        style={responsiveCalendarStyle}
-      >
+      <div className="mt-6 grid grid-cols-7 gap-(--spacing-component-calendar-day-spacing)">
         {weekdays.map((weekday) => (
           <div
             key={weekday}
-            className="flex h-4 items-center justify-center text-[10px] font-medium text-[var(--color-primitive-gray-600)]"
+            className="flex h-4 items-center justify-center text-[10px] font-medium text-(--color-primitive-gray-600)"
           >
             {weekday}
           </div>
@@ -110,7 +101,7 @@ export function ActivityHeatmapCard() {
       </div>
 
       <div className="mt-8 flex items-center justify-end gap-2">
-        <span className="text-[10px] leading-3.75 font-medium text-[var(--color-semantic-text-neutral-secondary)]">
+        <span className="text-[10px] leading-3.75 font-medium text-(--color-semantic-text-neutral-secondary)">
           적음
         </span>
         <div className="flex gap-1">
@@ -118,7 +109,7 @@ export function ActivityHeatmapCard() {
             <span key={color} className={cn("size-3 rounded-sm", color)} />
           ))}
         </div>
-        <span className="text-[10px] leading-3.75 font-medium text-[var(--color-semantic-text-neutral-secondary)]">
+        <span className="text-[10px] leading-3.75 font-medium text-(--color-semantic-text-neutral-secondary)">
           많음
         </span>
       </div>

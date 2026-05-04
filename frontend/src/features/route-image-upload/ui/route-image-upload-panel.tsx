@@ -13,7 +13,7 @@ export function RouteImageUploadPanel() {
       </p>
 
       <div className="mt-1 flex min-h-[313px] flex-col items-center justify-center rounded-[32px] border-2 border-dashed border-[#bdc9d7] bg-white px-8 py-12 shadow-sm">
-        <div className="flex size-14 items-center justify-center rounded-xl bg-[var(--color-semantic-brand-primary)] text-white">
+        <div className="flex size-14 items-center justify-center rounded-xl bg-(--color-semantic-brand-primary) text-white">
           <Camera className="size-8 stroke-[2.4]" />
         </div>
         <h2 className="mt-7 text-2xl leading-8 font-medium text-[#1a1c1e]">
@@ -22,7 +22,7 @@ export function RouteImageUploadPanel() {
         <p className="mt-3 text-center text-base leading-6 font-medium text-[#5b5e66]">
           AI가 루트와 솔루션을 분석해 드려요
         </p>
-        <Button className="mt-8 h-12 px-10" shape="pill" type="button">
+        <Button className="mt-8" shape="pill" type="button" size="sm">
           갤러리에서 선택
         </Button>
       </div>

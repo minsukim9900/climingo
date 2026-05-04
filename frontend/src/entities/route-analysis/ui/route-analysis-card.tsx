@@ -43,12 +43,12 @@ export function RouteAnalysisCard({ analysis }: RouteAnalysisCardProps) {
             <div className="absolute inset-0 bg-white/35 backdrop-blur-[1px]" />
             <div className="absolute inset-x-0 bottom-0 h-1.5 bg-black/20">
               <div
-                className="h-full bg-[var(--color-semantic-brand-primary)]"
+                className="h-full bg-(--color-semantic-brand-primary)"
                 style={{ width: `${progress ?? 0}%` }}
               />
             </div>
             <div className="absolute inset-0 flex flex-col items-center justify-center text-white drop-shadow-md">
-              <div className="flex size-[38px] items-center justify-center rounded-full bg-white/90 text-[var(--color-semantic-brand-primary)]">
+              <div className="flex size-[38px] items-center justify-center rounded-full bg-white/90 text-(--color-semantic-brand-primary)">
                 <LoaderCircle className="size-5 animate-spin" />
               </div>
               <span className="mt-2 text-base leading-6 font-bold">
