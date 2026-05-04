@@ -7,26 +7,27 @@ import co.kr.climingo.domain.ai.dto.request.BodyEmbeddingRequest;
 import co.kr.climingo.domain.user.dto.request.CompleteBodyImageUploadRequest;
 import co.kr.climingo.domain.user.entity.User;
 import co.kr.climingo.domain.user.repository.UserRepository;
-import co.kr.climingo.s3.config.AwsProps;
 import co.kr.climingo.s3.config.ImageProps;
 import co.kr.climingo.domain.user.dto.request.IssueBodyImagePresignedUrlRequest;
 import co.kr.climingo.domain.user.dto.response.IssueBodyImagePresignedUrlResponse;
 import co.kr.climingo.s3.util.CdnUrlGenerator;
 import co.kr.climingo.s3.util.S3ObjectKeyGenerator;
+import co.kr.climingo.s3.util.S3PutObjectPresignRequestFactory;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
+
+import static co.kr.climingo.s3.util.ImageFileValidator.validateFileSize;
 
 @Service
 @RequiredArgsConstructor
 public class BodyImageS3Service {
 
     private final S3Presigner s3Presigner;
-    private final AwsProps awsProps;
     private final ImageProps imageProps;
+    private final S3PutObjectPresignRequestFactory presignRequestFactory;
     private final UserRepository userRepository;
     private final AiServerClient aiServerClient;
     private final S3ObjectKeyGenerator objectKeyGenerator;
@@ -51,35 +52,23 @@ public class BodyImageS3Service {
 
     public IssueBodyImagePresignedUrlResponse createPresignedUrl(Long userId, IssueBodyImagePresignedUrlRequest request) {
 
-        validateFileSize(request.fileSize());
+        validateFileSize(request.fileSize(), imageProps.maxFileSize());
 
         String objectKey = objectKeyGenerator.generateBodyImageKey(userId, request.fileExt());
 
-        PutObjectRequest putObjectRequest = PutObjectRequest.builder()
-                .bucket(awsProps.bucket())
-                .key(objectKey)
-                .contentType(request.contentType())
-                .contentLength(request.fileSize())
-                .build();
-
-        PutObjectPresignRequest presignRequest = PutObjectPresignRequest.builder()
-                .signatureDuration(imageProps.presignedPutTtl())
-                .putObjectRequest(putObjectRequest)
-                .build();
+        PutObjectPresignRequest presignRequest = presignRequestFactory.create(
+                objectKey,
+                request.contentType(),
+                request.fileSize()
+        );
 
         PresignedPutObjectRequest presigned = s3Presigner.presignPutObject(presignRequest);
         String publicUrl = cdnUrlGenerator.generate(objectKey);
 
-        return new IssueBodyImagePresignedUrlResponse(
+        return IssueBodyImagePresignedUrlResponse.of(
                 presigned.url().toString(),
                 objectKey,
                 publicUrl
         );
-    }
-
-    private void validateFileSize(long fileSize) {
-        if (fileSize > imageProps.maxFileSize()) {
-            throw new GlobalException(ErrorCode.FILE_SIZE_EXCEEDED);
-        }
     }
 }
