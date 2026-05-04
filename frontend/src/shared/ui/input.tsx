@@ -10,6 +10,10 @@ const inputLabel =
   "text-(--color-semantic-text-neutral-primary) [font-family:var(--font-input-label)] [font-weight:var(--font-weight-input-label)] text-(length:--text-input-label) leading-(--leading-input-label)";
 const inputElementBase =
   "w-full border-0 bg-transparent text-(--color-component-input-text) [font-family:var(--font-input-label)] [font-weight:var(--font-weight-regular)] text-(length:--text-md) leading-(--leading-md) outline-none placeholder:text-(--color-component-input-placeholder)";
+const inputAlign = {
+  end: "text-right",
+  start: "",
+} as const;
 const inputMessageDefault = "text-(--color-component-input-helper)";
 const inputMessageError = "text-(--color-component-input-error)";
 const inputMessage =
@@ -24,6 +28,7 @@ export interface InputProps extends Omit<
   label?: string;
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
+  textAlign?: keyof typeof inputAlign;
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
@@ -35,6 +40,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       id,
       label,
       leading,
+      textAlign = "start",
       trailing,
       type = "text",
       ...props
@@ -63,7 +69,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           ) : null}
           <input
             ref={ref}
-            className={cn(inputElementBase, className)}
+            className={cn(inputElementBase, inputAlign[textAlign], className)}
             id={id}
             type={type}
             {...props}
