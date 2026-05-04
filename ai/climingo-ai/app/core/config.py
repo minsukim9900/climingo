@@ -58,6 +58,20 @@ class Settings(BaseSettings):
         default="path", validation_alias="S3_ADDRESSING_STYLE"
     )
 
+    # CI 호환성: 빈 상태로 startup, DB 접근 시 RuntimeError.
+    pgvector_url: str = Field(default="", validation_alias="PGVECTOR_URL")
+
+    pipeline_warmup_on_startup: bool = Field(
+        default=False, validation_alias="PIPELINE_WARMUP_ON_STARTUP"
+    )
+    pipeline_sample_fps: float = Field(default=2.0, validation_alias="PIPELINE_SAMPLE_FPS")
+    pipeline_sticker_every_n: int = Field(default=1, validation_alias="PIPELINE_STICKER_EVERY_N")
+    pipeline_top_hold_every_n: int = Field(default=1, validation_alias="PIPELINE_TOP_HOLD_EVERY_N")
+    pipeline_hand_every_n: int = Field(default=1, validation_alias="PIPELINE_HAND_EVERY_N")
+    pipeline_radius_px: float = Field(default=200.0, validation_alias="PIPELINE_RADIUS_PX")
+    pipeline_top_k_per_sticker: int = Field(default=3, validation_alias="PIPELINE_TOP_K_PER_STICKER")
+    pipeline_min_video_sec: float = Field(default=5.0, validation_alias="PIPELINE_MIN_VIDEO_SEC")
+
 
 @lru_cache
 def get_settings() -> Settings:
