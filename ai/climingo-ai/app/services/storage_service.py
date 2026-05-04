@@ -40,6 +40,14 @@ class StorageService:
 
         return self._load_s3_object(normalized_key)
 
+    def load_object_bytes(self, object_key: str) -> tuple[MediaObject, bytes]:
+        normalized_key = self._normalize_object_key(object_key)
+
+        if self._settings.storage_backend == "local":
+            return self._load_local_object_bytes(normalized_key)
+
+        return self._load_s3_object_bytes(normalized_key)
+
     def _normalize_object_key(self, object_key: str) -> str:
         normalized_key = object_key.replace("\\", "/").strip()
 
@@ -104,6 +112,49 @@ class StorageService:
             sample=sample,
         )
 
+    def _load_local_object_bytes(self, object_key: str) -> tuple[MediaObject, bytes]:
+        object_path = (self._local_root / object_key).resolve()
+        try:
+            object_path.relative_to(self._local_root)
+        except ValueError as exc:
+            raise AiServiceException(
+                status_code=400,
+                code="OBJECT_KEY_INVALID",
+                message="objectKey points outside MEDIA_LOCAL_ROOT.",
+            ) from exc
+
+        if not object_path.exists():
+            media = self._missing_or_synthetic_object(object_key, source="local")
+            return media, media.sample
+        if not object_path.is_file():
+            raise AiServiceException(
+                status_code=400,
+                code="MEDIA_OBJECT_NOT_FILE",
+                message="objectKey points to a directory, not a media file.",
+            )
+
+        size_bytes = object_path.stat().st_size
+        if size_bytes > self._settings.image_embedding_max_bytes:
+            raise AiServiceException(
+                status_code=413,
+                code="MEDIA_OBJECT_TOO_LARGE",
+                message="Media object is too large to embed.",
+            )
+
+        content = object_path.read_bytes()
+        sample = content[: max(self._settings.media_sample_bytes, 0)]
+
+        return (
+            MediaObject(
+                object_key=object_key,
+                source="local",
+                size_bytes=size_bytes,
+                content_type=None,
+                sample=sample,
+            ),
+            content,
+        )
+
     def _load_s3_object(self, object_key: str) -> MediaObject:
         if not self._settings.s3_bucket:
             raise AiServiceException(
@@ -150,6 +201,64 @@ class StorageService:
         except ClientError as exc:
             if self._is_not_found(exc):
                 return self._missing_or_synthetic_object(object_key, source="s3")
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_READ_FAILED",
+                message=f"Failed to read media object: {self._client_error_message(exc)}",
+            ) from exc
+
+    def _load_s3_object_bytes(self, object_key: str) -> tuple[MediaObject, bytes]:
+        if not self._settings.s3_bucket:
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_NOT_CONFIGURED",
+                message="S3_BUCKET must be set when STORAGE_BACKEND=s3.",
+            )
+        if self._s3_client is None:
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_NOT_CONFIGURED",
+                message="S3 client is not configured.",
+            )
+
+        try:
+            head = self._s3_client.head_object(
+                Bucket=self._settings.s3_bucket,
+                Key=object_key,
+            )
+            size_bytes = int(head.get("ContentLength", 0))
+            if size_bytes > self._settings.image_embedding_max_bytes:
+                raise AiServiceException(
+                    status_code=413,
+                    code="MEDIA_OBJECT_TOO_LARGE",
+                    message="Media object is too large to embed.",
+                )
+
+            response = self._s3_client.get_object(
+                Bucket=self._settings.s3_bucket,
+                Key=object_key,
+            )
+            body = response["Body"]
+            try:
+                content = body.read()
+            finally:
+                body.close()
+
+            sample = content[: max(self._settings.media_sample_bytes, 0)]
+            return (
+                MediaObject(
+                    object_key=object_key,
+                    source="s3",
+                    size_bytes=size_bytes,
+                    content_type=head.get("ContentType"),
+                    sample=sample,
+                ),
+                content,
+            )
+        except ClientError as exc:
+            if self._is_not_found(exc):
+                media = self._missing_or_synthetic_object(object_key, source="s3")
+                return media, media.sample
             raise AiServiceException(
                 status_code=500,
                 code="STORAGE_READ_FAILED",
