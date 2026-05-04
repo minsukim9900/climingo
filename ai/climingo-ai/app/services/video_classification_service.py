@@ -9,8 +9,8 @@ from pathlib import Path
 
 from app.core.config import get_settings
 from app.infrastructure.db import session_scope
-from app.infrastructure.s3_client import get_s3_client
 from app.repositories.problem_repo import load_problem_db_global
+from app.services.storage_service import get_storage_service
 from app.repositories.user_problem_repo import (
     fetch_user_problem_for_classify,
     mark_fail,
@@ -122,18 +122,8 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
 
 
 def _download_s3_to(dest: Path, object_key: str) -> None:
-    settings = get_settings()
-    if settings.storage_backend == "local":
-        src = (Path(settings.media_local_root) / object_key).resolve()
-        if not src.exists():
-            raise FileNotFoundError(f"local object not found: {src}")
-        shutil.copyfile(src, dest)
-        return
-
-    if not settings.s3_bucket:
-        raise RuntimeError("S3_BUCKET must be set when STORAGE_BACKEND=s3")
-    client = get_s3_client()
-    client.download_file(settings.s3_bucket, object_key, str(dest))
+    storage = get_storage_service()
+    storage.download_to_path(object_key, dest)
 
 
 def _mark_fail_safe(user_problem_id: int, completed_on: date) -> None:
