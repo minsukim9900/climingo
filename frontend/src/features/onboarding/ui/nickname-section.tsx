@@ -1,5 +1,5 @@
 import { userValidation } from "@/entities/user";
-import { Button } from "@/shared/ui";
+import { Button, Input } from "@/shared/ui";
 
 export function NicknameSection() {
   return (
@@ -12,9 +12,8 @@ export function NicknameSection() {
       </h2>
       <div className="space-y-2">
         <div className="flex gap-1">
-          <div className="flex h-14 min-w-0 flex-1 items-center rounded-(--radius-component-input-card) border border-(--color-component-input-border-default) bg-(--color-component-input-card-background) px-4 focus-within:border-2 focus-within:border-(--color-component-input-border-focus)">
-            <input
-              className="w-full bg-transparent text-base leading-6 text-(--color-component-input-text) outline-none placeholder:text-(--color-component-input-placeholder)"
+          <div className="min-w-0 flex-1">
+            <Input
               id="nickname"
               maxLength={userValidation.nickname.maxLength}
               minLength={userValidation.nickname.minLength}
@@ -25,16 +24,7 @@ export function NicknameSection() {
               type="text"
             />
           </div>
-          <Button
-            className="h-14 w-22 px-0"
-            style={{
-              fontSize: "var(--text-sm)",
-              lineHeight: "var(--leading-sm)",
-            }}
-            type="button"
-          >
-            중복 확인
-          </Button>
+          <Button type="button">중복 확인</Button>
         </div>
       </div>
     </section>

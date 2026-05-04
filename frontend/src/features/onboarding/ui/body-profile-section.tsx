@@ -1,4 +1,5 @@
 import { userValidation } from "@/entities/user";
+import { Input } from "@/shared/ui";
 
 const metricFields = [
   {
@@ -60,9 +61,9 @@ export function BodyProfileSection() {
                 {field.helperText}
               </p>
             </div>
-            <div className="flex h-12 w-32 items-center rounded-(--radius-component-input-card) border border-(--color-component-input-border-default) bg-(--color-component-input-card-background) px-4 focus-within:border-2 focus-within:border-(--color-component-input-border-focus)">
-              <input
-                className="min-w-0 flex-1 bg-transparent text-right text-base leading-6 text-(--color-component-input-text) outline-none placeholder:text-(--color-component-input-placeholder)"
+            <div className="w-32">
+              <Input
+                className="text-right"
                 id={field.id}
                 inputMode="numeric"
                 max={field.max}
@@ -71,11 +72,9 @@ export function BodyProfileSection() {
                 placeholder={field.placeholder}
                 required
                 step="1"
+                trailing={field.unit}
                 type="number"
               />
-              <span className="ml-2 shrink-0 text-sm leading-5 text-(--color-semantic-text-neutral-secondary)">
-                {field.unit}
-              </span>
             </div>
           </div>
         ))}
