@@ -1,74 +1,61 @@
 # climingo-ai
 
-Climingo Spring backend에서 호출하는 FastAPI AI 서버입니다. 이 서버는 Presigned URL을 발급하거나 업로드 완료를 직접 처리하지 않습니다. Spring이 업로드 흐름을 소유하고, FastAPI는 Spring이 전달한 `objectKey`로 이미 업로드된 미디어를 읽어 AI 작업을 수행합니다.
+FastAPI based AI service for Climingo. The Spring backend owns auth, upload
+completion, and business data. This service receives storage `objectKey` values,
+loads uploaded media from local storage, MinIO, or S3, then runs AI pipelines.
 
-## 요청 흐름
+## Current API Surface
 
-1. Client -> Spring: request a presigned upload URL
-2. Spring -> S3/MinIO: create the presigned URL
-3. Client -> S3/MinIO: upload the file with PUT
-4. Client -> Spring: report upload completion
-5. Spring -> FastAPI: call `/ai/...` with `objectKey`
-6. FastAPI -> Storage: read media by `objectKey`
-7. FastAPI: run embedding/search/classification and respond
-
-DB 스키마와 실제 모델 파이프라인이 확정되기 전까지는 결정적 stub 결과를 반환합니다. 저장 위치는 서비스 코드의 TODO 지점에 연결하면 됩니다.
-
-## 공개 API
-
-| Method | Path | Body |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| POST | `/ai/body-embedding` | `userId`, `height`, `reach`, `weight`, `objectKey` |
-| POST | `/ai/walls/embeddings` | `climbingWallImages[].climbingCenterWallImageId`, `objectKey` |
-| POST | `/ai/walls/search` | `objectKey` |
-| POST | `/ai/problems/embeddings` | `problemTopImages[].problemTopEmbeddingId`, `objectKey` |
-| POST | `/ai/user-problems/classify` | `userProblemId`, `objectKey` |
-| GET | `/health`, `/api/v1/health` | health check |
+| `POST` | `/ai/walls/embeddings` | Create wall image embeddings and persist them in pgvector |
+| `POST` | `/ai/walls/search` | Embed a search image and return the nearest wall candidate |
+| `POST` | `/ai/problems/embeddings` | Stub for problem top-hold image embeddings |
+| `POST` | `/ai/body-embedding` | Stub for user body embedding extraction |
+| `POST` | `/ai/user-problems/classify` | Stub for uploaded climbing video classification |
+| `GET` | `/health`, `/api/v1/health` | Health check |
 
-Swagger: `http://localhost:8000/docs`
+Swagger is available at `http://localhost:8000/docs`.
 
-## 저장소 전환
+## Local Run
 
-`STORAGE_BACKEND=s3`
+Local compose starts:
 
-- 로컬 통합 테스트: `S3_ENDPOINT_URL=http://minio:9000`
-- AWS 배포: `S3_ENDPOINT_URL=`로 비우고 `S3_REGION`, `S3_BUCKET`, 인증 정보를 배포 환경에 맞게 설정
-- AWS IAM role을 쓰면 `S3_ACCESS_KEY`, `S3_SECRET_KEY`는 비워둘 수 있습니다.
-
-`STORAGE_BACKEND=local`
-
-- `MEDIA_LOCAL_ROOT` 아래에서 `objectKey`와 같은 상대 경로의 파일을 읽습니다.
-- Swagger 단독 테스트나 CI smoke test에 적합합니다.
-- `MEDIA_ALLOW_MISSING_OBJECTS=true`를 켜면 파일이 없어도 synthetic media로 stub 응답을 만들 수 있습니다. 운영에서는 `false`를 권장합니다.
-
-## 로컬 실행
-
-MinIO와 함께 실행:
+- `climingo-ai`: FastAPI app
+- `climingo-postgres`: Postgres 16 with pgvector
+- `climingo-minio`: local S3-compatible storage
+- `climingo-minio-init`: bucket bootstrap job
 
 ```bash
 cp .env.example .env
 docker compose --profile local up --build
 ```
 
-FastAPI만 로컬 파일 모드로 실행:
+Useful local URLs:
+
+| Service | URL |
+| --- | --- |
+| FastAPI | `http://localhost:8000` |
+| Swagger | `http://localhost:8000/docs` |
+| MinIO API | `http://localhost:9000` |
+| MinIO Console | `http://localhost:9001` |
+| Postgres | `localhost:5432` |
+
+## Production Run
+
+Production should use the same image and switch only environment values.
 
 ```bash
-cp .env.example .env
-# .env에서 STORAGE_BACKEND=local 로 변경
-docker compose up --build
+cp .env.prod.example .env.prod
+docker compose --env-file .env.prod -f compose-prod.yml up -d
 ```
 
-## CI/CD
-
-`compose-ci.yml`은 S3에 의존하지 않도록 `STORAGE_BACKEND=local`, `MEDIA_ALLOW_MISSING_OBJECTS=true`로 실행합니다.
-
-```bash
-docker compose -f compose-ci.yml up --build --abort-on-container-exit
-```
-
-AWS 배포에서는 `.env` 또는 배포 시크릿에 다음 값을 둡니다.
+Required production values:
 
 ```env
+APP_ENV=prod
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DB_NAME
+DATABASE_AUTO_INIT=false
 STORAGE_BACKEND=s3
 S3_ENDPOINT_URL=
 S3_REGION=ap-northeast-2
@@ -76,9 +63,86 @@ S3_BUCKET=climingo-prod
 S3_ADDRESSING_STYLE=virtual
 ```
 
+When AWS IAM role based auth is used, leave `S3_ACCESS_KEY` and
+`S3_SECRET_KEY` empty.
+
+## Wall Embedding Flow
+
+The wall pipeline is implemented end-to-end.
+
+1. Client uploads wall/search images through Spring-issued presigned URLs.
+2. Spring records upload completion and calls FastAPI with storage `objectKey`.
+3. FastAPI loads the image from MinIO/S3/local storage.
+4. `ImageEmbeddingProvider` creates a 768-dimensional embedding.
+5. `WallEmbeddingRepository` stores the vector in Postgres pgvector.
+6. Search embeds the query image and orders candidates by cosine similarity.
+
+Current embedding provider:
+
+- File: `app/services/image_embedding_provider.py`
+- Name: `GridImageEmbeddingProvider`
+- Runs inside the `climingo-ai` container
+- Uses Pillow to resize the image to `16x16` RGB and flatten pixels into 768 dimensions
+- Does not call Codex, OpenAI, or any external inference API
+
+This provider is for pipeline validation. It should be replaced by a real image
+embedding model such as CLIP, SigLIP, or DINOv2 before production-quality visual
+search.
+
+More technical details live in `docs/wall-embedding-flow.md`.
+
+## Environment
+
+Core app settings:
+
+```env
+APP_NAME=climingo-ai
+APP_ENV=local
+APP_VERSION=0.1.0
+APP_HOST=0.0.0.0
+APP_PORT=8000
+HOST_PORT=8000
+API_PREFIX=/api/v1
+```
+
+Storage settings:
+
+```env
+STORAGE_BACKEND=s3
+MEDIA_LOCAL_ROOT=/tmp/climingo-ai
+MEDIA_SAMPLE_BYTES=1048576
+MEDIA_ALLOW_MISSING_OBJECTS=false
+S3_ENDPOINT_URL=http://minio:9000
+S3_REGION=us-east-1
+S3_BUCKET=climingo
+S3_ADDRESSING_STYLE=path
+```
+
+Vector DB and embedding settings:
+
+```env
+DATABASE_URL=postgresql://climingo:change-me@postgres:5432/climingo
+DATABASE_AUTO_INIT=true
+EMBEDDING_BACKEND=grid
+EMBEDDING_DIMENSIONS=768
+IMAGE_EMBEDDING_MAX_BYTES=20971520
+WALL_SEARCH_MIN_SCORE=0.7
+```
+
 ## Runbook
 
-- `MEDIA_OBJECT_NOT_FOUND`: Spring이 넘긴 `objectKey`가 실제 저장소에 없습니다. 업로드 완료 전에 AI를 호출했는지, bucket/key가 일치하는지 확인합니다.
-- `STORAGE_NOT_CONFIGURED`: `STORAGE_BACKEND=s3`인데 `S3_BUCKET` 또는 S3 client 설정이 빠졌습니다.
-- `OBJECT_KEY_INVALID`: URL이나 절대 경로가 들어왔습니다. AI API에는 `https://...`가 아니라 `images/.../file.png` 형태의 object key를 전달해야 합니다.
-- Swagger에서 빠르게 확인하려면 `STORAGE_BACKEND=local`, `MEDIA_ALLOW_MISSING_OBJECTS=true`를 켠 뒤 예시 body를 그대로 호출합니다.
+- `MEDIA_OBJECT_NOT_FOUND`: Spring called AI before the media object existed, or the bucket/key does not match.
+- `OBJECT_KEY_INVALID`: The API received a URL or absolute path. Send storage keys like `images/walls/78/front.jpg`.
+- `DATABASE_NOT_CONFIGURED`: Set `DATABASE_URL` for wall embedding persistence/search.
+- `DATABASE_SCHEMA_INIT_FAILED`: Check that the target database supports the `vector` extension.
+- `NO_WALL_EMBEDDINGS`: Search was called before wall embeddings were created.
+- `NO_MATCH`: The nearest candidate score is below `WALL_SEARCH_MIN_SCORE`.
+
+## Development Checks
+
+```bash
+python -m compileall app
+docker compose -f compose.yml --profile local config
+docker compose --env-file .env.prod.example -f compose-prod.yml config
+docker compose -p climingo-ai-ci -f compose-ci.yml up --build --abort-on-container-exit --exit-code-from smoke
+```
