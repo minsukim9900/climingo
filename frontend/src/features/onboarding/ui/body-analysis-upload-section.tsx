@@ -49,22 +49,10 @@ export function BodyAnalysisUploadSection({
           />
         ) : null}
         <div className="relative z-10 flex w-full max-w-44 flex-col gap-3.5 px-2">
-          <Button
-            className="w-full"
-            raised
-            shape="pill"
-            size="sm"
-            type="button"
-          >
+          <Button raised shape="pill" size="sm" type="button" width="full">
             갤러리에서 선택
           </Button>
-          <Button
-            className="w-full"
-            raised
-            shape="pill"
-            size="sm"
-            type="button"
-          >
+          <Button raised shape="pill" size="sm" type="button" width="full">
             사진 촬영 하기
           </Button>
         </div>
