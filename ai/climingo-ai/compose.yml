@@ -12,6 +12,8 @@ services:
       - "9001:9001"
     volumes:
       - minio-data:/data
+    networks:
+      - climingo-network
 
   minio-init:
     image: minio/mc:latest
@@ -27,6 +29,8 @@ services:
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - until (mc alias set local http://minio:9000 "$S3_ACCESS_KEY" "$S3_SECRET_KEY" && mc ls local >/dev/null 2>&1); do echo "waiting for minio..."; sleep 2; done; mc mb -p "local/$S3_BUCKET" || true; mc anonymous set none "local/$S3_BUCKET" || true; mc ls "local/$S3_BUCKET"
+    networks:
+      - climingo-network
 
   climingo-ai:
     build:
@@ -35,6 +39,9 @@ services:
     image: climingo-ai:latest
     container_name: climingo-ai
     restart: unless-stopped
+    depends_on:
+      minio:
+        condition: service_started
     env_file:
       - .env
     environment:
@@ -44,6 +51,9 @@ services:
       MEDIA_LOCAL_ROOT: ${MEDIA_LOCAL_ROOT:-/tmp/climingo-ai}
       MEDIA_SAMPLE_BYTES: ${MEDIA_SAMPLE_BYTES:-1048576}
       MEDIA_ALLOW_MISSING_OBJECTS: ${MEDIA_ALLOW_MISSING_OBJECTS:-false}
+      # docker network: postgres host = service 이름 (not localhost)
+      PGVECTOR_URL: postgresql+psycopg://${POSTGRES_USER:-climingo}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-climingo}
+      PIPELINE_WARMUP_ON_STARTUP: ${PIPELINE_WARMUP_ON_STARTUP:-true}
     ports:
       - "${HOST_PORT:-8000}:8000"
     volumes:
@@ -59,7 +69,14 @@ services:
       interval: 30s
       timeout: 5s
       retries: 5
-      start_period: 20s
+      start_period: 60s
+    networks:
+      - climingo-network
 
 volumes:
   minio-data:
+
+networks:
+  climingo-network:
+    external: true
+    name: climingo-network
