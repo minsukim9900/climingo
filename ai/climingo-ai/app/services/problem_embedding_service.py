@@ -1,24 +1,62 @@
-from hashlib import sha256
+"""problem top hold close-up 사진 → ResNet50 임베딩 → DB INSERT."""
+from __future__ import annotations
 
-from app.schemas.problems import ProblemTopImageInput
-from app.services.storage_service import MediaObject, StorageService
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from app.core.exceptions import AiServiceException
+from app.infrastructure.db import session_scope
+from app.pipeline.holds import embed_holds
+from app.pipeline.utils import imread_unicode
+from app.repositories.problem_repo import (
+    assert_problem_exists,
+    insert_problem_top_embedding,
+)
+from app.schemas.problems import ProblemTopEmbeddingResult, ProblemTopImageInput
+from app.services.storage_service import StorageService
 
 
 def create_problem_embeddings(
-    problem_top_images: list[ProblemTopImageInput],
+    problem_id: int,
+    images: list[ProblemTopImageInput],
     storage: StorageService,
-) -> None:
-    for image in problem_top_images:
-        media = storage.load_object(image.objectKey)
-        _build_embedding(media)
-        # TODO: Persist problem_top_embedding after the DB schema is finalized.
+) -> list[ProblemTopEmbeddingResult]:
+    with session_scope() as session:
+        if not assert_problem_exists(session, problem_id):
+            raise AiServiceException(
+                status_code=404,
+                code="PROBLEM_NOT_FOUND",
+                message=f"Problem {problem_id} not found.",
+            )
 
+    results: list[ProblemTopEmbeddingResult] = []
+    with TemporaryDirectory(prefix="climingo-148-") as tmp_root:
+        tmp = Path(tmp_root)
+        for idx, image in enumerate(images):
+            local_path = tmp / f"img_{idx}.bin"
+            storage.download_to_path(image.objectKey, local_path)
+            img = imread_unicode(local_path)
+            h, w = img.shape[:2]
+            emb = embed_holds(img, [{"bbox": [0, 0, w, h]}])
+            if emb is None or len(emb) == 0:
+                raise AiServiceException(
+                    status_code=500,
+                    code="EMBEDDING_FAILED",
+                    message="ResNet50 embedding failed.",
+                )
+            with session_scope() as session:
+                new_id = insert_problem_top_embedding(
+                    session,
+                    problem_id,
+                    image.objectKey,
+                    image.imageUrl,
+                    emb[0],
+                )
+            results.append(
+                ProblemTopEmbeddingResult(
+                    problemTopEmbeddingId=new_id,
+                    objectKey=image.objectKey,
+                )
+            )
 
-def _build_embedding(media: MediaObject, dimensions: int = 8) -> list[float]:
-    digest = sha256(
-        b"problem"
-        + media.object_key.encode("utf-8")
-        + str(media.size_bytes).encode("utf-8")
-        + media.sample
-    ).digest()
-    return [round(value / 255, 6) for value in digest[:dimensions]]
+    return results

@@ -4,8 +4,8 @@ from app.schemas.common import OkResponse
 
 
 class ProblemTopImageInput(BaseModel):
-    problemTopEmbeddingId: int = Field(..., ge=1)
     objectKey: str = Field(..., min_length=1)
+    imageUrl: str = Field(..., min_length=1, max_length=500)
 
 
 class ProblemEmbeddingRequest(BaseModel):
@@ -13,14 +13,14 @@ class ProblemEmbeddingRequest(BaseModel):
         json_schema_extra={
             "examples": [
                 {
-                    "problemTopImages": [
+                    "images": [
                         {
-                            "problemTopEmbeddingId": 201,
-                            "objectKey": "images/problems/1/201/front-uuid.png",
+                            "objectKey": "images/problems/11/front-uuid.jpg",
+                            "imageUrl": "https://cdn.example.com/problems/11/front-uuid.jpg",
                         },
                         {
-                            "problemTopEmbeddingId": 202,
-                            "objectKey": "images/problems/1/202/left-uuid.png",
+                            "objectKey": "images/problems/11/left-uuid.jpg",
+                            "imageUrl": "https://cdn.example.com/problems/11/left-uuid.jpg",
                         },
                     ]
                 }
@@ -28,8 +28,18 @@ class ProblemEmbeddingRequest(BaseModel):
         }
     )
 
-    problemTopImages: list[ProblemTopImageInput] = Field(..., min_length=1)
+    images: list[ProblemTopImageInput] = Field(..., min_length=1)
+
+
+class ProblemTopEmbeddingResult(BaseModel):
+    problemTopEmbeddingId: int
+    objectKey: str
+
+
+class ProblemEmbeddingData(BaseModel):
+    problemId: int
+    embeddings: list[ProblemTopEmbeddingResult]
 
 
 class ProblemEmbeddingResponse(OkResponse):
-    pass
+    data: ProblemEmbeddingData
