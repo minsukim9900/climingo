@@ -5,10 +5,10 @@ import { cn } from "@/shared/lib/cn";
 const activityStyles = {
   0: "bg-(--color-component-calendar-day-activity0-background) text-(--color-component-calendar-day-activity0-text)",
   1: "bg-(--color-component-calendar-day-activity1-background) text-(--color-component-calendar-day-activity1-text)",
-  2: "bg-(--color-component-calendar-day-activity2-background) text-(--color-component-calendar-day-activity2-text)",
-  3: "bg-(--color-component-calendar-day-activity3-background) text-(--color-component-calendar-day-activity3-text)",
-  4: "bg-(--color-component-calendar-day-activity4-background) text-(--color-component-calendar-day-activity4-text)",
-  5: "bg-(--color-component-calendar-day-activity5-background) text-(--color-component-calendar-day-activity5-text)",
+  2: "bg-(--color-component-calendar-day-activity2-background) text-(--color-semantic-text-on-brand-primary)",
+  3: "bg-(--color-component-calendar-day-activity3-background) text-(--color-semantic-text-on-brand-primary)",
+  4: "bg-(--color-component-calendar-day-activity4-background) text-(--color-semantic-text-on-brand-primary)",
+  5: "bg-(--color-component-calendar-day-activity5-background) text-(--color-semantic-text-on-brand-primary)",
 } as const;
 
 export interface CalendarDayProps extends Omit<
@@ -28,6 +28,11 @@ export function CalendarDay({
   type = "button",
   ...props
 }: CalendarDayProps) {
+  const todayDotColor =
+    activityLevel >= 2
+      ? "bg-(--color-semantic-text-on-brand-primary)"
+      : "bg-(--color-semantic-text-neutral-primary)";
+
   return (
     <button
       className={cn(
@@ -41,7 +46,12 @@ export function CalendarDay({
     >
       {day}
       {today ? (
-        <span className="absolute bottom-(--spacing-component-calendar-day-today-dot-bottom) size-(--spacing-component-calendar-day-today-dot-size) rounded-full bg-(--color-component-calendar-day-today-dot)" />
+        <span
+          className={cn(
+            "absolute bottom-(--spacing-component-calendar-day-today-dot-bottom) size-(--spacing-component-calendar-day-today-dot-size) rounded-full",
+            todayDotColor,
+          )}
+        />
       ) : null}
     </button>
   );
