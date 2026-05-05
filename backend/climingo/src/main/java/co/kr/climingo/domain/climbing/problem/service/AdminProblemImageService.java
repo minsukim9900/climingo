@@ -147,5 +147,13 @@ public class AdminProblemImageService {
         if (problemTypeIds == null || problemTypeIds.isEmpty()) {
             throw new GlobalException(ErrorCode.PROBLEM_TYPE_REQUIRED);
         }
+
+        long distinctCount = problemTypeIds.stream()
+                .distinct()
+                .count();
+
+        if (distinctCount != problemTypeIds.size()) {
+            throw new GlobalException(ErrorCode.DUPLICATE_PROBLEM_TYPE);
+        }
     }
 }

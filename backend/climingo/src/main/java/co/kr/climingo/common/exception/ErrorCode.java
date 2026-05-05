@@ -32,6 +32,7 @@ public enum ErrorCode {
     PROBLEM_IMAGE_COUNT_EXCEEDED(BAD_REQUEST, 3006, "문제 이미지는 최대 10개까지 등록할 수 있습니다."),
     PROBLEM_TYPE_REQUIRED(BAD_REQUEST, 3007, "문제 유형은 최소 1개 이상 선택해야 합니다."),
     PROBLEM_TYPE_NOT_FOUND(NOT_FOUND, 3008, "존재하지 않는 문제 유형이 포함되어 있습니다."),
+    DUPLICATE_PROBLEM_TYPE(BAD_REQUEST, 3009, "중복된 문제 유형이 포함되어 있습니다."),
 
     DEMO_ERROR(BAD_REQUEST, 9999, "데모 에러입니다."),
     ;
