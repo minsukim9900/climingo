@@ -60,7 +60,7 @@ public class ClimbingHistoryService {
             LocalDate directEnd = today.isAfter(endDate) ? endDate : today;
 
             userProblemRepository
-                    .findByUserIdAndStatusAndCompletedDateBetween(
+                    .findByUserIdAndStatusAndCompletedAtBetween(
                             userId,
                             ProblemStatus.SUCCESS,
                             directStart.atStartOfDay(),
