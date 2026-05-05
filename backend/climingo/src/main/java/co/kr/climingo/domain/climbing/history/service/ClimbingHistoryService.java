@@ -1,11 +1,11 @@
 package co.kr.climingo.domain.climbing.history.service;
 
-import co.kr.climingo.domain.climbing.history.dto.response.DailyCountResponse;
-import co.kr.climingo.domain.climbing.history.dto.response.FetchDailyClimbingRecordResponse;
-import co.kr.climingo.domain.climbing.history.dto.response.FetchMonthlyClimbingRecordResponse;
+import co.kr.climingo.domain.climbing.history.dto.response.*;
 import co.kr.climingo.domain.climbing.history.entity.ProblemStatus;
+import co.kr.climingo.domain.climbing.history.entity.UserProblem;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemCountRepository;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemRepository;
+import co.kr.climingo.domain.climbing.problemtype.repository.ProblemTypeMappingRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +28,7 @@ public class ClimbingHistoryService {
 
     private final UserProblemRepository userProblemRepository;
     private final UserProblemCountRepository userProblemCountRepository;
+    private final ProblemTypeMappingRepository problemTypeMappingRepository;
 
     public FetchDailyClimbingRecordResponse fetchDailyClimbingRecord(
             Long userId,
@@ -35,7 +36,34 @@ public class ClimbingHistoryService {
             int month,
             int day
     ){
-        return null;
+        LocalDate date = LocalDate.of(year, month, day);
+        LocalDateTime startOfDay = date.atStartOfDay();
+        LocalDateTime startOfNextDay = date.plusDays(1).atStartOfDay();
+
+        List<UserProblem> dailyUserProblems = userProblemRepository
+                .findByUserIdAndStatusAndCompletedAtBetween(
+                        userId,
+                        ProblemStatus.SUCCESS,
+                        startOfDay,
+                        startOfNextDay
+                );
+
+        int monthlyTotalCount = calculateMonthlyTotalCount(userId, year, month);
+
+        List<UserVideoResponse> videos = dailyUserProblems.stream()
+                .map(UserVideoResponse::of)
+                .toList();
+
+        List<ProblemResponse> problems = dailyUserProblems.stream()
+                .map(up -> up.getProblem().getId())
+                .distinct()
+                .map(problemId -> ProblemResponse.of(
+                        problemId,
+                        problemTypeMappingRepository.findByProblemId(problemId)
+                ))
+                .toList();
+
+        return FetchDailyClimbingRecordResponse.of(monthlyTotalCount, videos, problems);
     }
 
     public FetchMonthlyClimbingRecordResponse fetchMonthlyClimbingRecord(Long userId, int year, int month) {
@@ -52,6 +80,13 @@ public class ClimbingHistoryService {
                 .sum();
 
         return FetchMonthlyClimbingRecordResponse.of(monthlyTotalCount, dailyCounts);
+    }
+
+    private int calculateMonthlyTotalCount(Long userId, int year, int month) {
+
+        return fetchDailyCounts(userId, year, month).stream()
+                .mapToInt(DailyCountResponse::count)
+                .sum();
     }
 
     private List<DailyCountResponse> fetchDailyCounts(Long userId, int year, int month) {
