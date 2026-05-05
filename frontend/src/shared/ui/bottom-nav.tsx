@@ -29,7 +29,12 @@ const defaultItems: BottomNavItem[] = [
     icon: <BookOpen className="size-5" />,
   },
   { key: "discover", label: "발견", icon: <Compass className="size-5" /> },
-  { key: "profile", label: "내 정보", icon: <UserRound className="size-5" /> },
+  {
+    key: "profile",
+    label: "내 정보",
+    href: "/profile",
+    icon: <UserRound className="size-5" />,
+  },
 ];
 
 const itemClassName =
