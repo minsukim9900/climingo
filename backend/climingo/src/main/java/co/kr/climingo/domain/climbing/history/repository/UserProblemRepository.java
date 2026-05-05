@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface UserProblemRepository extends JpaRepository<UserProblem, Long> {
@@ -18,13 +19,13 @@ public interface UserProblemRepository extends JpaRepository<UserProblem, Long> 
             FROM UserProblem up
             WHERE up.user.id = :userId
               AND up.status = :status
-              AND up.completedDate >= :startDate
-              AND up.completedDate < :endDate
+              AND up.completedAt >= :startDate
+              AND up.completedAt < :endDate
             """)
     List<UserProblem> findByUserIdAndStatusAndCompletedDateBetween(
             @Param("userId") Long userId,
             @Param("status") ProblemStatus status,
-            @Param("startDate") LocalDate startDate,
-            @Param("endDate") LocalDate endDate
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate
     );
 }
