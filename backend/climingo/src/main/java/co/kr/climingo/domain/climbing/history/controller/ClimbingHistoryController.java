@@ -4,7 +4,6 @@ import co.kr.climingo.common.response.ResponseBody;
 import co.kr.climingo.domain.climbing.history.dto.response.FetchMonthlyClimbingRecordResponse;
 import co.kr.climingo.domain.climbing.history.service.ClimbingHistoryService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,7 +18,7 @@ public class ClimbingHistoryController {
     private final ClimbingHistoryService climbingHistoryService;
 
     @GetMapping("/monthly")
-    public ResponseEntity<ResponseBody<FetchMonthlyClimbingRecordResponse>> fetchMonthlyClimbingRecord(
+    public ResponseBody<FetchMonthlyClimbingRecordResponse> fetchMonthlyClimbingRecord(
             @AuthenticationPrincipal Long userId,
             @RequestParam int year,
             @RequestParam int month
@@ -27,6 +26,6 @@ public class ClimbingHistoryController {
         FetchMonthlyClimbingRecordResponse response =
                 climbingHistoryService.fetchMonthlyClimbingRecord(userId, year, month);
 
-        return ResponseEntity.ok(ResponseBody.success(response));
+        return ResponseBody.success(response);
     }
 }
