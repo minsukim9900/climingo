@@ -1,6 +1,7 @@
 package co.kr.climingo.domain.climbing.history.service;
 
 import co.kr.climingo.domain.climbing.history.dto.response.DailyCountResponse;
+import co.kr.climingo.domain.climbing.history.dto.response.FetchDailyClimbingRecordResponse;
 import co.kr.climingo.domain.climbing.history.dto.response.FetchMonthlyClimbingRecordResponse;
 import co.kr.climingo.domain.climbing.history.entity.ProblemStatus;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemCountRepository;
@@ -28,6 +29,15 @@ public class ClimbingHistoryService {
     private final UserProblemRepository userProblemRepository;
     private final UserProblemCountRepository userProblemCountRepository;
 
+    public FetchDailyClimbingRecordResponse fetchDailyClimbingRecord(
+            Long userId,
+            int year,
+            int month,
+            int day
+    ){
+        // TODO
+        return null;
+    }
 
     public FetchMonthlyClimbingRecordResponse fetchMonthlyClimbingRecord(Long userId, int year, int month) {
         YearMonth yearMonth = YearMonth.of(year, month);
