@@ -55,11 +55,11 @@ public class ClimbingHistoryService {
                 .toList();
 
         List<ProblemResponse> problems = dailyUserProblems.stream()
-                .map(up -> up.getProblem().getId())
+                .map(UserProblem::getProblem)
                 .distinct()
                 .map(problemId -> ProblemResponse.of(
                         problemId,
-                        problemTypeMappingRepository.findByProblemId(problemId)
+                        problemTypeMappingRepository.findByProblemId(problemId.getId())
                 ))
                 .toList();
 
