@@ -45,29 +45,6 @@ function parseDateParam(dateParam?: string) {
   return new Date(year, month - 1, day);
 }
 
-function ActivitySummaryCard({ selectedDate }: { selectedDate: Date }) {
-  const monthlyActivity =
-    monthlyActivities[getMonthKey(selectedDate)] ?? emptyMonthlyActivity;
-
-  return (
-    <section className="rounded-3xl bg-white p-6 shadow-[0_12px_32px_rgba(0,0,0,0.04)]">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h2 className="text-xl leading-7 font-normal text-(--color-semantic-text-neutral-primary)">
-            {selectedDate.getMonth() + 1}월 활동
-          </h2>
-          <p className="mt-1 text-sm leading-5 font-medium text-(--color-semantic-brand-primary)">
-            총 {monthlyActivity.totalDays}일 등반
-          </p>
-        </div>
-        <span className="flex size-8 items-center justify-center rounded-full bg-(--color-semantic-surface-container-muted) text-(--color-semantic-icon-neutral-secondary)">
-          <ChevronLeft className="size-4" aria-hidden="true" />
-        </span>
-      </div>
-    </section>
-  );
-}
-
 export interface LogbookCreatePageProps {
   selectedDateParam?: string;
 }
@@ -94,16 +71,8 @@ export function LogbookCreatePage({
         </header>
 
         <div className="mx-auto flex min-h-0 w-full max-w-120 flex-1 flex-col overflow-y-auto px-4 pt-3 pb-10">
-          <h1 className="text-center text-[clamp(32px,9.2vw,36px)] leading-[1.2] font-medium text-(--color-primitive-black)">
-            등반 일지
-          </h1>
-
-          <div className="mt-8">
-            <ActivitySummaryCard selectedDate={selectedLogDate} />
-          </div>
-
           <section className="mt-10 flex flex-col gap-4">
-            <h2 className="px-2 text-2xl leading-8 font-medium text-(--color-semantic-text-neutral-primary)">
+            <h2 className="text-2xl leading-8 font-medium break-keep text-(--color-semantic-text-neutral-primary)">
               {formatKoreanDate(selectedLogDate)}자 기록 저장
             </h2>
 
