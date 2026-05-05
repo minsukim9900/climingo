@@ -1,8 +1,6 @@
-"""Hold detection (jwlarocque YOLO) + ResNet50 embedding for matching."""
+"""Hold detection (jwlarocque YOLO) + image embedding for matching."""
 
 from __future__ import annotations
-
-from pathlib import Path
 
 import cv2
 import numpy as np
@@ -10,11 +8,10 @@ import torch
 import torch.nn.functional as F
 from PIL import Image
 
-from .utils import imread_unicode
 
 _YOLO = None
-_RESNET = None
-_RESNET_TF = None
+_EMBEDDER = None
+EMBEDDING_DIM = 768
 
 
 def _load_yolo():
@@ -32,20 +29,15 @@ def _load_yolo():
     return _YOLO
 
 
-def _load_resnet():
-    global _RESNET, _RESNET_TF
-    if _RESNET is not None:
-        return _RESNET, _RESNET_TF
-    import timm
-    from torchvision import transforms
-    _RESNET = timm.create_model("resnet50", pretrained=True, num_classes=0).eval()
-    _RESNET_TF = transforms.Compose([
-        transforms.Resize(256, interpolation=transforms.InterpolationMode.BICUBIC),
-        transforms.CenterCrop(224),
-        transforms.ToTensor(),
-        transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
-    ])
-    return _RESNET, _RESNET_TF
+def _load_embedder():
+    global _EMBEDDER
+    if _EMBEDDER is not None:
+        return _EMBEDDER
+    from transformers import AutoModel, AutoProcessor
+    proc = AutoProcessor.from_pretrained("google/siglip-base-patch16-224")
+    model = AutoModel.from_pretrained("google/siglip-base-patch16-224").eval()
+    _EMBEDDER = (proc, model)
+    return _EMBEDDER
 
 
 def detect_holds(image_bgr: np.ndarray, *, conf: float = 0.20, imgsz: int = 1280, max_det: int = 2000) -> list[dict]:
@@ -64,11 +56,14 @@ def detect_holds(image_bgr: np.ndarray, *, conf: float = 0.20, imgsz: int = 1280
 
 @torch.inference_mode()
 def embed_holds(image_bgr: np.ndarray, holds: list[dict]) -> np.ndarray:
-    """Crop each hold bbox + ResNet50 embed (L2-normalized, 2048-dim).
+    """Crop each hold bbox + image embedding (L2-normalized, EMBEDDING_DIM-dim).
 
-    Returns (N, 2048) array. Empty/invalid bboxes get a zero vector.
+    Returns (N, EMBEDDING_DIM) array. Empty input returns empty array.
     """
-    model, tf = _load_resnet()
+    if not holds:
+        return np.zeros((0, EMBEDDING_DIM), dtype=np.float32)
+
+    proc, model = _load_embedder()
     h, w = image_bgr.shape[:2]
     crops_pil: list[Image.Image] = []
     for rec in holds:
@@ -81,10 +76,12 @@ def embed_holds(image_bgr: np.ndarray, holds: list[dict]) -> np.ndarray:
         rgb = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)
         crops_pil.append(Image.fromarray(rgb))
 
-    if not crops_pil:
-        return np.zeros((0, 2048), dtype=np.float32)
-
-    batch = torch.stack([tf(p) for p in crops_pil])
-    feats = model(batch)
-    feats = F.normalize(feats, dim=-1)
-    return feats.cpu().numpy().astype(np.float32)
+    embs = []
+    BATCH = 16
+    for i in range(0, len(crops_pil), BATCH):
+        batch = crops_pil[i:i + BATCH]
+        inputs = proc(images=batch, return_tensors="pt")
+        feats = model.get_image_features(**inputs)
+        feats = F.normalize(feats, dim=-1)
+        embs.append(feats.cpu().numpy().astype(np.float32))
+    return np.vstack(embs)

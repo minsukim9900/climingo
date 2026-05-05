@@ -79,11 +79,6 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
             problem_db=problem_db,
             out_dir=work_dir / "out",
             sample_fps=settings.pipeline_sample_fps,
-            sticker_detect_every_n=settings.pipeline_sticker_every_n,
-            top_hold_every_n=settings.pipeline_top_hold_every_n,
-            hand_every_n=settings.pipeline_hand_every_n,
-            radius_px=settings.pipeline_radius_px,
-            top_k_per_sticker=settings.pipeline_top_k_per_sticker,
         )
 
         external = str(result.get("status_external", "FAIL"))

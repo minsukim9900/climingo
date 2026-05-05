@@ -43,7 +43,7 @@ def test_success_inserts_each_image(storage_stub, fake_session_scope, monkeypatc
     monkeypatch.setattr(svc, "assert_problem_exists", lambda s, pid: True)
     monkeypatch.setattr(
         svc, "embed_holds",
-        lambda img, holds: np.array([[0.1] * 2048], dtype=np.float32),
+        lambda img, holds: np.array([[0.1] * 768], dtype=np.float32),
     )
     insert_calls: list[dict] = []
     counter = {"id": 100}
@@ -76,7 +76,7 @@ def test_empty_embedding_raises_500(storage_stub, fake_session_scope, monkeypatc
     monkeypatch.setattr(svc, "assert_problem_exists", lambda s, pid: True)
     monkeypatch.setattr(
         svc, "embed_holds",
-        lambda img, holds: np.zeros((0, 2048), dtype=np.float32),
+        lambda img, holds: np.zeros((0, 768), dtype=np.float32),
     )
 
     with pytest.raises(AiServiceException) as exc_info:
