@@ -28,10 +28,10 @@ public enum ErrorCode {
     WALL_IMAGE_COUNT_EXCEEDED(BAD_REQUEST, 3002, "벽 이미지는 최대 10개까지 등록할 수 있습니다."),
     INVALID_DEFAULT_WALL_IMAGE_COUNT(BAD_REQUEST, 3003, "기본 벽 이미지는 반드시 1개만 지정해야 합니다."),
     CLIMBING_CENTER_WALL_NOT_FOUND(NOT_FOUND, 3004, "클라이밍 센터 벽을 찾을 수 없습니다."),
-PROBLEM_IMAGE_REQUIRED(BAD_REQUEST, 3005, "문제 이미지는 최소 1개 이상 등록해야 합니다."),
-PROBLEM_IMAGE_COUNT_EXCEEDED(BAD_REQUEST, 3006, "문제 이미지는 최대 10개까지 등록할 수 있습니다."),
-PROBLEM_TYPE_REQUIRED(BAD_REQUEST, 3007, "문제 유형은 최소 1개 이상 선택해야 합니다."),
-PROBLEM_TYPE_NOT_FOUND(NOT_FOUND, 3008, "존재하지 않는 문제 유형이 포함되어 있습니다."),
+    PROBLEM_IMAGE_REQUIRED(BAD_REQUEST, 3005, "문제 이미지는 최소 1개 이상 등록해야 합니다."),
+    PROBLEM_IMAGE_COUNT_EXCEEDED(BAD_REQUEST, 3006, "문제 이미지는 최대 10개까지 등록할 수 있습니다."),
+    PROBLEM_TYPE_REQUIRED(BAD_REQUEST, 3007, "문제 유형은 최소 1개 이상 선택해야 합니다."),
+    PROBLEM_TYPE_NOT_FOUND(NOT_FOUND, 3008, "존재하지 않는 문제 유형이 포함되어 있습니다."),
 
     DEMO_ERROR(BAD_REQUEST, 9999, "데모 에러입니다."),
     ;
