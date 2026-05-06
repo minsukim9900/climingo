@@ -35,17 +35,14 @@ public class ClimbingHistoryService {
             int year,
             int month,
             int day
-    ){
+    ) {
         LocalDate date = LocalDate.of(year, month, day);
-        LocalDateTime startOfDay = date.atStartOfDay();
-        LocalDateTime startOfNextDay = date.plusDays(1).atStartOfDay();
 
         List<UserProblem> dailyUserProblems = userProblemRepository
-                .findByUserIdAndStatusAndCompletedAtBetween(
+                .findByUserIdAndStatusAndCompletedDate(
                         userId,
                         ProblemStatus.SUCCESS,
-                        startOfDay,
-                        startOfNextDay
+                        date
                 );
 
         int monthlyTotalCount = calculateMonthlyTotalCount(userId, year, month);
@@ -56,10 +53,11 @@ public class ClimbingHistoryService {
 
         List<ProblemResponse> problems = dailyUserProblems.stream()
                 .map(UserProblem::getProblem)
+                .filter(problem -> problem != null)
                 .distinct()
-                .map(problemId -> ProblemResponse.of(
-                        problemId,
-                        problemTypeMappingRepository.findByProblemId(problemId.getId())
+                .map(problem -> ProblemResponse.of(
+                        problem,
+                        problemTypeMappingRepository.findByProblemId(problem.getId())
                 ))
                 .toList();
 
@@ -83,7 +81,6 @@ public class ClimbingHistoryService {
     }
 
     private int calculateMonthlyTotalCount(Long userId, int year, int month) {
-
         return fetchDailyCounts(userId, year, month).stream()
                 .mapToInt(DailyCountResponse::count)
                 .sum();
@@ -115,14 +112,14 @@ public class ClimbingHistoryService {
             LocalDate directEnd = today.isAfter(endDate) ? endDate : today;
 
             userProblemRepository
-                    .findByUserIdAndStatusAndCompletedAtBetween(
+                    .findByUserIdAndStatusAndCompletedDateBetween(
                             userId,
                             ProblemStatus.SUCCESS,
-                            directStart.atStartOfDay(),
-                            directEnd.plusDays(1).atStartOfDay()
+                            directStart,
+                            directEnd
                     )
                     .stream()
-                    .collect(Collectors.groupingBy(p -> p.getCompletedAt().toLocalDate(), Collectors.counting()))
+                    .collect(Collectors.groupingBy(UserProblem::getCompletedDate, Collectors.counting()))
                     .entrySet().stream()
                     .filter(e -> e.getValue() >= 1)
                     .map(e -> DailyCountResponse.of(e.getKey(), e.getValue().intValue()))
@@ -139,10 +136,8 @@ public class ClimbingHistoryService {
         LocalTime batchTime = LocalTime.of(BATCH_START_HOUR, 0);
 
         if (now.toLocalTime().isBefore(batchTime)) {
-            // 아직 오늘 배치 안 돌았으므로 그제까지만 신뢰
             return now.toLocalDate().minusDays(2);
         } else {
-            // 오늘 배치 완료, 어제까지 신뢰
             return now.toLocalDate().minusDays(1);
         }
     }

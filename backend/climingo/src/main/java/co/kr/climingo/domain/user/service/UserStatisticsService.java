@@ -18,7 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -41,38 +40,47 @@ public class UserStatisticsService {
 
         LocalDate today = LocalDate.now();
         LocalDate firstDayOfMonth = today.withDayOfMonth(1);
-        LocalDateTime todayStart = today.atStartOfDay();
-        LocalDateTime now = LocalDateTime.now();
 
         // 배치 처리된 집계 (오늘 이전까지)
         long historicalTotal = userProblemCountRepository
                 .sumTotalByUserAndSolvedDateBefore(user, today);
+
         long historicalMonthly = userProblemCountRepository
                 .sumMonthlyByUserAndSolvedDateBetween(user, firstDayOfMonth, today);
+
         List<TypeCountDto> historicalTypeCounts = userProblemTypeCountRepository
                 .findTypeCountSumByUserAndSolvedDateBefore(user, today);
 
         // 오늘 실시간 데이터
         long realtimeCount = userProblemRepository
-                .countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(
-                        user, ProblemStatus.SUCCESS, todayStart, now);
+                .countByUserAndStatusAndCompletedDate(
+                        user,
+                        ProblemStatus.SUCCESS,
+                        today
+                );
+
         List<TypeCountDto> realtimeTypeCounts = userProblemRepository
-                .findTypeCountsByUserAndStatusAndCompletedAtBetween(
-                        user, ProblemStatus.SUCCESS, todayStart, now);
+                .findTypeCountsByUserAndStatusAndCompletedDate(
+                        user,
+                        ProblemStatus.SUCCESS,
+                        today
+                );
 
         long totalCount = historicalTotal + realtimeCount;
         long monthlyCount = historicalMonthly + realtimeCount;
 
-        // 유형별 합산
         Map<ProblemTypeKey, Long> typeCountMap = new EnumMap<>(ProblemTypeKey.class);
         Map<ProblemTypeKey, Long> typeIdMap = new EnumMap<>(ProblemTypeKey.class);
+
         for (ProblemTypeKey key : ProblemTypeKey.values()) {
             typeCountMap.put(key, 0L);
         }
+
         mergeTypeCounts(typeCountMap, typeIdMap, historicalTypeCounts);
         mergeTypeCounts(typeCountMap, typeIdMap, realtimeTypeCounts);
 
-        ProblemTypeCountsResponse completedProblems = ProblemTypeCountsResponse.fromTypeCountMap(typeCountMap);
+        ProblemTypeCountsResponse completedProblems =
+                ProblemTypeCountsResponse.fromTypeCountMap(typeCountMap);
 
         List<ProblemTypeInfo> strength = typeCountMap.entrySet().stream()
                 .filter(e -> e.getValue() > 0)
@@ -94,7 +102,14 @@ public class UserStatisticsService {
                 ))
                 .toList();
 
-        return GetUserStatisticsResponse.of(user, totalCount, monthlyCount, completedProblems, strength, focus);
+        return GetUserStatisticsResponse.of(
+                user,
+                totalCount,
+                monthlyCount,
+                completedProblems,
+                strength,
+                focus
+        );
     }
 
     private void mergeTypeCounts(
@@ -102,7 +117,6 @@ public class UserStatisticsService {
             Map<ProblemTypeKey, Long> typeIdMap,
             List<TypeCountDto> dtos
     ) {
-
         for (TypeCountDto dto : dtos) {
             try {
                 ProblemTypeKey key = ProblemTypeKey.valueOf(dto.typeName().toUpperCase());

@@ -19,7 +19,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -70,20 +70,25 @@ class UserStatisticsServiceTest {
             given(userProblemTypeCountRepository.findTypeCountSumByUserAndSolvedDateBefore(eq(user), any()))
                     .willReturn(List.of());
 
-            // 실시간: 3건
-            given(userProblemRepository.countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(
-                    eq(user), eq(ProblemStatus.SUCCESS), any(LocalDateTime.class), any(LocalDateTime.class)))
-                    .willReturn(3L);
-            given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedAtBetween(
-                    eq(user), eq(ProblemStatus.SUCCESS), any(LocalDateTime.class), any(LocalDateTime.class)))
-                    .willReturn(List.of());
+            // 실시간: 오늘 3건
+            given(userProblemRepository.countByUserAndStatusAndCompletedDate(
+                    eq(user),
+                    eq(ProblemStatus.SUCCESS),
+                    any(LocalDate.class)
+            )).willReturn(3L);
+
+            given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedDate(
+                    eq(user),
+                    eq(ProblemStatus.SUCCESS),
+                    any(LocalDate.class)
+            )).willReturn(List.of());
 
             // when
             GetUserStatisticsResponse response = userStatisticsService.findUserStatistics(userId);
 
             // then
-            assertThat(response.totalCount()).isEqualTo(23L);   // 20 + 3
-            assertThat(response.monthlyCount()).isEqualTo(18L); // 15 + 3
+            assertThat(response.totalCount()).isEqualTo(23L);
+            assertThat(response.monthlyCount()).isEqualTo(18L);
             assertThat(response.nickname()).isEqualTo("testUser");
         }
 
@@ -107,16 +112,16 @@ class UserStatisticsServiceTest {
 
             // 실시간: crimp 3건 추가
             TypeCountDto realtimeCrimp = createProjection("CRIMP", 3L);
-            given(userProblemRepository.countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(any(), any(), any(), any()))
+            given(userProblemRepository.countByUserAndStatusAndCompletedDate(any(), any(), any()))
                     .willReturn(3L);
-            given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any()))
+            given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedDate(any(), any(), any()))
                     .willReturn(List.of(realtimeCrimp));
 
             // when
             GetUserStatisticsResponse response = userStatisticsService.findUserStatistics(userId);
 
             // then
-            assertThat(response.completedProblems().crimp()).isEqualTo(10L); // 7 + 3
+            assertThat(response.completedProblems().crimp()).isEqualTo(10L);
             assertThat(response.completedProblems().pinch()).isEqualTo(0L);
             assertThat(response.completedProblems().pocket()).isEqualTo(0L);
             assertThat(response.completedProblems().sloper()).isEqualTo(0L);
@@ -136,6 +141,7 @@ class UserStatisticsServiceTest {
 
             given(userProblemCountRepository.sumTotalByUserAndSolvedDateBefore(any(), any())).willReturn(0L);
             given(userProblemCountRepository.sumMonthlyByUserAndSolvedDateBetween(any(), any(), any())).willReturn(0L);
+
             TypeCountDto crimp1 = createProjection("CRIMP", 10L);
             TypeCountDto pinch1 = createProjection("PINCH", 7L);
             TypeCountDto dynamic1 = createProjection("DYNAMIC", 5L);
@@ -144,8 +150,10 @@ class UserStatisticsServiceTest {
 
             given(userProblemTypeCountRepository.findTypeCountSumByUserAndSolvedDateBefore(eq(user), any()))
                     .willReturn(List.of(crimp1, pinch1, dynamic1, balance1, sloper1));
-            given(userProblemRepository.countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(any(), any(), any(), any())).willReturn(0L);
-            given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any()))
+
+            given(userProblemRepository.countByUserAndStatusAndCompletedDate(any(), any(), any()))
+                    .willReturn(0L);
+            given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedDate(any(), any(), any()))
                     .willReturn(List.of());
 
             // when
@@ -169,6 +177,7 @@ class UserStatisticsServiceTest {
 
             given(userProblemCountRepository.sumTotalByUserAndSolvedDateBefore(any(), any())).willReturn(0L);
             given(userProblemCountRepository.sumMonthlyByUserAndSolvedDateBetween(any(), any(), any())).willReturn(0L);
+
             TypeCountDto crimp2 = createProjection("CRIMP", 10L);
             TypeCountDto pinch2 = createProjection("PINCH", 7L);
             TypeCountDto dynamic2 = createProjection("DYNAMIC", 5L);
@@ -177,8 +186,10 @@ class UserStatisticsServiceTest {
 
             given(userProblemTypeCountRepository.findTypeCountSumByUserAndSolvedDateBefore(eq(user), any()))
                     .willReturn(List.of(crimp2, pinch2, dynamic2, balance2, sloper2));
-            given(userProblemRepository.countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(any(), any(), any(), any())).willReturn(0L);
-            given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any()))
+
+            given(userProblemRepository.countByUserAndStatusAndCompletedDate(any(), any(), any()))
+                    .willReturn(0L);
+            given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedDate(any(), any(), any()))
                     .willReturn(List.of());
 
             // when
@@ -202,11 +213,14 @@ class UserStatisticsServiceTest {
 
             given(userProblemCountRepository.sumTotalByUserAndSolvedDateBefore(any(), any())).willReturn(0L);
             given(userProblemCountRepository.sumMonthlyByUserAndSolvedDateBetween(any(), any(), any())).willReturn(0L);
+
             TypeCountDto crimpOnly = createProjection("CRIMP", 5L);
             given(userProblemTypeCountRepository.findTypeCountSumByUserAndSolvedDateBefore(eq(user), any()))
                     .willReturn(List.of(crimpOnly));
-            given(userProblemRepository.countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(any(), any(), any(), any())).willReturn(0L);
-            given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any()))
+
+            given(userProblemRepository.countByUserAndStatusAndCompletedDate(any(), any(), any()))
+                    .willReturn(0L);
+            given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedDate(any(), any(), any()))
                     .willReturn(List.of());
 
             // when
@@ -226,12 +240,15 @@ class UserStatisticsServiceTest {
             User user = mock(User.class);
             given(user.getNickname()).willReturn("testUser");
             given(userRepository.findById(userId)).willReturn(Optional.of(user));
+
             given(userProblemCountRepository.sumTotalByUserAndSolvedDateBefore(any(), any())).willReturn(0L);
             given(userProblemCountRepository.sumMonthlyByUserAndSolvedDateBetween(any(), any(), any())).willReturn(0L);
             given(userProblemTypeCountRepository.findTypeCountSumByUserAndSolvedDateBefore(any(), any()))
                     .willReturn(List.of());
-            given(userProblemRepository.countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(any(), any(), any(), any())).willReturn(0L);
-            given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any()))
+
+            given(userProblemRepository.countByUserAndStatusAndCompletedDate(any(), any(), any()))
+                    .willReturn(0L);
+            given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedDate(any(), any(), any()))
                     .willReturn(List.of());
 
             // when
@@ -260,7 +277,6 @@ class UserStatisticsServiceTest {
     }
 
     private TypeCountDto createProjection(String typeName, Long count) {
-
         return new TypeCountDto(null, typeName, count);
     }
 }

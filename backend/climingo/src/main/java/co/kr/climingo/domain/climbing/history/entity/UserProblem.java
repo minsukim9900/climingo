@@ -8,7 +8,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 import static jakarta.persistence.FetchType.LAZY;
 import static jakarta.persistence.GenerationType.IDENTITY;
@@ -31,15 +31,15 @@ public class UserProblem extends BaseEntity {
     private User user;
 
     @ManyToOne(fetch = LAZY)
-    @JoinColumn(name = "problem_id", nullable = false)
+    @JoinColumn(name = "problem_id")
     private Problem problem;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private ProblemStatus status;
 
-    @Column(name = "completed_at", nullable = true)
-    private LocalDateTime completedAt;
+    @Column(name = "completed_date", nullable = false)
+    private LocalDate completedDate;
 
     @Column(name = "video_object_key", nullable = false)
     private String videoObjectKey;
@@ -55,39 +55,44 @@ public class UserProblem extends BaseEntity {
     private UserProblem(
             User user,
             Problem problem,
+            ProblemStatus status,
+            LocalDate completedDate,
             String videoObjectKey,
-            String videoUrl
+            String videoUrl,
+            ReviewStatus reviewStatus
     ) {
         this.user = user;
         this.problem = problem;
+        this.status = status;
+        this.completedDate = completedDate;
         this.videoObjectKey = videoObjectKey;
         this.videoUrl = videoUrl;
-        this.status = ProblemStatus.IN_PROGRESS;
-        this.reviewStatus = ReviewStatus.NONE;
+        this.reviewStatus = reviewStatus;
     }
 
-    public static UserProblem create(
+    public static UserProblem createPendingUpload(
             User user,
-            Problem problem,
+            LocalDate completedDate,
             String videoObjectKey,
             String videoUrl
     ) {
         return UserProblem.builder()
                 .user(user)
-                .problem(problem)
+                .status(ProblemStatus.PENDING_UPLOAD)
+                .completedDate(completedDate)
                 .videoObjectKey(videoObjectKey)
                 .videoUrl(videoUrl)
+                .reviewStatus(ReviewStatus.NONE)
                 .build();
     }
 
-    public void success(LocalDateTime time) {
-        this.status = ProblemStatus.SUCCESS;
-        this.completedAt = time;
+    public void completeUpload() {
+        this.status = ProblemStatus.IN_PROGRESS;
     }
 
-    public void fail(LocalDateTime time) {
-        this.status = ProblemStatus.FAIL;
-        this.completedAt = time;
+    public void applyAiResult(Problem problem, ProblemStatus problemStatus) {
+        this.problem = problem;
+        this.status = problemStatus;
     }
 
     public void requestReview() {
