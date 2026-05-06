@@ -3,7 +3,7 @@ package co.kr.climingo.domain.user.service;
 import co.kr.climingo.common.exception.ErrorCode;
 import co.kr.climingo.common.exception.GlobalException;
 import co.kr.climingo.domain.climbing.history.entity.ProblemStatus;
-import co.kr.climingo.domain.climbing.history.repository.TypeCountProjection;
+import co.kr.climingo.domain.climbing.history.repository.TypeCountDto;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemCountRepository;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemRepository;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemTypeCountRepository;
@@ -100,12 +100,12 @@ class UserStatisticsServiceTest {
             given(userProblemCountRepository.sumMonthlyByUserAndSolvedDateBetween(any(), any(), any())).willReturn(0L);
 
             // 배치: crimp 7건
-            TypeCountProjection crimpProjection = createProjection("CRIMP", 7L);
+            TypeCountDto crimpProjection = createProjection("CRIMP", 7L);
             given(userProblemTypeCountRepository.findTypeCountSumByUserAndSolvedDateBefore(eq(user), any()))
                     .willReturn(List.of(crimpProjection));
 
             // 실시간: crimp 3건 추가
-            TypeCountProjection realtimeCrimp = createProjection("CRIMP", 3L);
+            TypeCountDto realtimeCrimp = createProjection("CRIMP", 3L);
             given(userProblemRepository.countByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any()))
                     .willReturn(3L);
             given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any()))
@@ -135,11 +135,11 @@ class UserStatisticsServiceTest {
 
             given(userProblemCountRepository.sumTotalByUserAndSolvedDateBefore(any(), any())).willReturn(0L);
             given(userProblemCountRepository.sumMonthlyByUserAndSolvedDateBetween(any(), any(), any())).willReturn(0L);
-            TypeCountProjection crimp1 = createProjection("CRIMP", 10L);
-            TypeCountProjection pinch1 = createProjection("PINCH", 7L);
-            TypeCountProjection dynamic1 = createProjection("DYNAMIC", 5L);
-            TypeCountProjection balance1 = createProjection("BALANCE", 3L);
-            TypeCountProjection sloper1 = createProjection("SLOPER", 1L);
+            TypeCountDto crimp1 = createProjection("CRIMP", 10L);
+            TypeCountDto pinch1 = createProjection("PINCH", 7L);
+            TypeCountDto dynamic1 = createProjection("DYNAMIC", 5L);
+            TypeCountDto balance1 = createProjection("BALANCE", 3L);
+            TypeCountDto sloper1 = createProjection("SLOPER", 1L);
 
             given(userProblemTypeCountRepository.findTypeCountSumByUserAndSolvedDateBefore(eq(user), any()))
                     .willReturn(List.of(crimp1, pinch1, dynamic1, balance1, sloper1));
@@ -167,11 +167,11 @@ class UserStatisticsServiceTest {
 
             given(userProblemCountRepository.sumTotalByUserAndSolvedDateBefore(any(), any())).willReturn(0L);
             given(userProblemCountRepository.sumMonthlyByUserAndSolvedDateBetween(any(), any(), any())).willReturn(0L);
-            TypeCountProjection crimp2 = createProjection("CRIMP", 10L);
-            TypeCountProjection pinch2 = createProjection("PINCH", 7L);
-            TypeCountProjection dynamic2 = createProjection("DYNAMIC", 5L);
-            TypeCountProjection balance2 = createProjection("BALANCE", 3L);
-            TypeCountProjection sloper2 = createProjection("SLOPER", 1L);
+            TypeCountDto crimp2 = createProjection("CRIMP", 10L);
+            TypeCountDto pinch2 = createProjection("PINCH", 7L);
+            TypeCountDto dynamic2 = createProjection("DYNAMIC", 5L);
+            TypeCountDto balance2 = createProjection("BALANCE", 3L);
+            TypeCountDto sloper2 = createProjection("SLOPER", 1L);
 
             given(userProblemTypeCountRepository.findTypeCountSumByUserAndSolvedDateBefore(eq(user), any()))
                     .willReturn(List.of(crimp2, pinch2, dynamic2, balance2, sloper2));
@@ -199,7 +199,7 @@ class UserStatisticsServiceTest {
 
             given(userProblemCountRepository.sumTotalByUserAndSolvedDateBefore(any(), any())).willReturn(0L);
             given(userProblemCountRepository.sumMonthlyByUserAndSolvedDateBetween(any(), any(), any())).willReturn(0L);
-            TypeCountProjection crimpOnly = createProjection("CRIMP", 5L);
+            TypeCountDto crimpOnly = createProjection("CRIMP", 5L);
             given(userProblemTypeCountRepository.findTypeCountSumByUserAndSolvedDateBefore(eq(user), any()))
                     .willReturn(List.of(crimpOnly));
             given(userProblemRepository.countByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any())).willReturn(0L);
@@ -256,12 +256,8 @@ class UserStatisticsServiceTest {
         }
     }
 
-    private TypeCountProjection createProjection(String typeName, Long count) {
+    private TypeCountDto createProjection(String typeName, Long count) {
 
-        TypeCountProjection projection = mock(TypeCountProjection.class);
-        given(projection.getTypeName()).willReturn(typeName);
-        given(projection.getCount()).willReturn(count);
-
-        return projection;
+        return new TypeCountDto(typeName, count);
     }
 }
