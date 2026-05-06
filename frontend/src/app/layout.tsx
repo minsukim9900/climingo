@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "S14P31A402 Frontend",
-  description: "Next.js 16 frontend bootstrap based on the team convention.",
+  title: "Climingo",
+  description: "클라이밍 기록과 루트 파인딩을 돕는 서비스입니다.",
 };
 
 export default function RootLayout({

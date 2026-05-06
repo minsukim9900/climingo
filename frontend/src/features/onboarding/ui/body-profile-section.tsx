@@ -5,7 +5,6 @@ const metricFields = [
   {
     id: "height",
     label: "키",
-    helperText: "머리부터 발끝까지",
     unit: "cm",
     min: userValidation.height.min,
     max: userValidation.height.max,
@@ -14,7 +13,6 @@ const metricFields = [
   {
     id: "weight",
     label: "몸무게",
-    helperText: "현재 몸무게",
     unit: "kg",
     min: userValidation.weight.min,
     max: userValidation.weight.max,
@@ -23,7 +21,6 @@ const metricFields = [
   {
     id: "reach",
     label: "리치",
-    helperText: "양팔 끝에서 끝까지",
     unit: "cm",
     min: userValidation.reach.min,
     max: userValidation.reach.max,
@@ -33,50 +30,31 @@ const metricFields = [
 
 export function BodyProfileSection() {
   return (
-    <section aria-labelledby="body-profile-section" className="pt-2">
-      <div className="flex items-center gap-4">
-        <h2
-          className="shrink-0 text-xl leading-7 font-semibold text-(--color-semantic-text-neutral-primary)"
-          id="body-profile-section"
-        >
-          신체 정보
-        </h2>
-        <span className="h-0.5 flex-1 rounded-full bg-(--color-semantic-border-neutral-default)" />
-      </div>
+    <section aria-labelledby="body-profile-section" className="space-y-4">
+      <h2
+        className="text-sm leading-5 font-medium text-(--color-semantic-text-neutral-primary)"
+        id="body-profile-section"
+      >
+        신체 정보
+      </h2>
 
-      <div className="mt-8 space-y-8">
+      <div className="space-y-3">
         {metricFields.map((field) => (
-          <div
-            className="flex items-center justify-between gap-5"
+          <Input
+            id={field.id}
+            inputMode="numeric"
             key={field.id}
-          >
-            <div className="min-w-0">
-              <label
-                className="block text-base leading-5 font-medium text-[#564338]"
-                htmlFor={field.id}
-              >
-                {field.label}
-              </label>
-              <p className="mt-0.5 text-xs leading-4 text-(--color-semantic-text-neutral-secondary)">
-                {field.helperText}
-              </p>
-            </div>
-            <div className="w-32">
-              <Input
-                id={field.id}
-                inputMode="numeric"
-                max={field.max}
-                min={field.min}
-                name={field.id}
-                placeholder={field.placeholder}
-                required
-                step="1"
-                trailing={field.unit}
-                type="number"
-                textAlign="end"
-              />
-            </div>
-          </div>
+            label={field.label}
+            max={field.max}
+            min={field.min}
+            name={field.id}
+            placeholder={field.placeholder}
+            required
+            step="1"
+            trailing={field.unit}
+            type="number"
+            textAlign="end"
+          />
         ))}
       </div>
     </section>

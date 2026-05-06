@@ -36,7 +36,7 @@ export function GoogleSignInButton({
         aria-hidden="true"
         className="size-5 shrink-0 bg-[url('https://developers.google.com/static/identity/images/g-logo.png')] bg-contain bg-center bg-no-repeat"
       />
-      <span>Sign in with Google</span>
+      <span>Google로 시작하기</span>
     </button>
   );
 }
