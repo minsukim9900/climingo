@@ -74,6 +74,7 @@ Reference implementation:
 
 - `nlf_server/server.py`
 - `docs/nlf-colab-server.md`
+- `docs/nlf-local-docker.md`
 
 URL mode:
 

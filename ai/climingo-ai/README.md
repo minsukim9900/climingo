@@ -94,6 +94,19 @@ Colab/GPU reference server:
 - `nlf_server/server.py`
 - `nlf_server/README.md`
 - `docs/nlf-colab-server.md`
+- `docs/nlf-local-docker.md`
+
+On an NVIDIA laptop, run the NLF server with Docker:
+
+```bash
+docker compose -f compose.yml -f compose-nlf.yml --profile local up --build
+```
+
+Then warm up the model:
+
+```bash
+curl -X POST http://localhost:7860/warmup
+```
 
 ## Wall Embedding
 

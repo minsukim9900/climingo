@@ -58,6 +58,30 @@ Then:
 
 Keep the launcher cell running while local FastAPI is testing.
 
+## Local Docker Quick Start
+
+On a laptop with an NVIDIA GPU and Docker GPU support:
+
+```powershell
+docker compose -f compose.yml -f compose-nlf.yml --profile local up --build
+```
+
+Then warm up the model:
+
+```powershell
+curl -X POST http://localhost:7860/warmup
+```
+
+The compose override sets `climingo-ai` to call:
+
+```env
+NLF_BACKEND=remote
+NLF_REMOTE_INPUT=bytes
+NLF_REMOTE_URL=http://nlf-server:7860
+```
+
+More detail: `docs/nlf-local-docker.md`.
+
 ## Response Shape
 
 Success:
