@@ -29,7 +29,16 @@ export function ImageUploadField({
   const uploadHint = multiple ? "여러 장 선택 가능" : "대표 이미지 1장";
 
   const handleFilesChange = (selectedFiles: File[]) => {
-    onFilesChange(multiple ? selectedFiles : selectedFiles.slice(0, 1));
+    if (!multiple) {
+      onFilesChange(selectedFiles.slice(0, 1));
+      return;
+    }
+
+    onFilesChange(mergeUniqueFiles(files, selectedFiles));
+  };
+
+  const handleRemoveFile = (fileIndex: number) => {
+    onFilesChange(files.filter((_, index) => index !== fileIndex));
   };
 
   return (
@@ -42,7 +51,21 @@ export function ImageUploadField({
         onFilesChange={handleFilesChange}
         uploadHint={uploadHint}
       />
-      <SelectedImageList files={files} />
+      <SelectedImageList files={files} onRemoveFile={handleRemoveFile} />
     </div>
   );
+}
+
+function mergeUniqueFiles(currentFiles: File[], selectedFiles: File[]) {
+  const fileMap = new Map<string, File>();
+
+  [...currentFiles, ...selectedFiles].forEach((file) => {
+    fileMap.set(getFileKey(file), file);
+  });
+
+  return Array.from(fileMap.values());
+}
+
+function getFileKey(file: File) {
+  return `${file.name}-${file.size}-${file.lastModified}`;
 }
