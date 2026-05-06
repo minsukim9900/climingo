@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -57,6 +57,35 @@ class Settings(BaseSettings):
     s3_addressing_style: Literal["path", "virtual"] = Field(
         default="path", validation_alias="S3_ADDRESSING_STYLE"
     )
+
+    postgres_host: str = Field(default="localhost", validation_alias="POSTGRES_HOST")
+    postgres_port: int = Field(default=5432, validation_alias="POSTGRES_PORT")
+    postgres_db: str = Field(default="climingo", validation_alias="POSTGRES_DB")
+    postgres_user: str = Field(default="climingo", validation_alias="POSTGRES_USER")
+    postgres_password: str = Field(default="", validation_alias="POSTGRES_PASSWORD")
+
+    nlf_backend: Literal["remote", "local"] = Field(
+        default="remote", validation_alias="NLF_BACKEND"
+    )
+    nlf_remote_url: str = Field(default="", validation_alias="NLF_REMOTE_URL")
+    nlf_model_path: str = Field(
+        default="/models/nlf_l_multi.torchscript",
+        validation_alias="NLF_MODEL_PATH",
+    )
+    nlf_device: Literal["cuda", "cpu"] = Field(
+        default="cuda", validation_alias="NLF_DEVICE"
+    )
+    presigned_url_expire_seconds: int = Field(
+        default=300, validation_alias="PRESIGNED_URL_EXPIRE_SECONDS"
+    )
+
+    @computed_field
+    @property
+    def database_url(self) -> str:
+        return (
+            f"postgresql://{self.postgres_user}:{self.postgres_password}"
+            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
+        )
 
 
 @lru_cache
