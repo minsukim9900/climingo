@@ -22,6 +22,7 @@ public class UserProblemTypeCountRepositoryImpl implements UserProblemTypeCountR
 
         List<Tuple> tuples = queryFactory
                 .select(
+                        typeCount.problemType.id,
                         typeCount.problemType.name,
                         Expressions.numberTemplate(Long.class, "sum({0})", typeCount.solvedCount)
                 )
@@ -30,13 +31,14 @@ public class UserProblemTypeCountRepositoryImpl implements UserProblemTypeCountR
                         typeCount.user.eq(user),
                         typeCount.solvedDate.lt(cutoffDate)
                 )
-                .groupBy(typeCount.problemType.name)
+                .groupBy(typeCount.problemType.id, typeCount.problemType.name)
                 .fetch();
 
         return tuples.stream()
                 .map(t -> new TypeCountDto(
+                        t.get(typeCount.problemType.id),
                         t.get(typeCount.problemType.name),
-                        t.get(1, Long.class)
+                        t.get(2, Long.class)
                 ))
                 .toList();
     }
