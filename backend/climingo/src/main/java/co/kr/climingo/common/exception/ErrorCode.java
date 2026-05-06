@@ -33,6 +33,7 @@ public enum ErrorCode {
     PROBLEM_TYPE_REQUIRED(BAD_REQUEST, 3007, "문제 유형은 최소 1개 이상 선택해야 합니다."),
     PROBLEM_TYPE_NOT_FOUND(NOT_FOUND, 3008, "존재하지 않는 문제 유형이 포함되어 있습니다."),
     DUPLICATE_PROBLEM_TYPE(BAD_REQUEST, 3009, "중복된 문제 유형이 포함되어 있습니다."),
+    INVALID_DEFAULT_PROBLEM_IMAGE_COUNT(BAD_REQUEST, 3010, "대표 문제 이미지는 반드시 1개만 지정해야 합니다."),
 
     DEMO_ERROR(BAD_REQUEST, 9999, "데모 에러입니다."),
     ;
