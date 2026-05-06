@@ -42,12 +42,17 @@ const buttonVariants = cva(buttonBase, {
       true: "shadow-(--shadow-component-button-raised)",
       false: "shadow-none",
     },
+    width: {
+      auto: "",
+      full: "w-full",
+    },
   },
   defaultVariants: {
     variant: "primary",
     shape: "default",
     size: "md",
     raised: false,
+    width: "auto",
   },
 });
 
@@ -65,6 +70,7 @@ export function Button({
   raised,
   size,
   variant,
+  width,
   ...props
 }: ButtonProps) {
   const Comp = asChild ? Slot : "button";
@@ -72,7 +78,7 @@ export function Button({
   return (
     <Comp
       className={cn(
-        buttonVariants({ variant, shape, size, raised, className }),
+        buttonVariants({ variant, shape, size, raised, width, className }),
       )}
       {...props}
     />

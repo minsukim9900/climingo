@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import { startTransition, useState } from "react";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -29,7 +31,12 @@ const activityLegendColors = [
   "bg-(--color-component-calendar-day-activity5-background)",
 ];
 
+function getDateParam(month: Date, day: number) {
+  return `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
 export function ActivityHeatmapCard() {
+  const router = useRouter();
   const [visibleMonth, setVisibleMonth] = useState(initialVisibleMonth);
   const today = new Date();
   const monthlyActivity =
@@ -42,6 +49,16 @@ export function ActivityHeatmapCard() {
         getShiftedMonth(previousMonth, offset),
       );
     });
+  };
+
+  const openDate = (day: number, hasRecordedVideo: boolean) => {
+    const dateParam = getDateParam(visibleMonth, day);
+
+    router.push(
+      hasRecordedVideo
+        ? `/logbook/day/${dateParam}`
+        : `/logbook/new?date=${dateParam}`,
+    );
   };
 
   return (
@@ -84,13 +101,15 @@ export function ActivityHeatmapCard() {
           }
 
           const activityLevel = monthlyActivity.byDay[day] ?? 0;
+          const hasRecordedVideo = activityLevel > 0;
 
           return (
             <div key={day} className="flex justify-center">
               <CalendarDay
                 activityLevel={activityLevel}
-                aria-label={`${visibleMonth.getFullYear()}년 ${visibleMonth.getMonth() + 1}월 ${day}일`}
+                aria-label={`${visibleMonth.getFullYear()}년 ${visibleMonth.getMonth() + 1}월 ${day}일 ${hasRecordedVideo ? "일지 보기" : "일지 등록하기"}`}
                 day={day}
+                onClick={() => openDate(day, hasRecordedVideo)}
                 today={
                   isSameMonth(visibleMonth, today) && day === today.getDate()
                 }

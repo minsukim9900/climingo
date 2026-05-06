@@ -21,7 +21,7 @@ export function OnboardingSurveyForm({
       <ReachInfoNotice />
       <BodyAnalysisUploadSection uploadedBodyImageUrl={uploadedBodyImageUrl} />
 
-      <Button className="w-full" raised size="lg" type="button">
+      <Button raised size="lg" type="button" width="full">
         다음
       </Button>
     </div>

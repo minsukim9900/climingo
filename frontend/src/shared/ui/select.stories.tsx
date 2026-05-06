@@ -14,22 +14,20 @@ function InteractiveSelect() {
   const [value, setValue] = useState("");
 
   return (
-    <SelectField
-      className="w-[320px]"
-      helperText="국가를 선택해주세요."
-      label="국가"
-    >
-      <Select onValueChange={setValue} value={value}>
-        <SelectTrigger aria-label="국가 선택">
-          <SelectValue placeholder="국가 선택" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="kr">대한민국</SelectItem>
-          <SelectItem value="jp">일본</SelectItem>
-          <SelectItem value="us">미국</SelectItem>
-        </SelectContent>
-      </Select>
-    </SelectField>
+    <div className="w-[320px]">
+      <SelectField helperText="국가를 선택해주세요." label="국가">
+        <Select onValueChange={setValue} value={value}>
+          <SelectTrigger aria-label="국가 선택">
+            <SelectValue placeholder="국가 선택" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="kr">대한민국</SelectItem>
+            <SelectItem value="jp">일본</SelectItem>
+            <SelectItem value="us">미국</SelectItem>
+          </SelectContent>
+        </Select>
+      </SelectField>
+    </div>
   );
 }
 
@@ -48,17 +46,19 @@ export const Default: Story = {};
 
 export const ErrorState: Story = {
   render: () => (
-    <SelectField className="w-[320px]" error="필수 항목입니다." label="직무">
-      <Select>
-        <SelectTrigger aria-label="직무 선택" hasError>
-          <SelectValue placeholder="직무 선택" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="frontend">Frontend</SelectItem>
-          <SelectItem value="backend">Backend</SelectItem>
-          <SelectItem value="design">Design</SelectItem>
-        </SelectContent>
-      </Select>
-    </SelectField>
+    <div className="w-[320px]">
+      <SelectField error="필수 항목입니다." label="직무">
+        <Select>
+          <SelectTrigger aria-label="직무 선택" hasError>
+            <SelectValue placeholder="직무 선택" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="frontend">Frontend</SelectItem>
+            <SelectItem value="backend">Backend</SelectItem>
+            <SelectItem value="design">Design</SelectItem>
+          </SelectContent>
+        </Select>
+      </SelectField>
+    </div>
   ),
 };

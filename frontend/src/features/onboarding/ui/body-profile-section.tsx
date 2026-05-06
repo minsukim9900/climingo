@@ -5,7 +5,7 @@ const metricFields = [
   {
     id: "height",
     label: "키",
-    helperText: "Your total stature",
+    helperText: "머리부터 발끝까지",
     unit: "cm",
     min: userValidation.height.min,
     max: userValidation.height.max,
@@ -14,7 +14,7 @@ const metricFields = [
   {
     id: "weight",
     label: "몸무게",
-    helperText: "Current body mass",
+    helperText: "현재 몸무게",
     unit: "kg",
     min: userValidation.weight.min,
     max: userValidation.weight.max,
@@ -23,7 +23,7 @@ const metricFields = [
   {
     id: "reach",
     label: "리치",
-    helperText: "Arm span length",
+    helperText: "양팔 끝에서 끝까지",
     unit: "cm",
     min: userValidation.reach.min,
     max: userValidation.reach.max,
@@ -57,13 +57,12 @@ export function BodyProfileSection() {
               >
                 {field.label}
               </label>
-              <p className="mt-0.5 text-xs leading-4 text-[rgba(86,67,56,0.6)]">
+              <p className="mt-0.5 text-xs leading-4 text-(--color-semantic-text-neutral-secondary)">
                 {field.helperText}
               </p>
             </div>
             <div className="w-32">
               <Input
-                className="text-right"
                 id={field.id}
                 inputMode="numeric"
                 max={field.max}
@@ -74,6 +73,7 @@ export function BodyProfileSection() {
                 step="1"
                 trailing={field.unit}
                 type="number"
+                textAlign="end"
               />
             </div>
           </div>

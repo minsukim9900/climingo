@@ -1,13 +1,16 @@
 import Image, { type ImageProps } from "next/image";
 
-export interface LogoProps extends Omit<ImageProps, "alt" | "src"> {
+export interface LogoProps extends Omit<
+  ImageProps,
+  "alt" | "priority" | "src"
+> {
   alt?: string;
 }
 
 export function Logo({
   alt = "Climbing GO",
   height = 57,
-  priority = false,
+  preload = false,
   width = 90,
   ...props
 }: LogoProps) {
@@ -15,7 +18,7 @@ export function Logo({
     <Image
       alt={alt}
       height={height}
-      priority={priority}
+      preload={preload}
       src="/logo.png"
       width={width}
       {...props}
