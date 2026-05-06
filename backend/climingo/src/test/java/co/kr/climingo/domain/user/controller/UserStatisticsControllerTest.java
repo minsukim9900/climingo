@@ -1,7 +1,8 @@
 package co.kr.climingo.domain.user.controller;
 
-import co.kr.climingo.domain.user.dto.response.ProblemTypeCountsResponse;
 import co.kr.climingo.domain.user.dto.response.GetUserStatisticsResponse;
+import co.kr.climingo.domain.user.dto.response.ProblemTypeCountsResponse;
+import co.kr.climingo.domain.user.dto.response.ProblemTypeInfo;
 import co.kr.climingo.domain.user.service.UserStatisticsService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -62,8 +63,8 @@ class UserStatisticsControllerTest {
                     5L,
                     20L,
                     completedProblems,
-                    List.of("pinch", "pocket", "crimp"),
-                    List.of("balance", "dynamic", "sloper"),
+                    List.of(new ProblemTypeInfo(1L, "pinch"), new ProblemTypeInfo(2L, "pocket"), new ProblemTypeInfo(3L, "crimp")),
+                    List.of(new ProblemTypeInfo(5L, "balance"), new ProblemTypeInfo(6L, "dynamic"), new ProblemTypeInfo(4L, "sloper")),
                     null,
                     null,
                     false
@@ -84,10 +85,11 @@ class UserStatisticsControllerTest {
                     .andExpect(jsonPath("$.data.completedProblems.sloper").value(5))
                     .andExpect(jsonPath("$.data.completedProblems.balance").value(3))
                     .andExpect(jsonPath("$.data.completedProblems.dynamic").value(4))
-                    .andExpect(jsonPath("$.data.strength[0]").value("pinch"))
-                    .andExpect(jsonPath("$.data.strength[1]").value("pocket"))
-                    .andExpect(jsonPath("$.data.strength[2]").value("crimp"))
-                    .andExpect(jsonPath("$.data.focus[0]").value("balance"))
+                    .andExpect(jsonPath("$.data.strength[0].name").value("pinch"))
+                    .andExpect(jsonPath("$.data.strength[0].problemTypeId").value(1))
+                    .andExpect(jsonPath("$.data.strength[1].name").value("pocket"))
+                    .andExpect(jsonPath("$.data.strength[2].name").value("crimp"))
+                    .andExpect(jsonPath("$.data.focus[0].name").value("balance"))
                     .andExpect(jsonPath("$.data.aiChat").doesNotExist())
                     .andExpect(jsonPath("$.data.aiChatStatus").doesNotExist())
                     .andExpect(jsonPath("$.data.shouldConnectSse").value(false));

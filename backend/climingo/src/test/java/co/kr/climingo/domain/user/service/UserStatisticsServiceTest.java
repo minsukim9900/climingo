@@ -8,6 +8,7 @@ import co.kr.climingo.domain.climbing.history.repository.UserProblemCountReposit
 import co.kr.climingo.domain.climbing.history.repository.UserProblemRepository;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemTypeCountRepository;
 import co.kr.climingo.domain.user.dto.response.GetUserStatisticsResponse;
+import co.kr.climingo.domain.user.dto.response.ProblemTypeInfo;
 import co.kr.climingo.domain.user.entity.User;
 import co.kr.climingo.domain.user.repository.UserRepository;
 import org.junit.jupiter.api.DisplayName;
@@ -152,7 +153,8 @@ class UserStatisticsServiceTest {
 
             // then
             assertThat(response.strength()).hasSize(3);
-            assertThat(response.strength()).containsExactly("crimp", "pinch", "dynamic");
+            assertThat(response.strength()).extracting(ProblemTypeInfo::name)
+                    .containsExactly("crimp", "pinch", "dynamic");
         }
 
         @Test
@@ -184,7 +186,8 @@ class UserStatisticsServiceTest {
 
             // then
             assertThat(response.focus()).hasSize(3);
-            assertThat(response.focus()).containsExactly("sloper", "balance", "dynamic");
+            assertThat(response.focus()).extracting(ProblemTypeInfo::name)
+                    .containsExactly("sloper", "balance", "dynamic");
         }
 
         @Test
@@ -210,8 +213,8 @@ class UserStatisticsServiceTest {
             GetUserStatisticsResponse response = userStatisticsService.findUserStatistics(userId);
 
             // then
-            assertThat(response.strength()).doesNotContain("pinch");
-            assertThat(response.focus()).doesNotContain("pinch");
+            assertThat(response.strength()).extracting(ProblemTypeInfo::name).doesNotContain("pinch");
+            assertThat(response.focus()).extracting(ProblemTypeInfo::name).doesNotContain("pinch");
         }
 
         @Test
@@ -258,6 +261,6 @@ class UserStatisticsServiceTest {
 
     private TypeCountDto createProjection(String typeName, Long count) {
 
-        return new TypeCountDto(typeName, count);
+        return new TypeCountDto(null, typeName, count);
     }
 }
