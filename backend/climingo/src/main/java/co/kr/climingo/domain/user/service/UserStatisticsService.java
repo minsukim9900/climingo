@@ -3,7 +3,7 @@ package co.kr.climingo.domain.user.service;
 import co.kr.climingo.common.exception.ErrorCode;
 import co.kr.climingo.common.exception.GlobalException;
 import co.kr.climingo.domain.climbing.history.entity.ProblemStatus;
-import co.kr.climingo.domain.climbing.history.repository.TypeCountProjection;
+import co.kr.climingo.domain.climbing.history.repository.TypeCountDto;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemRepository;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemCountRepository;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemTypeCountRepository;
@@ -51,13 +51,13 @@ public class UserStatisticsService {
                 .sumTotalByUserAndSolvedDateBefore(user, historicalCutoffDate);
         long historicalMonthly = userProblemCountRepository
                 .sumMonthlyByUserAndSolvedDateBetween(user, firstDayOfMonth, historicalCutoffDate);
-        List<TypeCountProjection> historicalTypeCounts = userProblemTypeCountRepository
+        List<TypeCountDto> historicalTypeCounts = userProblemTypeCountRepository
                 .findTypeCountSumByUserAndSolvedDateBefore(user, historicalCutoffDate);
 
         // 마지막 배치 이후 실시간 데이터
         long realtimeCount = userProblemRepository.countByUserAndStatusAndCompletedAtBetween(
                 user, ProblemStatus.SUCCESS, lastBatchTime, now);
-        List<TypeCountProjection> realtimeTypeCounts = userProblemRepository
+        List<TypeCountDto> realtimeTypeCounts = userProblemRepository
                 .findTypeCountsByUserAndStatusAndCompletedAtBetween(
                         user, ProblemStatus.SUCCESS, lastBatchTime, now);
 
@@ -101,12 +101,12 @@ public class UserStatisticsService {
         return now.toLocalDate().atTime(BATCH_TIME);
     }
 
-    private void mergeTypeCounts(Map<ProblemTypeKey, Long> typeCountMap, List<TypeCountProjection> projections) {
+    private void mergeTypeCounts(Map<ProblemTypeKey, Long> typeCountMap, List<TypeCountDto> dtos) {
 
-        for (TypeCountProjection projection : projections) {
+        for (TypeCountDto dto : dtos) {
             try {
-                ProblemTypeKey key = ProblemTypeKey.valueOf(projection.getTypeName().toUpperCase());
-                typeCountMap.merge(key, projection.getCount(), Long::sum);
+                ProblemTypeKey key = ProblemTypeKey.valueOf(dto.typeName().toUpperCase());
+                typeCountMap.merge(key, dto.count(), Long::sum);
             } catch (IllegalArgumentException ignored) {
                 // 도메인에 없는 유형은 무시
             }
