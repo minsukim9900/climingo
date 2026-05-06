@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, computed_field, AliasChoices, Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -97,14 +97,6 @@ class Settings(BaseSettings):
     presigned_url_expire_seconds: int = Field(
         default=300, validation_alias="PRESIGNED_URL_EXPIRE_SECONDS"
     )
-
-    @computed_field
-    @property
-    def database_url(self) -> str:
-        return (
-            f"postgresql://{self.postgres_user}:{self.postgres_password}"
-            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
-        )
 
 
 @lru_cache
