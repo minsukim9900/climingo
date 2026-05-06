@@ -2,10 +2,14 @@ import type { AdminRoute } from "@/entities/admin-wall";
 import { AdminRouteCard } from "@/entities/admin-wall";
 
 interface RouteListSectionProps {
+  onDeleteRoute: (routeId: string) => void;
   routes: AdminRoute[];
 }
 
-export function RouteListSection({ routes }: RouteListSectionProps) {
+export function RouteListSection({
+  onDeleteRoute,
+  routes,
+}: RouteListSectionProps) {
   return (
     <section className="space-y-4">
       <div className="flex items-end justify-between gap-4">
@@ -15,7 +19,7 @@ export function RouteListSection({ routes }: RouteListSectionProps) {
         />
         <RouteCountBadge count={routes.length} />
       </div>
-      <RouteList routes={routes} />
+      <RouteList onDeleteRoute={onDeleteRoute} routes={routes} />
     </section>
   );
 }
@@ -47,7 +51,13 @@ function RouteCountBadge({ count }: { count: number }) {
   );
 }
 
-function RouteList({ routes }: { routes: AdminRoute[] }) {
+function RouteList({
+  onDeleteRoute,
+  routes,
+}: {
+  onDeleteRoute: (routeId: string) => void;
+  routes: AdminRoute[];
+}) {
   if (routes.length === 0) {
     return <EmptyRouteList />;
   }
@@ -55,7 +65,11 @@ function RouteList({ routes }: { routes: AdminRoute[] }) {
   return (
     <div className="grid gap-3">
       {routes.map((route) => (
-        <AdminRouteCard key={route.id} route={route} />
+        <AdminRouteCard
+          key={route.id}
+          onDelete={() => onDeleteRoute(route.id)}
+          route={route}
+        />
       ))}
     </div>
   );

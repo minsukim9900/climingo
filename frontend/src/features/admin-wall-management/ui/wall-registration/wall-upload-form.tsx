@@ -2,18 +2,14 @@ import { Button } from "@/shared/ui";
 
 import {
   WallAngleImagesStep,
-  WallCenterStep,
   WallRepresentativeImageStep,
 } from "./wall-upload-steps";
 
 interface WallUploadFormProps {
   angleImages: File[];
   canSubmit: boolean;
-  centerName: string;
-  hasAngleImages: boolean;
   hasRepresentativeImage: boolean;
   onAngleImagesChange: (files: File[]) => void;
-  onCenterNameChange: (value: string) => void;
   onRepresentativeImagesChange: (files: File[]) => void;
   onSubmit: () => void;
   representativeImages: File[];
@@ -22,11 +18,8 @@ interface WallUploadFormProps {
 export function WallUploadForm({
   angleImages,
   canSubmit,
-  centerName,
-  hasAngleImages,
   hasRepresentativeImage,
   onAngleImagesChange,
-  onCenterNameChange,
   onRepresentativeImagesChange,
   onSubmit,
   representativeImages,
@@ -49,11 +42,6 @@ export function WallUploadForm({
         disabled={!hasRepresentativeImage}
         files={angleImages}
         onFilesChange={onAngleImagesChange}
-      />
-      <WallCenterStep
-        disabled={!hasAngleImages}
-        onValueChange={onCenterNameChange}
-        value={centerName}
       />
       <SubmitWallButton disabled={!canSubmit} />
     </form>

@@ -14,26 +14,22 @@ import {
 interface RouteUploadPayload {
   imageCount: number;
   level: number;
-  name: string;
+  thumbnailUrl: string;
 }
 
 interface RouteRegistrationFormProps {
-  nextRouteName: string;
   onUpload: (payload: RouteUploadPayload) => void;
 }
 
-export function RouteRegistrationForm({
-  nextRouteName,
-  onUpload,
-}: RouteRegistrationFormProps) {
+export function RouteRegistrationForm({ onUpload }: RouteRegistrationFormProps) {
   const [representativeImages, setRepresentativeImages] = useState<File[]>([]);
   const [angleImages, setAngleImages] = useState<File[]>([]);
   const [level, setLevel] = useState("");
-  const [uploadedRouteName, setUploadedRouteName] = useState("");
+  const [isUploadComplete, setIsUploadComplete] = useState(false);
   const hasRepresentativeImage = representativeImages.length > 0;
   const hasAngleImages = angleImages.length > 0;
-  const canSubmit =
-    hasRepresentativeImage && hasAngleImages && level.length > 0;
+  const canSelectLevel = hasRepresentativeImage && hasAngleImages;
+  const canSubmit = canSelectLevel && level.length > 0;
 
   return (
     <form
@@ -45,15 +41,15 @@ export function RouteRegistrationForm({
         onUpload({
           imageCount: representativeImages.length + angleImages.length,
           level: Number(level),
-          name: nextRouteName,
+          thumbnailUrl: URL.createObjectURL(representativeImages[0]),
         });
-        setUploadedRouteName(nextRouteName);
+        setIsUploadComplete(true);
         setRepresentativeImages([]);
         setAngleImages([]);
         setLevel("");
       }}
     >
-      <RouteRegistrationHeader nextRouteName={nextRouteName} />
+      <RouteRegistrationHeader />
       <TopRepresentativeImageField
         files={representativeImages}
         onFilesChange={setRepresentativeImages}
@@ -64,11 +60,11 @@ export function RouteRegistrationForm({
         onFilesChange={setAngleImages}
       />
       <RouteLevelField
-        disabled={!hasAngleImages}
+        disabled={!canSelectLevel}
         onValueChange={setLevel}
         value={level}
       />
-      <RouteUploadMessage routeName={uploadedRouteName} />
+      <RouteUploadMessage show={isUploadComplete} />
       <SubmitRouteButton disabled={!canSubmit} />
     </form>
   );

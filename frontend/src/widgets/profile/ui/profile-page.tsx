@@ -12,7 +12,7 @@ export function ProfilePage() {
   return (
     <ProfileShell>
       <ProfileHeader />
-      <ProfileMenu onAdminClick={() => router.push("/admin/walls")} />
+      <ProfileMenu onAdminClick={() => router.push("/admin/centers")} />
     </ProfileShell>
   );
 }

@@ -10,20 +10,16 @@ import {
 
 import { ImageUploadField } from "../shared/image-upload-field";
 
-const routeLevels = Array.from({ length: 11 }, (_, index) => String(index + 1));
+const routeLevels = Array.from({ length: 12 }, (_, index) => String(index + 1));
 
-export function RouteRegistrationHeader({
-  nextRouteName,
-}: {
-  nextRouteName: string;
-}) {
+export function RouteRegistrationHeader() {
   return (
     <div>
       <p className="text-sm leading-5 font-semibold text-(--color-semantic-brand-primary)">
-        다음 등록 루트
+        루트 등록
       </p>
       <h2 className="mt-1 text-xl leading-7 font-semibold text-(--color-semantic-text-neutral-primary)">
-        {nextRouteName}
+        TOP 이미지 업로드
       </h2>
     </div>
   );
@@ -80,7 +76,7 @@ export function RouteLevelField({
     <SelectField label="루트 난이도">
       <Select disabled={disabled} onValueChange={onValueChange} value={value}>
         <SelectTrigger aria-label="루트 난이도 선택">
-          <SelectValue placeholder="난이도 1~11" />
+          <SelectValue placeholder="난이도 1~12" />
         </SelectTrigger>
         <SelectContent>
           {routeLevels.map((routeLevel) => (
@@ -94,14 +90,14 @@ export function RouteLevelField({
   );
 }
 
-export function RouteUploadMessage({ routeName }: { routeName: string }) {
-  if (!routeName) {
+export function RouteUploadMessage({ show }: { show: boolean }) {
+  if (!show) {
     return null;
   }
 
   return (
     <p className="rounded-2xl bg-(--color-semantic-surface-container-muted) px-4 py-3 text-sm leading-5 text-(--color-semantic-brand-primary)">
-      {routeName} 등록이 완료됐어요. 다음 루트를 이어서 등록할 수 있어요.
+      루트 등록이 완료됐어요. 다음 루트를 이어서 등록할 수 있어요.
     </p>
   );
 }

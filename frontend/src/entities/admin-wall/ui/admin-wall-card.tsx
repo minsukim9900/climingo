@@ -39,7 +39,7 @@ function WallThumbnailCaption({ wall }: { wall: AdminWall }) {
   return (
     <div className="absolute inset-x-0 bottom-0 p-4 text-white">
       <p className="text-lg leading-6 font-semibold drop-shadow-sm">
-        {wall.gymName}
+        ID: {wall.id}
       </p>
       <p className="mt-1 text-sm leading-5 text-white/85">
         벽 사진 {wall.imageCount}장 · 루트 {wall.routeCount}개

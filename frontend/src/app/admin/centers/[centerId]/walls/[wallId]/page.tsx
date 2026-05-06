@@ -2,12 +2,13 @@ import { AdminWallDetailPage } from "@/widgets/admin-walls";
 
 interface PageProps {
   params: Promise<{
+    centerId: string;
     wallId: string;
   }>;
 }
 
 export default async function Page({ params }: PageProps) {
-  const { wallId } = await params;
+  const { centerId, wallId } = await params;
 
-  return <AdminWallDetailPage wallId={wallId} />;
+  return <AdminWallDetailPage centerId={centerId} wallId={wallId} />;
 }

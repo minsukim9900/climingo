@@ -10,7 +10,7 @@ export function AdminWallNotFound() {
           벽 정보를 찾을 수 없어요
         </h1>
         <Button asChild className="mt-6" shape="pill">
-          <Link href="/admin/walls">벽 목록으로 이동</Link>
+          <Link href="/admin/centers">암장 목록으로 이동</Link>
         </Button>
       </div>
     </main>

@@ -4,11 +4,11 @@ import { Plus } from "lucide-react";
 
 import { Button } from "@/shared/ui";
 
-export function NewWallLink() {
+export function NewCenterLink() {
   return (
     <Button asChild shape="pill" size="sm">
-      <Link href="/admin/walls/new">
-        <Plus className="size-4" />새 벽
+      <Link href="/admin/centers/new">
+        <Plus className="size-4" />새 암장
       </Link>
     </Button>
   );

@@ -7,27 +7,28 @@ import { useState } from "react";
 import { UploadSuccessDialog } from "./upload-success-dialog";
 import { WallUploadForm } from "./wall-upload-form";
 
-export function WallRegistrationForm() {
+interface WallRegistrationFormProps {
+  returnHref: string;
+}
+
+export function WallRegistrationForm({
+  returnHref,
+}: WallRegistrationFormProps) {
   const router = useRouter();
   const [representativeImages, setRepresentativeImages] = useState<File[]>([]);
   const [angleImages, setAngleImages] = useState<File[]>([]);
-  const [centerName, setCenterName] = useState("");
   const [successOpen, setSuccessOpen] = useState(false);
   const hasRepresentativeImage = representativeImages.length > 0;
   const hasAngleImages = angleImages.length > 0;
-  const canSubmit =
-    hasRepresentativeImage && hasAngleImages && centerName.trim().length > 0;
+  const canSubmit = hasRepresentativeImage && hasAngleImages;
 
   return (
     <>
       <WallUploadForm
         angleImages={angleImages}
         canSubmit={canSubmit}
-        centerName={centerName}
-        hasAngleImages={hasAngleImages}
         hasRepresentativeImage={hasRepresentativeImage}
         onAngleImagesChange={setAngleImages}
-        onCenterNameChange={setCenterName}
         onRepresentativeImagesChange={setRepresentativeImages}
         onSubmit={() => setSuccessOpen(true)}
         representativeImages={representativeImages}
@@ -35,7 +36,7 @@ export function WallRegistrationForm() {
 
       <UploadSuccessDialog
         open={successOpen}
-        onConfirm={() => router.push("/admin/walls")}
+        onConfirm={() => router.push(returnHref)}
       />
     </>
   );

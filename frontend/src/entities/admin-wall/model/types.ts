@@ -1,4 +1,5 @@
 export interface AdminWall {
+  centerId: string;
   gymName: string;
   id: string;
   imageCount: number;
@@ -11,7 +12,6 @@ export interface AdminRoute {
   id: string;
   imageCount: number;
   level: number;
-  name: string;
   thumbnailClassName?: string;
   thumbnailUrl?: string;
 }

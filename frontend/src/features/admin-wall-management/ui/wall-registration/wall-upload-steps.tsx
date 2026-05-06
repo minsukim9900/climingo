@@ -1,14 +1,6 @@
 import type * as React from "react";
 
-import { ClimbingCenterCombobox } from "../shared/climbing-center-combobox";
 import { ImageUploadField } from "../shared/image-upload-field";
-
-const initialCenterOptions = [
-  "더클라임 강남",
-  "클라이밍파크 신논현점",
-  "더클라임 사당",
-  "서울숲 클라이밍",
-];
 
 export function WallRepresentativeImageStep({
   files,
@@ -47,27 +39,6 @@ export function WallAngleImagesStep({
         multiple
         onFilesChange={onFilesChange}
         title="여러 각도의 벽 사진"
-      />
-    </FormStepSection>
-  );
-}
-
-export function WallCenterStep({
-  disabled,
-  onValueChange,
-  value,
-}: {
-  disabled: boolean;
-  onValueChange: (value: string) => void;
-  value: string;
-}) {
-  return (
-    <FormStepSection stepLabel="3단계">
-      <ClimbingCenterCombobox
-        disabled={disabled}
-        initialOptions={initialCenterOptions}
-        onValueChange={onValueChange}
-        value={value}
       />
     </FormStepSection>
   );
