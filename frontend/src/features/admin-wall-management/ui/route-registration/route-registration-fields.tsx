@@ -10,7 +10,7 @@ import {
 
 import { ImageUploadField } from "../shared/image-upload-field";
 
-const routeLevels = Array.from({ length: 12 }, (_, index) => String(index + 1));
+const routeLevels = Array.from({ length: 11 }, (_, index) => String(index + 1));
 
 export function RouteRegistrationHeader() {
   return (
@@ -76,7 +76,7 @@ export function RouteLevelField({
     <SelectField label="루트 난이도">
       <Select disabled={disabled} onValueChange={onValueChange} value={value}>
         <SelectTrigger aria-label="루트 난이도 선택">
-          <SelectValue placeholder="난이도 1~12" />
+          <SelectValue placeholder="난이도 1~11" />
         </SelectTrigger>
         <SelectContent>
           {routeLevels.map((routeLevel) => (
