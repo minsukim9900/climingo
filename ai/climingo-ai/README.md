@@ -1,6 +1,6 @@
 # climingo-ai
 
-Climingo Spring backend에서 호출하는 FastAPI AI 서버입니다. 이 서버는 Presigned URL을 발급하거나 업로드 완료를 직접 처리하지 않습니다. Spring이 업로드 흐름을 소유하고, FastAPI는 Spring이 전달한 `objectKey`로 이미 업로드된 미디어를 읽어 AI 작업을 수행합니다.
+Climingo Spring backend에서 호출하는 FastAPI AI 서버입니다. 클라이언트 업로드 흐름 (PUT presigned URL 발급 + 업로드 완료 통지) 은 Spring 이 소유합니다. FastAPI 는 Spring 이 전달한 `objectKey` 로 이미 업로드된 미디어를 읽어 AI 작업을 수행하며, 외부 GPU 로 inference 를 위임할 때 (예: NLF body embedding 의 Colab cloudflared tunnel) 만 단기 GET presigned URL 을 자체 발급해 S3 자격증명을 외부에 노출하지 않습니다.
 
 ## 요청 흐름
 
@@ -12,7 +12,7 @@ Climingo Spring backend에서 호출하는 FastAPI AI 서버입니다. 이 서�
 6. FastAPI -> Storage: read media by `objectKey`
 7. FastAPI: run embedding/search/classification and respond
 
-DB 스키마와 실제 모델 파이프라인이 확정되기 전까지는 결정적 stub 결과를 반환합니다. 저장 위치는 서비스 코드의 TODO 지점에 연결하면 됩니다.
+`/ai/body-embedding` 은 NLF (Sárándi & Pons-Moll, NeurIPS 2024) TorchScript 모델로 7-dim body shape vector 를 추출해 PostgreSQL pgvector 컬럼에 직접 적재합니다. 다른 endpoint 는 모델 파이프라인이 확정되기 전까지는 결정적 stub 결과를 반환합니다.
 
 ## 공개 API
 

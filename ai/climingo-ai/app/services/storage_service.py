@@ -6,6 +6,9 @@ receives object keys from Spring, then reads the already-uploaded media.
 
 from __future__ import annotations
 
+import os
+import shutil
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -182,6 +185,122 @@ class StorageService:
     @staticmethod
     def _client_error_message(exc: ClientError) -> str:
         return str(exc.response.get("Error", {}).get("Message", exc))
+
+    def download_to_tempfile(self, object_key: str) -> Path:
+        """Full media bytes 를 임시 파일로 다운로드 (local NLF inference 용).
+
+        호출자는 처리 후 path.unlink(missing_ok=True) 로 즉시 폐기 책임.
+        명세 ai body-embedding 'line 8' — 사진은 처리 후 즉시 폐기.
+        """
+        normalized_key = self._normalize_object_key(object_key)
+
+        Path(self._settings.media_temp_dir).mkdir(parents=True, exist_ok=True)
+        fd, tmp_path_str = tempfile.mkstemp(
+            prefix="nlf_body_", dir=self._settings.media_temp_dir
+        )
+        os.close(fd)
+        tmp_path = Path(tmp_path_str)
+
+        try:
+            if self._settings.storage_backend == "local":
+                self._download_local_to_path(normalized_key, tmp_path)
+            else:
+                self._download_s3_to_path(normalized_key, tmp_path)
+        except Exception:
+            tmp_path.unlink(missing_ok=True)
+            raise
+
+        return tmp_path
+
+    def _download_local_to_path(self, object_key: str, dest: Path) -> None:
+        object_path = (self._local_root / object_key).resolve()
+        try:
+            object_path.relative_to(self._local_root)
+        except ValueError as exc:
+            raise AiServiceException(
+                status_code=400,
+                code="OBJECT_KEY_INVALID",
+                message="objectKey points outside MEDIA_LOCAL_ROOT.",
+            ) from exc
+        if not object_path.exists() or not object_path.is_file():
+            raise AiServiceException(
+                status_code=404,
+                code="MEDIA_OBJECT_NOT_FOUND",
+                message="Media object was not found for the given objectKey.",
+            )
+        shutil.copyfile(object_path, dest)
+
+    def _download_s3_to_path(self, object_key: str, dest: Path) -> None:
+        if not self._settings.s3_bucket:
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_NOT_CONFIGURED",
+                message="S3_BUCKET must be set when STORAGE_BACKEND=s3.",
+            )
+        if self._s3_client is None:
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_NOT_CONFIGURED",
+                message="S3 client is not configured.",
+            )
+        try:
+            self._s3_client.download_file(
+                Bucket=self._settings.s3_bucket,
+                Key=object_key,
+                Filename=str(dest),
+            )
+        except ClientError as exc:
+            if self._is_not_found(exc):
+                raise AiServiceException(
+                    status_code=404,
+                    code="MEDIA_OBJECT_NOT_FOUND",
+                    message="Media object was not found for the given objectKey.",
+                ) from exc
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_READ_FAILED",
+                message=f"Failed to download media object: {self._client_error_message(exc)}",
+            ) from exc
+
+    def generate_presigned_get_url(
+        self,
+        object_key: str,
+        expires_seconds: int | None = None,
+    ) -> str:
+        """Outbound NLF inference 위임용 GET presigned URL 발급.
+
+        Spring 이 client 업로드용 PUT presigned URL 을 소유하고, FastAPI 는
+        외부 GPU (Colab cloudflared tunnel) 로 inference 위임 시 별도의
+        GET presigned URL 을 발급해 (S3 cred 노출 X) outbound 호출에 사용함.
+        """
+        if self._settings.storage_backend == "local":
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_NOT_CONFIGURED",
+                message="generate_presigned_get_url requires STORAGE_BACKEND=s3.",
+            )
+        if not self._settings.s3_bucket or self._s3_client is None:
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_NOT_CONFIGURED",
+                message="S3 bucket and client must be configured for presigned URL.",
+            )
+
+        normalized_key = self._normalize_object_key(object_key)
+        expires = expires_seconds or self._settings.presigned_url_expire_seconds
+
+        try:
+            return self._s3_client.generate_presigned_url(
+                ClientMethod="get_object",
+                Params={"Bucket": self._settings.s3_bucket, "Key": normalized_key},
+                ExpiresIn=expires,
+            )
+        except ClientError as exc:
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_READ_FAILED",
+                message=f"Failed to generate presigned URL: {self._client_error_message(exc)}",
+            ) from exc
 
 
 def get_storage_service() -> StorageService:
