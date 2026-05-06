@@ -4,6 +4,7 @@ from app.schemas.common import OkResponse
 
 
 class ClimbingWallImageInput(BaseModel):
+    climbingCenterWallId: int | None = Field(default=None, ge=1)
     climbingCenterWallImageId: int = Field(..., ge=1)
     objectKey: str = Field(..., min_length=1)
 
@@ -15,10 +16,12 @@ class WallEmbeddingRequest(BaseModel):
                 {
                     "climbingWallImages": [
                         {
+                            "climbingCenterWallId": 1,
                             "climbingCenterWallImageId": 101,
                             "objectKey": "images/walls/1/101/front-uuid.png",
                         },
                         {
+                            "climbingCenterWallId": 1,
                             "climbingCenterWallImageId": 102,
                             "objectKey": "images/walls/1/102/left-uuid.png",
                         },
@@ -52,6 +55,7 @@ class WallSearchRequest(BaseModel):
 class WallSearchData(BaseModel):
     climbingCenterWallId: int
     wallImageObjectKey: str
+    matchScore: float = Field(..., ge=0, le=1)
 
 
 class WallSearchResponse(OkResponse):

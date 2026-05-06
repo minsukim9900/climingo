@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, computed_field
+from pydantic import Field, computed_field, AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -34,6 +34,25 @@ class Settings(BaseSettings):
     )
     request_timeout_seconds: int = Field(
         default=60, validation_alias="REQUEST_TIMEOUT_SECONDS"
+    )
+    database_url: str = Field(
+        default="",
+        validation_alias=AliasChoices("DATABASE_URL", "PGVECTOR_URL"),
+    )
+    database_auto_init: bool = Field(
+        default=True, validation_alias="DATABASE_AUTO_INIT"
+    )
+    embedding_backend: Literal["grid"] = Field(
+        default="grid", validation_alias="EMBEDDING_BACKEND"
+    )
+    embedding_dimensions: int = Field(
+        default=768, validation_alias="EMBEDDING_DIMENSIONS"
+    )
+    image_embedding_max_bytes: int = Field(
+        default=20_971_520, validation_alias="IMAGE_EMBEDDING_MAX_BYTES"
+    )
+    wall_search_min_score: float = Field(
+        default=0.7, validation_alias="WALL_SEARCH_MIN_SCORE"
     )
     storage_backend: Literal["local", "s3"] = Field(
         default="s3", validation_alias="STORAGE_BACKEND"

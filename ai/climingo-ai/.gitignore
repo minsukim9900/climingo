@@ -15,6 +15,7 @@ venv/
 .env.local
 .env.development
 .env.production
+!.env.*.example
 
 # Test and coverage output
 .coverage
