@@ -6,6 +6,7 @@ import co.kr.climingo.domain.user.dto.request.UpdateHeightRequest;
 import co.kr.climingo.domain.user.dto.request.UpdateNicknameRequest;
 import co.kr.climingo.domain.user.dto.request.UpdateReachRequest;
 import co.kr.climingo.domain.user.dto.request.UpdateWeightRequest;
+import co.kr.climingo.domain.user.dto.response.GetUserProfileResponse;
 import co.kr.climingo.domain.user.entity.User;
 import co.kr.climingo.domain.user.repository.UserRepository;
 import co.kr.climingo.domain.user.util.NicknameReservationUtil;
@@ -20,6 +21,11 @@ public class UserProfileService {
 
     private final UserRepository userRepository;
     private final NicknameReservationUtil nicknameReservationUtil;
+
+    public GetUserProfileResponse getUserProfile(Long userId){
+        User user = findUserOrThrow(userId);
+        return GetUserProfileResponse.of(user);
+    }
 
     @Transactional
     public void updateNickname(Long userId, UpdateNicknameRequest request) {
