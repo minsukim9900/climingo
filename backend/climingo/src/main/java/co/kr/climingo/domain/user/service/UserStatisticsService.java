@@ -4,8 +4,8 @@ import co.kr.climingo.common.exception.ErrorCode;
 import co.kr.climingo.common.exception.GlobalException;
 import co.kr.climingo.domain.climbing.history.entity.ProblemStatus;
 import co.kr.climingo.domain.climbing.history.repository.TypeCountDto;
-import co.kr.climingo.domain.climbing.history.repository.UserProblemRepository;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemCountRepository;
+import co.kr.climingo.domain.climbing.history.repository.UserProblemRepository;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemTypeCountRepository;
 import co.kr.climingo.domain.climbing.problemtype.entity.ProblemTypeKey;
 import co.kr.climingo.domain.user.dto.response.GetUserStatisticsResponse;
@@ -18,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -28,8 +27,6 @@ import java.util.Map;
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class UserStatisticsService {
-
-    private static final LocalTime BATCH_TIME = LocalTime.of(2, 0);
 
     private final UserRepository userRepository;
     private final UserProblemRepository userProblemRepository;
@@ -41,25 +38,25 @@ public class UserStatisticsService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
 
+        LocalDate today = LocalDate.now();
+        LocalDate firstDayOfMonth = today.withDayOfMonth(1);
+        LocalDateTime todayStart = today.atStartOfDay();
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime lastBatchTime = resolveLastBatchTime(now);
-        LocalDate historicalCutoffDate = lastBatchTime.toLocalDate();
-        LocalDate firstDayOfMonth = now.toLocalDate().withDayOfMonth(1);
 
-        // 배치 처리된 집계 (DB에서 직접 합산)
+        // 배치 처리된 집계 (오늘 이전까지)
         long historicalTotal = userProblemCountRepository
-                .sumTotalByUserAndSolvedDateBefore(user, historicalCutoffDate);
+                .sumTotalByUserAndSolvedDateBefore(user, today);
         long historicalMonthly = userProblemCountRepository
-                .sumMonthlyByUserAndSolvedDateBetween(user, firstDayOfMonth, historicalCutoffDate);
+                .sumMonthlyByUserAndSolvedDateBetween(user, firstDayOfMonth, today);
         List<TypeCountDto> historicalTypeCounts = userProblemTypeCountRepository
-                .findTypeCountSumByUserAndSolvedDateBefore(user, historicalCutoffDate);
+                .findTypeCountSumByUserAndSolvedDateBefore(user, today);
 
-        // 마지막 배치 이후 실시간 데이터
+        // 오늘 실시간 데이터
         long realtimeCount = userProblemRepository.countByUserAndStatusAndCompletedAtBetween(
-                user, ProblemStatus.SUCCESS, lastBatchTime, now);
+                user, ProblemStatus.SUCCESS, todayStart, now);
         List<TypeCountDto> realtimeTypeCounts = userProblemRepository
                 .findTypeCountsByUserAndStatusAndCompletedAtBetween(
-                        user, ProblemStatus.SUCCESS, lastBatchTime, now);
+                        user, ProblemStatus.SUCCESS, todayStart, now);
 
         long totalCount = historicalTotal + realtimeCount;
         long monthlyCount = historicalMonthly + realtimeCount;
@@ -89,16 +86,6 @@ public class UserStatisticsService {
                 .toList();
 
         return GetUserStatisticsResponse.of(user, totalCount, monthlyCount, completedProblems, strength, focus);
-    }
-
-    // 새벽 2시 기준으로 마지막 배치 실행 시간 계산
-    private LocalDateTime resolveLastBatchTime(LocalDateTime now) {
-
-        if (now.toLocalTime().isBefore(BATCH_TIME)) {
-            return now.toLocalDate().minusDays(1).atTime(BATCH_TIME);
-        }
-
-        return now.toLocalDate().atTime(BATCH_TIME);
     }
 
     private void mergeTypeCounts(Map<ProblemTypeKey, Long> typeCountMap, List<TypeCountDto> dtos) {
