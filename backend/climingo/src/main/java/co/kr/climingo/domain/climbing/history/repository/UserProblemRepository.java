@@ -5,14 +5,34 @@ import co.kr.climingo.domain.climbing.history.entity.UserProblem;
 import co.kr.climingo.domain.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.util.List;
 
 public interface UserProblemRepository extends JpaRepository<UserProblem, Long>, UserProblemRepositoryCustom {
 
-    long countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(
+    long countByUserAndStatusAndCompletedDate(
             User user,
             ProblemStatus status,
-            LocalDateTime from,
-            LocalDateTime to
+            LocalDate completedDate
+    );
+
+    long countByUserAndStatusAndCompletedDateBetween(
+            User user,
+            ProblemStatus status,
+            LocalDate from,
+            LocalDate to
+    );
+
+    List<UserProblem> findByUserIdAndStatusAndCompletedDate(
+            Long userId,
+            ProblemStatus status,
+            LocalDate completedDate
+    );
+
+    List<UserProblem> findByUserIdAndStatusAndCompletedDateBetween(
+            Long userId,
+            ProblemStatus status,
+            LocalDate from,
+            LocalDate to
     );
 }
