@@ -20,6 +20,7 @@ public class UserProfileController {
 
     private final UserProfileService userProfileService;
 
+    @GetMapping()
     public ResponseBody<GetUserProfileResponse> getProfile(
             @AuthenticationPrincipal Long userId
     ){
