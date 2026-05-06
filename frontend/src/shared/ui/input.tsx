@@ -1,0 +1,92 @@
+import * as React from "react";
+
+import { cn } from "@/shared/lib/cn";
+
+const inputFieldBase =
+  "flex h-(--spacing-component-input-height) w-full items-center gap-3 rounded-(--radius-component-input-card) border bg-(--color-component-input-card-background) px-4 transition-colors focus-within:border-(--color-component-input-border-focus) focus-within:border-2";
+const inputFieldDefault = "border-(--color-component-input-border-default)";
+const inputFieldError = "border-(--color-component-input-border-error)";
+const inputLabel =
+  "text-(--color-semantic-text-neutral-primary) [font-family:var(--font-input-label)] [font-weight:var(--font-weight-input-label)] text-(length:--text-input-label) leading-(--leading-input-label)";
+const inputElementBase =
+  "w-full border-0 bg-transparent text-(--color-component-input-text) [font-family:var(--font-input-label)] [font-weight:var(--font-weight-regular)] text-(length:--text-md) leading-(--leading-md) outline-none placeholder:text-(--color-component-input-placeholder)";
+const inputMessageDefault = "text-(--color-component-input-helper)";
+const inputMessageError = "text-(--color-component-input-error)";
+const inputMessage =
+  "[font-family:var(--font-input-helper)] [font-weight:var(--font-weight-input-helper)] text-(length:--text-input-helper) leading-(--leading-input-helper)";
+
+export interface InputProps extends Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  "size"
+> {
+  error?: string;
+  helperText?: string;
+  label?: string;
+  leading?: React.ReactNode;
+  trailing?: React.ReactNode;
+}
+
+export const Input = React.forwardRef<HTMLInputElement, InputProps>(
+  (
+    {
+      className,
+      error,
+      helperText,
+      id,
+      label,
+      leading,
+      trailing,
+      type = "text",
+      ...props
+    },
+    ref,
+  ) => {
+    const message = error ?? helperText;
+
+    return (
+      <div className="flex w-full flex-col gap-1.5">
+        {label ? (
+          <label className={inputLabel} htmlFor={id}>
+            {label}
+          </label>
+        ) : null}
+        <div
+          className={cn(
+            inputFieldBase,
+            error ? inputFieldError : inputFieldDefault,
+          )}
+        >
+          {leading ? (
+            <span className="text-(--color-component-input-icon)">
+              {leading}
+            </span>
+          ) : null}
+          <input
+            ref={ref}
+            className={cn(inputElementBase, className)}
+            id={id}
+            type={type}
+            {...props}
+          />
+          {trailing ? (
+            <span className="text-(--color-component-input-icon)">
+              {trailing}
+            </span>
+          ) : null}
+        </div>
+        {message ? (
+          <p
+            className={cn(
+              inputMessage,
+              error ? inputMessageError : inputMessageDefault,
+            )}
+          >
+            {message}
+          </p>
+        ) : null}
+      </div>
+    );
+  },
+);
+
+Input.displayName = "Input";

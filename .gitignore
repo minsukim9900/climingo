@@ -74,7 +74,6 @@ docker-compose.override.yml
 ################################
 postgres-data/
 postgres-test-data/
-*.sql
 
 ################################
 # 🔹 Redis
@@ -86,3 +85,4 @@ dump.rdb
 ################################
 *.swp
 *.swo
+frontend/storybook-static

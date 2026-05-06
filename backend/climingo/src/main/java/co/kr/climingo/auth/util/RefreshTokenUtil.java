@@ -2,6 +2,7 @@ package co.kr.climingo.auth.util;
 
 import co.kr.climingo.auth.AuthConstants;
 import co.kr.climingo.auth.dto.response.RefreshTokenValueResponse;
+import co.kr.climingo.domain.user.entity.Role;
 import co.kr.climingo.domain.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,7 +27,7 @@ public class RefreshTokenUtil {
         return AuthConstants.REDIS_REFRESH_TOKEN_PREFIX + tokenHash;
     }
 
-    public void save(Long userId, User.Role role, String tokenHash) {
+    public void save(Long userId, Role role, String tokenHash) {
         String key = buildKey(tokenHash);
         String json = writeJson(RefreshTokenValueResponse.builder()
                 .userId(userId)

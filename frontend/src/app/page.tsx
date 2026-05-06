@@ -1,5 +1,5 @@
-import { HomePage } from "@/widgets/home";
+import { RouteFindingPage } from "@/widgets/route-finding";
 
 export default function Page() {
-  return <HomePage />;
+  return <RouteFindingPage />;
 }

@@ -8,6 +8,7 @@ import co.kr.climingo.domain.user.dto.request.UpdateReachRequest;
 import co.kr.climingo.domain.user.dto.request.UpdateWeightRequest;
 import co.kr.climingo.domain.user.entity.User;
 import co.kr.climingo.domain.user.repository.UserRepository;
+import co.kr.climingo.domain.user.util.NicknameReservationUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,18 +19,25 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserProfileService {
 
     private final UserRepository userRepository;
+    private final NicknameReservationUtil nicknameReservationUtil;
 
     @Transactional
     public void updateNickname(Long userId, UpdateNicknameRequest request) {
 
         User user = findUserOrThrow(userId);
 
-        if (!request.nickname().equals(user.getNickname())
-                && userRepository.existsByNickname(request.nickname())) {
+        String newNickname = request.nickname();
+        boolean isSameAsCurrentNickname = newNickname.equals(user.getNickname());
+
+        if (!isSameAsCurrentNickname && userRepository.existsByNickname(newNickname)) {
             throw new GlobalException(ErrorCode.DUPLICATE_NICKNAME);
         }
 
-        user.updateNickname(request.nickname());
+        if (!isSameAsCurrentNickname && nicknameReservationUtil.isReservedByOther(newNickname, userId)) {
+            throw new GlobalException(ErrorCode.DUPLICATE_NICKNAME);
+        }
+
+        user.updateNickname(newNickname);
     }
 
     @Transactional
