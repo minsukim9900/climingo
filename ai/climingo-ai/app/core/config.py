@@ -1,8 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import AliasChoices
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -76,6 +75,30 @@ class Settings(BaseSettings):
     s3_bucket: str = Field(default="", validation_alias="S3_BUCKET")
     s3_addressing_style: Literal["path", "virtual"] = Field(
         default="path", validation_alias="S3_ADDRESSING_STYLE"
+    )
+
+    postgres_host: str = Field(default="localhost", validation_alias="POSTGRES_HOST")
+    postgres_port: int = Field(default=5432, validation_alias="POSTGRES_PORT")
+    postgres_db: str = Field(default="climingo", validation_alias="POSTGRES_DB")
+    postgres_user: str = Field(default="climingo", validation_alias="POSTGRES_USER")
+    postgres_password: str = Field(default="", validation_alias="POSTGRES_PASSWORD")
+
+    nlf_backend: Literal["remote", "local"] = Field(
+        default="remote", validation_alias="NLF_BACKEND"
+    )
+    nlf_remote_input: Literal["url", "bytes"] = Field(
+        default="url", validation_alias="NLF_REMOTE_INPUT"
+    )
+    nlf_remote_url: str = Field(default="", validation_alias="NLF_REMOTE_URL")
+    nlf_model_path: str = Field(
+        default="/models/nlf_l_multi.torchscript",
+        validation_alias="NLF_MODEL_PATH",
+    )
+    nlf_device: Literal["cuda", "cpu"] = Field(
+        default="cuda", validation_alias="NLF_DEVICE"
+    )
+    presigned_url_expire_seconds: int = Field(
+        default=300, validation_alias="PRESIGNED_URL_EXPIRE_SECONDS"
     )
 
 

@@ -26,8 +26,10 @@ def create_app() -> FastAPI:
         summary="Climingo AI orchestration service",
         description=(
             "Receives objectKey-based AI jobs from the Spring backend. "
-            "Spring issues presigned URLs and records upload completion; "
-            "FastAPI only reads the uploaded media and runs AI processing."
+            "Spring owns client-upload (PUT) presigned URLs and upload completion. "
+            "FastAPI reads media by objectKey, runs AI processing, and "
+            "(for outbound inference delegation — e.g. NLF body embedding via Colab GPU) "
+            "issues short-lived GET presigned URLs so S3 credentials never leave the AI service."
         ),
         lifespan=lifespan,
     )
