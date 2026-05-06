@@ -1,6 +1,7 @@
 package co.kr.climingo.domain.climbing.history.controller;
 
 import co.kr.climingo.common.response.ResponseBody;
+import co.kr.climingo.domain.climbing.history.dto.response.FetchDailyClimbingRecordResponse;
 import co.kr.climingo.domain.climbing.history.dto.response.FetchMonthlyClimbingRecordResponse;
 import co.kr.climingo.domain.climbing.history.service.ClimbingHistoryService;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +20,7 @@ public class ClimbingHistoryController {
     private final ClimbingHistoryService climbingHistoryService;
 
     @GetMapping("/monthly")
-    public ResponseEntity<ResponseBody<FetchMonthlyClimbingRecordResponse>> fetchMonthlyClimbingRecord(
+    public ResponseBody<FetchMonthlyClimbingRecordResponse> fetchMonthlyClimbingRecord(
             @AuthenticationPrincipal Long userId,
             @RequestParam int year,
             @RequestParam int month
@@ -27,6 +28,18 @@ public class ClimbingHistoryController {
         FetchMonthlyClimbingRecordResponse response =
                 climbingHistoryService.fetchMonthlyClimbingRecord(userId, year, month);
 
-        return ResponseEntity.ok(ResponseBody.success(response));
+        return ResponseBody.success(response);
+    }
+
+    @GetMapping("/daily")
+    public ResponseBody<FetchDailyClimbingRecordResponse> fetchDailyClimbingRecord(
+            @AuthenticationPrincipal Long userId,
+            @RequestParam int year,
+            @RequestParam int month,
+            @RequestParam int day
+    ){
+        FetchDailyClimbingRecordResponse response =
+                climbingHistoryService.fetchDailyClimbingRecord(userId, year, month, day);
+        return ResponseBody.success(response);
     }
 }

@@ -1,10 +1,11 @@
 package co.kr.climingo.domain.climbing.history.service;
 
-import co.kr.climingo.domain.climbing.history.dto.response.DailyCountResponse;
-import co.kr.climingo.domain.climbing.history.dto.response.FetchMonthlyClimbingRecordResponse;
+import co.kr.climingo.domain.climbing.history.dto.response.*;
 import co.kr.climingo.domain.climbing.history.entity.ProblemStatus;
+import co.kr.climingo.domain.climbing.history.entity.UserProblem;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemCountRepository;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemRepository;
+import co.kr.climingo.domain.climbing.problemtype.repository.ProblemTypeMappingRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +28,43 @@ public class ClimbingHistoryService {
 
     private final UserProblemRepository userProblemRepository;
     private final UserProblemCountRepository userProblemCountRepository;
+    private final ProblemTypeMappingRepository problemTypeMappingRepository;
 
+    public FetchDailyClimbingRecordResponse fetchDailyClimbingRecord(
+            Long userId,
+            int year,
+            int month,
+            int day
+    ){
+        LocalDate date = LocalDate.of(year, month, day);
+        LocalDateTime startOfDay = date.atStartOfDay();
+        LocalDateTime startOfNextDay = date.plusDays(1).atStartOfDay();
+
+        List<UserProblem> dailyUserProblems = userProblemRepository
+                .findByUserIdAndStatusAndCompletedAtBetween(
+                        userId,
+                        ProblemStatus.SUCCESS,
+                        startOfDay,
+                        startOfNextDay
+                );
+
+        int monthlyTotalCount = calculateMonthlyTotalCount(userId, year, month);
+
+        List<UserVideoResponse> videos = dailyUserProblems.stream()
+                .map(UserVideoResponse::of)
+                .toList();
+
+        List<ProblemResponse> problems = dailyUserProblems.stream()
+                .map(UserProblem::getProblem)
+                .distinct()
+                .map(problemId -> ProblemResponse.of(
+                        problemId,
+                        problemTypeMappingRepository.findByProblemId(problemId.getId())
+                ))
+                .toList();
+
+        return FetchDailyClimbingRecordResponse.of(monthlyTotalCount, videos, problems);
+    }
 
     public FetchMonthlyClimbingRecordResponse fetchMonthlyClimbingRecord(Long userId, int year, int month) {
         YearMonth yearMonth = YearMonth.of(year, month);
@@ -35,6 +72,25 @@ public class ClimbingHistoryService {
         if (yearMonth.isAfter(YearMonth.now())) {
             return FetchMonthlyClimbingRecordResponse.of(0, List.of());
         }
+
+        List<DailyCountResponse> dailyCounts = fetchDailyCounts(userId, year, month);
+
+        int monthlyTotalCount = dailyCounts.stream()
+                .mapToInt(DailyCountResponse::count)
+                .sum();
+
+        return FetchMonthlyClimbingRecordResponse.of(monthlyTotalCount, dailyCounts);
+    }
+
+    private int calculateMonthlyTotalCount(Long userId, int year, int month) {
+
+        return fetchDailyCounts(userId, year, month).stream()
+                .mapToInt(DailyCountResponse::count)
+                .sum();
+    }
+
+    private List<DailyCountResponse> fetchDailyCounts(Long userId, int year, int month) {
+        YearMonth yearMonth = YearMonth.of(year, month);
 
         LocalDate startDate = yearMonth.atDay(1);
         LocalDate endDate = yearMonth.plusMonths(1).atDay(1);
@@ -53,8 +109,7 @@ public class ClimbingHistoryService {
                     .map(c -> DailyCountResponse.of(c.getSolvedDate(), c.getSolvedCount()))
                     .forEach(dailyCounts::add);
         }
-        
-        // 2. UserProblem 직접 조회: batchCutoff 다음날 ~ 오늘
+
         LocalDate directStart = batchCutoff.plusDays(1);
         if (!directStart.isAfter(today) && !directStart.isAfter(endDate)) {
             LocalDate directEnd = today.isAfter(endDate) ? endDate : today;
@@ -73,14 +128,10 @@ public class ClimbingHistoryService {
                     .map(e -> DailyCountResponse.of(e.getKey(), e.getValue().intValue()))
                     .forEach(dailyCounts::add);
         }
-        
+
         dailyCounts.sort(Comparator.comparing(DailyCountResponse::date));
 
-        int monthlyTotalCount = dailyCounts.stream()
-                .mapToInt(DailyCountResponse::count)
-                .sum();
-
-        return FetchMonthlyClimbingRecordResponse.of(monthlyTotalCount, dailyCounts);
+        return dailyCounts;
     }
 
     private LocalDate getBatchCutoffDate() {
