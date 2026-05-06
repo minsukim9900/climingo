@@ -89,6 +89,12 @@ Body search should not use the NLF vector alone. Use height/reach/weight as a
 first-pass filter, then rerank by body proportion vector similarity. See
 `docs/body-embedding-flow.md`.
 
+Colab/GPU reference server:
+
+- `nlf_server/server.py`
+- `nlf_server/README.md`
+- `docs/nlf-colab-server.md`
+
 ## Wall Embedding
 
 The wall pipeline is implemented end-to-end.

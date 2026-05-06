@@ -59,6 +59,7 @@ Remote bytes mode:
 - FastAPI downloads the image from storage.
 - FastAPI posts the image file to `{NLF_REMOTE_URL}/embed-bytes`.
 - Best for laptop-local experiments where Docker/MinIO hostnames are awkward.
+- Also the recommended first Colab integration mode.
 
 Local mode:
 
@@ -68,6 +69,11 @@ Local mode:
 - It is not the default because it makes the FastAPI image heavy.
 
 ## Remote Server Contract
+
+Reference implementation:
+
+- `nlf_server/server.py`
+- `docs/nlf-colab-server.md`
 
 URL mode:
 
