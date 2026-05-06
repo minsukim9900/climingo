@@ -18,10 +18,10 @@ def create_wall_embeddings(
     for image in images:
         media, content = storage.load_object_bytes(image.objectKey)
         embedding = embedding_provider.embed(media, content)
-        wall_id = image.climbingCenterWallId or image.climbingCenterWallImageId
 
-        repository.upsert_wall_embedding(
-            wall_id=wall_id,
+        repository.update_wall_image_embedding(
+            climbing_center_wall_image_id=image.climbingCenterWallImageId,
+            climbing_center_wall_id=image.climbingCenterWallId,
             wall_image_object_key=media.object_key,
             embedding=embedding,
         )

@@ -173,7 +173,6 @@ FastAPI 컨테이너는 같은 이미지를 쓰고, 아래 값만 바꿉니다.
 ```env
 APP_ENV=prod
 DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DB_NAME
-DATABASE_AUTO_INIT=false
 STORAGE_BACKEND=s3
 S3_ENDPOINT_URL=
 S3_REGION=ap-northeast-2
@@ -209,10 +208,12 @@ docker compose --env-file .env.prod -f compose-prod.yml up -d
 2. Spring이 업로드 완료 후 FastAPI에 `objectKey`를 넘깁니다.
 3. FastAPI가 MinIO/S3에서 이미지를 읽습니다.
 4. `GridImageEmbeddingProvider`가 768차원 벡터를 만듭니다.
-5. Postgres pgvector에 저장합니다.
+5. `climbing_center_wall_image.image_embedding` 컬럼에 저장합니다.
 6. 검색 시 query 이미지를 같은 방식으로 임베딩하고 cosine similarity로 정렬합니다.
 
 현재 벽 임베딩은 실제 AI 모델이 아니라 로컬 픽셀-grid feature extractor입니다. Codex, OpenAI, 외부 API를 호출하지 않습니다. 운영 품질 검색으로 가려면 CLIP, SigLIP, DINOv2 같은 이미지 임베딩 모델로 교체해야 합니다.
+
+FastAPI는 DB 테이블을 생성하지 않습니다. 테이블, pgvector extension, index는 Spring/Flyway/Liquibase 또는 공용 DB migration에서 준비해야 합니다.
 
 자세한 내용:
 
@@ -273,5 +274,7 @@ docker compose --env-file .env.prod.example -f compose-prod.yml config
 | `INFERENCE_UNAVAILABLE` | NLF 서버 접근 실패 | `NLF_REMOTE_URL`, NLF container 상태 확인 |
 | `BODY_NOT_DETECTED` | NLF가 사람을 찾지 못함 | 전신이 잘 보이는 사진 사용 |
 | `DATABASE_NOT_CONFIGURED` | DB URL 누락 | `DATABASE_URL` 확인 |
+| `DATABASE_QUERY_FAILED` | DB 쿼리 실패 | schema, pgvector extension, index, 권한 확인 |
+| `WALL_IMAGE_NOT_FOUND` | 벽 이미지 row 없음 | `climbingCenterWallImageId`, `objectKey`, seed row 확인 |
 | `NO_WALL_EMBEDDINGS` | 벽 임베딩 없음 | 먼저 `/ai/walls/embeddings` 호출 |
 | `NO_MATCH` | 벽 검색 점수 부족 | `WALL_SEARCH_MIN_SCORE` 또는 이미지 확인 |

@@ -39,9 +39,6 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("DATABASE_URL", "PGVECTOR_URL"),
     )
-    database_auto_init: bool = Field(
-        default=True, validation_alias="DATABASE_AUTO_INIT"
-    )
     embedding_backend: Literal["grid"] = Field(
         default="grid", validation_alias="EMBEDDING_BACKEND"
     )
