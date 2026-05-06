@@ -12,7 +12,7 @@ const selectTriggerDefault =
   "border-(--color-component-select-border-default) focus:border-(--color-component-select-border-focus) focus:shadow-[0_0_0_1px_var(--color-component-select-border-focus)]";
 const selectTriggerError = "border-(--color-component-input-border-error)";
 const selectContentBase =
-  "z-50 w-(--radix-select-trigger-width) overflow-hidden rounded-(--radius-component-select-content) border border-(--color-component-select-border-default) bg-(--color-component-select-content-background-default) shadow-(--shadow-component-select-content-raised)";
+  "z-50 max-h-72 w-(--radix-select-trigger-width) overflow-auto rounded-(--radius-component-select-content) border border-(--color-component-select-border-default) bg-(--color-component-select-content-background-default) shadow-(--shadow-component-select-content-raised) [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 const selectItemBase =
   "relative flex w-full cursor-default items-center rounded-(--radius-semantic-surface-sm) py-(--spacing-component-select-content-item-padding-vertical) pr-10 pl-(--spacing-component-select-content-item-padding-horizontal) text-(--color-component-select-content-text-default) [font-family:var(--font-select-label)] [font-weight:var(--font-weight-regular)] text-(length:--text-md) leading-(--leading-md) outline-none data-[highlighted]:bg-(--color-component-select-content-background-pressed) data-[state=checked]:bg-(--color-component-select-content-background-selected) data-[state=checked]:text-(--color-component-select-content-text-selected)";
 const selectFieldMessageDefault = "text-(--color-component-select-helper)";
