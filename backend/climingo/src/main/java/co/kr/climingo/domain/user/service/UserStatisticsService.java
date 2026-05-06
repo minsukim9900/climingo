@@ -10,6 +10,7 @@ import co.kr.climingo.domain.climbing.history.repository.UserProblemTypeCountRep
 import co.kr.climingo.domain.climbing.problemtype.entity.ProblemTypeKey;
 import co.kr.climingo.domain.user.dto.response.GetUserStatisticsResponse;
 import co.kr.climingo.domain.user.dto.response.ProblemTypeCountsResponse;
+import co.kr.climingo.domain.user.dto.response.ProblemTypeInfo;
 import co.kr.climingo.domain.user.entity.User;
 import co.kr.climingo.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -52,8 +53,9 @@ public class UserStatisticsService {
                 .findTypeCountSumByUserAndSolvedDateBefore(user, today);
 
         // 오늘 실시간 데이터
-        long realtimeCount = userProblemRepository.countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(
-                user, ProblemStatus.SUCCESS, todayStart, now);
+        long realtimeCount = userProblemRepository
+                .countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(
+                        user, ProblemStatus.SUCCESS, todayStart, now);
         List<TypeCountDto> realtimeTypeCounts = userProblemRepository
                 .findTypeCountsByUserAndStatusAndCompletedAtBetween(
                         user, ProblemStatus.SUCCESS, todayStart, now);
@@ -61,39 +63,51 @@ public class UserStatisticsService {
         long totalCount = historicalTotal + realtimeCount;
         long monthlyCount = historicalMonthly + realtimeCount;
 
-        // 유형별 합산 (ProblemTypeKey enum 기준)
+        // 유형별 합산
         Map<ProblemTypeKey, Long> typeCountMap = new EnumMap<>(ProblemTypeKey.class);
+        Map<ProblemTypeKey, Long> typeIdMap = new EnumMap<>(ProblemTypeKey.class);
         for (ProblemTypeKey key : ProblemTypeKey.values()) {
             typeCountMap.put(key, 0L);
         }
-        mergeTypeCounts(typeCountMap, historicalTypeCounts);
-        mergeTypeCounts(typeCountMap, realtimeTypeCounts);
+        mergeTypeCounts(typeCountMap, typeIdMap, historicalTypeCounts);
+        mergeTypeCounts(typeCountMap, typeIdMap, realtimeTypeCounts);
 
         ProblemTypeCountsResponse completedProblems = ProblemTypeCountsResponse.fromTypeCountMap(typeCountMap);
 
-        List<String> strength = typeCountMap.entrySet().stream()
+        List<ProblemTypeInfo> strength = typeCountMap.entrySet().stream()
                 .filter(e -> e.getValue() > 0)
                 .sorted(Map.Entry.<ProblemTypeKey, Long>comparingByValue(Comparator.reverseOrder()))
                 .limit(3)
-                .map(e -> e.getKey().name().toLowerCase())
+                .map(e -> new ProblemTypeInfo(
+                        typeIdMap.get(e.getKey()),
+                        e.getKey().name().toLowerCase()
+                ))
                 .toList();
 
-        List<String> focus = typeCountMap.entrySet().stream()
+        List<ProblemTypeInfo> focus = typeCountMap.entrySet().stream()
                 .filter(e -> e.getValue() > 0)
                 .sorted(Map.Entry.comparingByValue())
                 .limit(3)
-                .map(e -> e.getKey().name().toLowerCase())
+                .map(e -> new ProblemTypeInfo(
+                        typeIdMap.get(e.getKey()),
+                        e.getKey().name().toLowerCase()
+                ))
                 .toList();
 
         return GetUserStatisticsResponse.of(user, totalCount, monthlyCount, completedProblems, strength, focus);
     }
 
-    private void mergeTypeCounts(Map<ProblemTypeKey, Long> typeCountMap, List<TypeCountDto> dtos) {
+    private void mergeTypeCounts(
+            Map<ProblemTypeKey, Long> typeCountMap,
+            Map<ProblemTypeKey, Long> typeIdMap,
+            List<TypeCountDto> dtos
+    ) {
 
         for (TypeCountDto dto : dtos) {
             try {
                 ProblemTypeKey key = ProblemTypeKey.valueOf(dto.typeName().toUpperCase());
                 typeCountMap.merge(key, dto.count(), Long::sum);
+                typeIdMap.putIfAbsent(key, dto.problemTypeId());
             } catch (IllegalArgumentException ignored) {
                 // 도메인에 없는 유형은 무시
             }
