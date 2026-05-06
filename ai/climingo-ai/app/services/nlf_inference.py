@@ -1,10 +1,8 @@
 """Local NLF body embedding inference (NLF_BACKEND=local).
 
-NLF (Sárándi & Pons-Moll, NeurIPS 2024) TorchScript 모델로
-단일 image → 7-dim Y-span 정규화 vector (pose/height invariant) 추출.
-
-torch 는 GPU 컨테이너 빌드 시에만 설치. CPU-only image 에선 import 자체는
-성공하지만 run_local() 호출 시 INFERENCE_UNAVAILABLE.
+The service uses NLF to estimate 3D body joints, then stores a 7-dimensional
+anthropometric ratio vector. The vector intentionally uses segment lengths only;
+joint angles, pose direction, and frame position must not be encoded.
 """
 
 from __future__ import annotations
@@ -17,24 +15,30 @@ from app.core.config import get_settings
 from app.core.exceptions import NlfErrorCode, nlf_error
 
 try:
+    import numpy as np  # type: ignore[import-not-found]
     import torch  # type: ignore[import-not-found]
     import torchvision  # type: ignore[import-not-found]
-    import numpy as np  # type: ignore[import-not-found]
+
     _TORCH_AVAILABLE = True
 except ImportError:
+    np = None  # type: ignore[assignment]
     torch = None  # type: ignore[assignment]
     torchvision = None  # type: ignore[assignment]
-    np = None  # type: ignore[assignment]
     _TORCH_AVAILABLE = False
 
 
 FEATURE_NAMES = [
-    "shoulder_w_norm", "hip_w_norm", "torso_norm",
-    "upper_arm_norm", "forearm_norm", "thigh_norm", "shin_norm",
+    "shoulder_w_norm",
+    "hip_w_norm",
+    "torso_norm",
+    "upper_arm_norm",
+    "forearm_norm",
+    "thigh_norm",
+    "shin_norm",
 ]
 
 
-_MODEL = None  # 모듈 레벨 cache (첫 호출 시 lazy load — cold start 분산)
+_MODEL = None
 
 
 def _load_model():
@@ -46,6 +50,7 @@ def _load_model():
             NlfErrorCode.INFERENCE_UNAVAILABLE,
             "torch is not installed. Set NLF_BACKEND=remote or rebuild the image with torch+torchvision.",
         )
+
     settings = get_settings()
     model_path = Path(settings.nlf_model_path)
     if not model_path.exists():
@@ -53,35 +58,54 @@ def _load_model():
             NlfErrorCode.INFERENCE_UNAVAILABLE,
             f"NLF model file not found: {model_path}",
         )
+
     _MODEL = torch.jit.load(str(model_path)).to(settings.nlf_device)
     return _MODEL
 
 
+def _segment_length(j, a: int, b: int) -> float:
+    return float(np.linalg.norm(j[a] - j[b]))
+
+
+def _bilateral_average(j, left: tuple[int, int], right: tuple[int, int]) -> float:
+    return (_segment_length(j, *left) + _segment_length(j, *right)) / 2
+
+
 def rigid_proportions(j) -> List[float]:
-    """joints3d → 7-dim Y-span 정규화 비율 (pose-invariant + height-invariant).
+    """Return 7 pose-free body ratio features from NLF 3D joints.
 
-    각 차원: shoulder_w / hip_w / torso / upper_arm / forearm / thigh / shin
-    (모두 전신 Y-span 으로 나눈 ratio — H factor cancels).
-
-    float() wrap 필수 — numpy.float32 는 FastAPI jsonable_encoder 직렬화 불가.
+    Features are based on Euclidean segment lengths, not axis deltas or joint
+    angles. The normalization scale is the estimated body chain length, so the
+    vector describes proportions rather than absolute height.
     """
-    Y = float(j[:, 1].max() - j[:, 1].min())
+    shoulder_w = _segment_length(j, 16, 17)
+    hip_w = _segment_length(j, 1, 2)
+    torso = _segment_length(j, 0, 12)
+    upper_arm = _bilateral_average(j, (16, 18), (17, 19))
+    forearm = _bilateral_average(j, (18, 20), (19, 21))
+    thigh = _bilateral_average(j, (1, 4), (2, 5))
+    shin = _bilateral_average(j, (4, 7), (5, 8))
+
+    body_chain = torso + thigh + shin
+    if body_chain <= 0:
+        raise nlf_error(
+            NlfErrorCode.INFERENCE_BAD_RESPONSE,
+            "NLF joints produced a non-positive body scale.",
+        )
+
     return [
-        float(abs(j[16, 0] - j[17, 0]) / Y),                                              # shoulder_w
-        float(abs(j[1, 0] - j[2, 0]) / Y),                                                # hip_w
-        float(abs(j[12, 1] - j[0, 1]) / Y),                                               # torso
-        float((np.linalg.norm(j[16] - j[18]) + np.linalg.norm(j[17] - j[19])) / 2 / Y),   # upper_arm
-        float((np.linalg.norm(j[18] - j[20]) + np.linalg.norm(j[19] - j[21])) / 2 / Y),   # forearm
-        float((np.linalg.norm(j[1] - j[4]) + np.linalg.norm(j[2] - j[5])) / 2 / Y),       # thigh
-        float((np.linalg.norm(j[4] - j[7]) + np.linalg.norm(j[5] - j[8])) / 2 / Y),       # shin
+        float(shoulder_w / body_chain),
+        float(hip_w / body_chain),
+        float(torso / body_chain),
+        float(upper_arm / body_chain),
+        float(forearm / body_chain),
+        float(thigh / body_chain),
+        float(shin / body_chain),
     ]
 
 
 def _decode(raw: bytes):
-    """이미지 bytes → CUDA tensor (RGB, uint8).
-
-    bytearray(raw) 로 writable buffer 보장 (torch.frombuffer immutable bytes 우회).
-    """
+    """Decode image bytes into an RGB tensor on the configured device."""
     settings = get_settings()
     raw_t = torch.frombuffer(bytearray(raw), dtype=torch.uint8)
     return torchvision.io.decode_image(
@@ -90,7 +114,7 @@ def _decode(raw: bytes):
 
 
 def _run(raw: bytes) -> Tuple[object, dict]:
-    """이미지 bytes → (decoded tensor, model prediction dict)."""
+    """Run NLF and return the decoded tensor plus model prediction dict."""
     model = _load_model()
     settings = get_settings()
     img = _decode(raw)
@@ -100,10 +124,7 @@ def _run(raw: bytes) -> Tuple[object, dict]:
 
 
 def _main_idx(pred: dict) -> int | None:
-    """가장 큰 bbox = 메인 피사체 index. 없으면 None.
-
-    셀카 배경에 작은 보조 검출 회피.
-    """
+    """Select the largest detected person bounding box."""
     boxes = pred["boxes"][0]
     if boxes.shape[0] == 0:
         return None
@@ -112,15 +133,13 @@ def _main_idx(pred: dict) -> int | None:
 
 
 def run_local(image_path: Path) -> List[float]:
-    """이미지 파일 → 7-dim Y-span 정규화 vector.
-
-    호출자는 image_path 처리 후 unlink 책임 (즉시 폐기).
-    """
+    """Extract the 7-dimensional pose-free body ratio vector from an image."""
     if not _TORCH_AVAILABLE:
         raise nlf_error(
             NlfErrorCode.INFERENCE_UNAVAILABLE,
             "torch not installed; NLF local backend unavailable. Use NLF_BACKEND=remote.",
         )
+
     raw = Path(image_path).read_bytes()
     _, pred = _run(raw)
     idx = _main_idx(pred)
@@ -129,6 +148,7 @@ def run_local(image_path: Path) -> List[float]:
             NlfErrorCode.BODY_NOT_DETECTED,
             "No person detected in image (NLF main bbox empty).",
         )
+
     j3d = pred["joints3d"][0][idx].detach().cpu().numpy()
     vec = rigid_proportions(j3d)
     if len(vec) != 7 or not all(math.isfinite(v) for v in vec):

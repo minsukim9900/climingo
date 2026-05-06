@@ -1,10 +1,8 @@
-"""Body embedding extraction (NLF Y-span 정규화 7-dim).
+"""Body embedding extraction.
 
-명세 ai body-embedding:
-- Spring → POST /ai/body-embedding {userId, height, reach, weight, objectKey}
-- FastAPI 가 S3 fetch → NLF inference → users.body_embedding UPDATE
-- 응답: {statusCode, message} (디버그 vector 미포함)
-- 사진 처리 후 즉시 폐기 (메모리/tempfile)
+The stored vector must describe body proportions, not the pose in the source
+photo. NLF estimates 3D joints; `nlf_inference.rigid_proportions()` converts
+those joints into 7 anthropometric segment-length ratios.
 """
 
 from __future__ import annotations
@@ -27,34 +25,39 @@ def _assert_vector(vec: Sequence[float]) -> None:
         )
 
 
+async def _extract_remote(
+    object_key: str,
+    storage: StorageService,
+) -> List[float]:
+    settings = get_settings()
+
+    if settings.nlf_remote_input == "bytes":
+        _, image_bytes = storage.load_object_bytes(object_key)
+        return await nlf_remote_client.call_remote_bytes(image_bytes)
+
+    presigned_url = storage.generate_presigned_get_url(
+        object_key,
+        expires_seconds=settings.presigned_url_expire_seconds,
+    )
+    return await nlf_remote_client.call_remote_url(presigned_url)
+
+
 async def extract_body_embedding(
     request: BodyEmbeddingRequest,
     storage: StorageService,
 ) -> BodyEmbeddingResponse:
-    """objectKey → NLF inference → DB UPDATE → 200 OK.
-
-    NLF_BACKEND env 로 remote (외부 GPU tunnel) / local (컨테이너 GPU) 분기.
-    height/reach/weight 는 NLF 7-dim inference 자체에는 미사용
-    (DB 에 onboarding survey 시 이미 적재됨).
-    """
     settings = get_settings()
 
-    # objectKey 존재 + path 정상화 검증
+    # Validate the object key and existence before inference.
     storage.load_object(request.objectKey)
 
     if settings.nlf_backend == "remote":
-        presigned_url = storage.generate_presigned_get_url(
-            request.objectKey,
-            expires_seconds=settings.presigned_url_expire_seconds,
-        )
-        vector: List[float] = await nlf_remote_client.call_remote(presigned_url)
+        vector = await _extract_remote(request.objectKey, storage)
     else:
         tempfile_path = storage.download_to_tempfile(request.objectKey)
         try:
             vector = nlf_inference.run_local(tempfile_path)
         finally:
-            # 사진은 처리 후 즉시 폐기 (메모리/tempfile).
-            # S3 객체 자체는 body_object_key 로 영구 유지.
             tempfile_path.unlink(missing_ok=True)
 
     _assert_vector(vector)
@@ -65,5 +68,4 @@ async def extract_body_embedding(
         object_key=request.objectKey,
     )
 
-    # 응답에 vector 미포함 (privacy)
     return BodyEmbeddingResponse()

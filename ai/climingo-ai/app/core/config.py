@@ -86,6 +86,9 @@ class Settings(BaseSettings):
     nlf_backend: Literal["remote", "local"] = Field(
         default="remote", validation_alias="NLF_BACKEND"
     )
+    nlf_remote_input: Literal["url", "bytes"] = Field(
+        default="url", validation_alias="NLF_REMOTE_INPUT"
+    )
     nlf_remote_url: str = Field(default="", validation_alias="NLF_REMOTE_URL")
     nlf_model_path: str = Field(
         default="/models/nlf_l_multi.torchscript",
