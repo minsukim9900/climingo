@@ -52,7 +52,7 @@ public class UserStatisticsService {
                 .findTypeCountSumByUserAndSolvedDateBefore(user, today);
 
         // 오늘 실시간 데이터
-        long realtimeCount = userProblemRepository.countByUserAndStatusAndCompletedAtBetween(
+        long realtimeCount = userProblemRepository.countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(
                 user, ProblemStatus.SUCCESS, todayStart, now);
         List<TypeCountDto> realtimeTypeCounts = userProblemRepository
                 .findTypeCountsByUserAndStatusAndCompletedAtBetween(
