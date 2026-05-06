@@ -70,7 +70,7 @@ class UserStatisticsServiceTest {
                     .willReturn(List.of());
 
             // 실시간: 3건
-            given(userProblemRepository.countByUserAndStatusAndCompletedAtBetween(
+            given(userProblemRepository.countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(
                     eq(user), eq(ProblemStatus.SUCCESS), any(LocalDateTime.class), any(LocalDateTime.class)))
                     .willReturn(3L);
             given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedAtBetween(
@@ -106,7 +106,7 @@ class UserStatisticsServiceTest {
 
             // 실시간: crimp 3건 추가
             TypeCountDto realtimeCrimp = createProjection("CRIMP", 3L);
-            given(userProblemRepository.countByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any()))
+            given(userProblemRepository.countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(any(), any(), any(), any()))
                     .willReturn(3L);
             given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any()))
                     .willReturn(List.of(realtimeCrimp));
@@ -143,7 +143,7 @@ class UserStatisticsServiceTest {
 
             given(userProblemTypeCountRepository.findTypeCountSumByUserAndSolvedDateBefore(eq(user), any()))
                     .willReturn(List.of(crimp1, pinch1, dynamic1, balance1, sloper1));
-            given(userProblemRepository.countByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any())).willReturn(0L);
+            given(userProblemRepository.countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(any(), any(), any(), any())).willReturn(0L);
             given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any()))
                     .willReturn(List.of());
 
@@ -175,7 +175,7 @@ class UserStatisticsServiceTest {
 
             given(userProblemTypeCountRepository.findTypeCountSumByUserAndSolvedDateBefore(eq(user), any()))
                     .willReturn(List.of(crimp2, pinch2, dynamic2, balance2, sloper2));
-            given(userProblemRepository.countByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any())).willReturn(0L);
+            given(userProblemRepository.countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(any(), any(), any(), any())).willReturn(0L);
             given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any()))
                     .willReturn(List.of());
 
@@ -202,7 +202,7 @@ class UserStatisticsServiceTest {
             TypeCountDto crimpOnly = createProjection("CRIMP", 5L);
             given(userProblemTypeCountRepository.findTypeCountSumByUserAndSolvedDateBefore(eq(user), any()))
                     .willReturn(List.of(crimpOnly));
-            given(userProblemRepository.countByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any())).willReturn(0L);
+            given(userProblemRepository.countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(any(), any(), any(), any())).willReturn(0L);
             given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any()))
                     .willReturn(List.of());
 
@@ -227,7 +227,7 @@ class UserStatisticsServiceTest {
             given(userProblemCountRepository.sumMonthlyByUserAndSolvedDateBetween(any(), any(), any())).willReturn(0L);
             given(userProblemTypeCountRepository.findTypeCountSumByUserAndSolvedDateBefore(any(), any()))
                     .willReturn(List.of());
-            given(userProblemRepository.countByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any())).willReturn(0L);
+            given(userProblemRepository.countByUserAndStatusAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(any(), any(), any(), any())).willReturn(0L);
             given(userProblemRepository.findTypeCountsByUserAndStatusAndCompletedAtBetween(any(), any(), any(), any()))
                     .willReturn(List.of());
 
