@@ -9,8 +9,8 @@ public record GetUserStatisticsResponse(
         Long monthlyCount,
         Long totalCount,
         ProblemTypeCountsResponse completedProblems,
-        List<String> strength,
-        List<String> focus,
+        List<ProblemTypeInfo> strength,
+        List<ProblemTypeInfo> focus,
         String aiChat,
         String aiChatStatus,
         Boolean shouldConnectSse
@@ -21,8 +21,8 @@ public record GetUserStatisticsResponse(
             long totalCount,
             long monthlyCount,
             ProblemTypeCountsResponse completedProblems,
-            List<String> strength,
-            List<String> focus
+            List<ProblemTypeInfo> strength,
+            List<ProblemTypeInfo> focus
     ) {
 
         return new GetUserStatisticsResponse(
