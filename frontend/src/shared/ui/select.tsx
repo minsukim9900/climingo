@@ -9,7 +9,7 @@ import { cn } from "@/shared/lib/cn";
 const selectTriggerBase =
   "flex h-(--spacing-component-select-height) w-full items-center justify-between gap-3 rounded-(--radius-component-select-card) border bg-(--color-component-select-card-background) px-4 text-left text-(--color-component-select-text) [font-family:var(--font-select-label)] [font-weight:var(--font-weight-regular)] text-(length:--text-md) leading-(--leading-md) outline-none transition-colors data-[placeholder]:text-(--color-component-select-placeholder)";
 const selectTriggerDefault =
-  "border-(--color-component-select-border-default) focus:border-(--color-component-select-border-focus) focus:border-2";
+  "border-(--color-component-select-border-default) focus:border-(--color-component-select-border-focus) focus:shadow-[0_0_0_1px_var(--color-component-select-border-focus)]";
 const selectTriggerError = "border-(--color-component-input-border-error)";
 const selectContentBase =
   "z-50 w-(--radix-select-trigger-width) overflow-hidden rounded-(--radius-component-select-content) border border-(--color-component-select-border-default) bg-(--color-component-select-content-background-default) shadow-(--shadow-component-select-content-raised)";
