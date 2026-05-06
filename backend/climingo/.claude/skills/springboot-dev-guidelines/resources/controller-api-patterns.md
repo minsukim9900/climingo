@@ -11,48 +11,48 @@ public class AttemptController {
     private final AttemptService attemptService;
 
     @PostMapping
-    public ResponseEntity<CreateAttemptResponse> createAttempt(
+    public ResponseBody<CreateAttemptResponse> createAttempt(
             @Valid @RequestBody CreateAttemptRequest request) {
 
         CreateAttemptResponse response = attemptService.createAttempt(request);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseBody.success(response);
     }
 
     @GetMapping("/{attemptId}")
-    public ResponseEntity<GetAttemptResponse> getAttemptById(
+    public ResponseBody<GetAttemptResponse> getAttemptById(
             @PathVariable Long attemptId) {
 
         GetAttemptResponse response = attemptService.findAttemptById(attemptId);
 
-        return ResponseEntity.ok(response);
+        return ResponseBody.success(response);
     }
 
     @GetMapping
-    public ResponseEntity<List<GetAttemptResponse>> getAttemptsByUserId(
+    public ResponseBody<List<GetAttemptResponse>> getAttemptsByUserId(
             @RequestParam Long userId) {
 
         List<GetAttemptResponse> responses = attemptService.findAttemptsByUserId(userId);
 
-        return ResponseEntity.ok(responses);
+        return ResponseBody.success(responses);
     }
 
     @PatchMapping("/{attemptId}/result")
-    public ResponseEntity<Void> updateAttemptResult(
+    public ResponseBody<Void> updateAttemptResult(
             @PathVariable Long attemptId,
             @Valid @RequestBody UpdateAttemptResultRequest request) {
 
         attemptService.updateAttemptResult(attemptId, request);
 
-        return ResponseEntity.noContent().build();
+        return ResponseBody.success(null);
     }
 
     @DeleteMapping("/{attemptId}")
-    public ResponseEntity<Void> deleteAttempt(@PathVariable Long attemptId) {
+    public ResponseBody<Void> deleteAttempt(@PathVariable Long attemptId) {
 
         attemptService.deleteAttempt(attemptId);
 
-        return ResponseEntity.noContent().build();
+        return ResponseBody.success(null);
     }
 }
 ```
@@ -85,17 +85,14 @@ DELETE /attempts/{attemptId}  → 삭제
 | PUT/PATCH | `updateXxx()` |
 | DELETE | `deleteXxx()` |
 
-### ResponseEntity 사용
+### ResponseBody 사용
 
 ```java
-// 201 Created
-return ResponseEntity.status(HttpStatus.CREATED).body(response);
+// 200 OK (데이터 있음)
+return ResponseBody.success(response);
 
-// 200 OK
-return ResponseEntity.ok(response);
-
-// 204 No Content (수정/삭제 성공, 응답 본문 없음)
-return ResponseEntity.noContent().build();
+// 200 OK (데이터 없음 - 수정/삭제)
+return ResponseBody.success(null);
 ```
 
 ### @Valid 위치
@@ -173,6 +170,6 @@ GET    /recommendations?userId=&problemId=  체형 유사 성공 영상 추천
 - [ ] `@RestController` + `@RequestMapping("/{복수형}")`
 - [ ] Controller 조회 메서드는 `get`으로 시작
 - [ ] `@Valid @RequestBody` 조합
-- [ ] 적절한 HTTP Status 반환 (201, 200, 204)
+- [ ] `ResponseBody.success(response)` 반환 (ResponseEntity 사용 금지)
 - [ ] Entity 직접 반환 금지 → DTO 사용
 - [ ] Service 주입은 `@RequiredArgsConstructor`

@@ -53,8 +53,8 @@
 | 암장      | Gym            | 클라이밍장 이름, 주소                                                      |
 | 문제      | Problem        | 난이도, 색상, 섹터, 유형 태그                                              |
 | 시도 기록 | Attempt        | 날짜, 문제, 결과, 영상 URL                                                 |
-| 문제 유형 | ProblemType    | SLAB, OVERHANG, BALANCE, DYNAMIC, REACH, FOOTWORK, CRIMP, PINCH, ENDURANCE |
-| 시도 결과 | AttemptResult  | SUCCESS, FAILURE, NEEDS_REVIEW                                             |
+| 문제 유형 | ProblemType    | PINCH, POCKET, CRIMP, SLOPER, BALANCE, DYNAMIC                             |
+| 시도 결과 | AttemptResult  | SUCCESS, FAIL, IN_PROGRESS                                                 |
 | 영상      | Video          | S3 업로드, URL, 썸네일                                                     |
 | 통계      | Statistics     | 유형별 성공률, 강점/약점                                                   |
 | 추천      | Recommendation | 체형 유사 매칭, 풀이 영상 추천                                             |
