@@ -57,23 +57,19 @@ export function AdminWallDetailPage({
     );
   };
 
+  const handleAddRoute = (newRoute: AdminRoute) => {
+    setRoutes((previousRoutes) => [...previousRoutes, newRoute]);
+  };
+
   return (
     <AdminPageShell
       appBar={<AdminBackAppBar href={centerHref} title="벽 상세" />}
       contentClassName="space-y-8"
     >
       <WallOverviewSection routeCount={routes.length} wall={wall} />
-      <RouteListSection
-        onDeleteRoute={handleDeleteRoute}
-        routes={routes}
-      />
+      <RouteListSection onDeleteRoute={handleDeleteRoute} routes={routes} />
       <RouteRegistrationForm
-        onUpload={(payload) => {
-          setRoutes((previousRoutes) => [
-            ...previousRoutes,
-            createLocalRoute(payload),
-          ]);
-        }}
+        onUpload={(payload) => handleAddRoute(createLocalRoute(payload))}
       />
     </AdminPageShell>
   );
