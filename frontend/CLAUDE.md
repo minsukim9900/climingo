@@ -71,4 +71,4 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## Project Context
 
-- For product/domain context, read `../docs/product-context.md` before making UI/UX, IA, API, or data-model assumptions.
+- For Project context, read `./docs/*.md` before making UI/UX, IA, API, or data-model assumptions.
