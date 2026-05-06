@@ -1,4 +1,4 @@
 package co.kr.climingo.domain.climbing.history.repository;
 
-public record TypeCountDto(String typeName, Long count) {
+public record TypeCountDto(Long problemTypeId, String typeName, Long count) {
 }
