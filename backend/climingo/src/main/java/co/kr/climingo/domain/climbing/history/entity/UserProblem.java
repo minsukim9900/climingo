@@ -38,7 +38,7 @@ public class UserProblem extends BaseEntity {
     @Column(name = "status", nullable = false)
     private ProblemStatus status;
 
-    @Column(name = "completed_at", nullable = false)
+    @Column(name = "completed_at", nullable = true)
     private LocalDateTime completedAt;
 
     @Column(name = "video_object_key", nullable = false)

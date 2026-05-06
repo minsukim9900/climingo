@@ -1,5 +1,6 @@
 package co.kr.climingo.domain.climbing.history.repository;
 
+import co.kr.climingo.domain.climbing.history.entity.UserProblem;
 import co.kr.climingo.domain.climbing.history.entity.ProblemStatus;
 import co.kr.climingo.domain.user.entity.User;
 
@@ -13,5 +14,12 @@ public interface UserProblemRepositoryCustom {
             ProblemStatus status,
             LocalDateTime from,
             LocalDateTime to
+    );
+
+    List<UserProblem> findByUserIdAndStatusAndCompletedAtBetween(
+            Long userId,
+            ProblemStatus status,
+            LocalDateTime startDate,
+            LocalDateTime endDate
     );
 }
