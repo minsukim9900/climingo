@@ -24,11 +24,16 @@ const defaultItems: BottomNavItem[] = [
   { key: "home", label: "홈", href: "/", icon: <House className="size-5" /> },
   {
     key: "logbook",
-    label: "로그북",
+    label: "일지",
     href: "/logbook",
     icon: <BookOpen className="size-5" />,
   },
-  { key: "discover", label: "발견", icon: <Compass className="size-5" /> },
+  {
+    key: "discover",
+    label: "탐색",
+    href: "/route-finding",
+    icon: <Compass className="size-5" />,
+  },
   { key: "profile", label: "내 정보", icon: <UserRound className="size-5" /> },
 ];
 
