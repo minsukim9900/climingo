@@ -13,7 +13,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from botocore.exceptions import ClientError
+from botocore.exceptions import (
+    BotoCoreError,
+    ClientError,
+    NoCredentialsError,
+    PartialCredentialsError,
+)
 
 from app.core.config import Settings, get_settings
 from app.core.exceptions import AiServiceException
@@ -50,6 +55,14 @@ class StorageService:
             return self._load_local_object_bytes(normalized_key)
 
         return self._load_s3_object_bytes(normalized_key)
+
+    def ensure_object_exists(self, object_key: str) -> MediaObject:
+        normalized_key = self._normalize_object_key(object_key)
+
+        if self._settings.storage_backend == "local":
+            return self._load_local_object(normalized_key)
+
+        return self._head_s3_object(normalized_key)
 
     def _normalize_object_key(self, object_key: str) -> str:
         normalized_key = object_key.replace("\\", "/").strip()
@@ -159,18 +172,7 @@ class StorageService:
         )
 
     def _load_s3_object(self, object_key: str) -> MediaObject:
-        if not self._settings.s3_bucket:
-            raise AiServiceException(
-                status_code=500,
-                code="STORAGE_NOT_CONFIGURED",
-                message="S3_BUCKET must be set when STORAGE_BACKEND=s3.",
-            )
-        if self._s3_client is None:
-            raise AiServiceException(
-                status_code=500,
-                code="STORAGE_NOT_CONFIGURED",
-                message="S3 client is not configured.",
-            )
+        self._require_s3()
 
         try:
             head = self._s3_client.head_object(
@@ -209,20 +211,37 @@ class StorageService:
                 code="STORAGE_READ_FAILED",
                 message=f"Failed to read media object: {self._client_error_message(exc)}",
             ) from exc
+        except BotoCoreError as exc:
+            raise self._boto_error("Failed to read media object", exc) from exc
+
+    def _head_s3_object(self, object_key: str) -> MediaObject:
+        self._require_s3()
+
+        try:
+            head = self._s3_client.head_object(
+                Bucket=self._settings.s3_bucket,
+                Key=object_key,
+            )
+            return MediaObject(
+                object_key=object_key,
+                source="s3",
+                size_bytes=int(head.get("ContentLength", 0)),
+                content_type=head.get("ContentType"),
+                sample=b"",
+            )
+        except ClientError as exc:
+            if self._is_not_found(exc):
+                return self._missing_or_synthetic_object(object_key, source="s3")
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_READ_FAILED",
+                message=f"Failed to read media object: {self._client_error_message(exc)}",
+            ) from exc
+        except BotoCoreError as exc:
+            raise self._boto_error("Failed to read media object", exc) from exc
 
     def _load_s3_object_bytes(self, object_key: str) -> tuple[MediaObject, bytes]:
-        if not self._settings.s3_bucket:
-            raise AiServiceException(
-                status_code=500,
-                code="STORAGE_NOT_CONFIGURED",
-                message="S3_BUCKET must be set when STORAGE_BACKEND=s3.",
-            )
-        if self._s3_client is None:
-            raise AiServiceException(
-                status_code=500,
-                code="STORAGE_NOT_CONFIGURED",
-                message="S3 client is not configured.",
-            )
+        self._require_s3()
 
         try:
             head = self._s3_client.head_object(
@@ -267,6 +286,8 @@ class StorageService:
                 code="STORAGE_READ_FAILED",
                 message=f"Failed to read media object: {self._client_error_message(exc)}",
             ) from exc
+        except BotoCoreError as exc:
+            raise self._boto_error("Failed to read media object", exc) from exc
 
     def _missing_or_synthetic_object(self, object_key: str, *, source: str) -> MediaObject:
         if self._settings.media_allow_missing_objects:
@@ -340,18 +361,7 @@ class StorageService:
         shutil.copyfile(object_path, dest)
 
     def _download_s3_to_path(self, object_key: str, dest: Path) -> None:
-        if not self._settings.s3_bucket:
-            raise AiServiceException(
-                status_code=500,
-                code="STORAGE_NOT_CONFIGURED",
-                message="S3_BUCKET must be set when STORAGE_BACKEND=s3.",
-            )
-        if self._s3_client is None:
-            raise AiServiceException(
-                status_code=500,
-                code="STORAGE_NOT_CONFIGURED",
-                message="S3 client is not configured.",
-            )
+        self._require_s3()
         try:
             self._s3_client.download_file(
                 Bucket=self._settings.s3_bucket,
@@ -370,6 +380,8 @@ class StorageService:
                 code="STORAGE_READ_FAILED",
                 message=f"Failed to download media object: {self._client_error_message(exc)}",
             ) from exc
+        except BotoCoreError as exc:
+            raise self._boto_error("Failed to download media object", exc) from exc
 
     def generate_presigned_get_url(
         self,
@@ -388,12 +400,7 @@ class StorageService:
                 code="STORAGE_NOT_CONFIGURED",
                 message="generate_presigned_get_url requires STORAGE_BACKEND=s3.",
             )
-        if not self._settings.s3_bucket or self._s3_client is None:
-            raise AiServiceException(
-                status_code=500,
-                code="STORAGE_NOT_CONFIGURED",
-                message="S3 bucket and client must be configured for presigned URL.",
-            )
+        self._require_s3()
 
         normalized_key = self._normalize_object_key(object_key)
         expires = expires_seconds or self._settings.presigned_url_expire_seconds
@@ -410,6 +417,34 @@ class StorageService:
                 code="STORAGE_READ_FAILED",
                 message=f"Failed to generate presigned URL: {self._client_error_message(exc)}",
             ) from exc
+        except BotoCoreError as exc:
+            raise self._boto_error("Failed to generate presigned URL", exc) from exc
+
+    def _require_s3(self) -> None:
+        if not self._settings.s3_bucket:
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_NOT_CONFIGURED",
+                message="S3_BUCKET must be set when STORAGE_BACKEND=s3.",
+            )
+        if self._s3_client is None:
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_NOT_CONFIGURED",
+                message="S3 client is not configured.",
+            )
+
+    @staticmethod
+    def _boto_error(action: str, exc: BotoCoreError) -> AiServiceException:
+        code = "STORAGE_READ_FAILED"
+        if isinstance(exc, (NoCredentialsError, PartialCredentialsError)):
+            code = "STORAGE_NOT_CONFIGURED"
+
+        return AiServiceException(
+            status_code=500,
+            code=code,
+            message=f"{action}: {exc}",
+        )
 
 
 def get_storage_service() -> StorageService:

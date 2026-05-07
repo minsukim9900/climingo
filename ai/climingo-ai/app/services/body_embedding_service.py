@@ -48,10 +48,10 @@ async def extract_body_embedding(
 ) -> BodyEmbeddingResponse:
     settings = get_settings()
 
-    # Validate the object key and existence before inference.
-    storage.load_object(request.objectKey)
-
     if settings.nlf_backend == "remote":
+        # URL mode keeps image bytes inside S3/Colab. FastAPI only verifies the
+        # key exists, then sends a short-lived presigned GET URL to NLF.
+        storage.ensure_object_exists(request.objectKey)
         vector = await _extract_remote(request.objectKey, storage)
     else:
         tempfile_path = storage.download_to_tempfile(request.objectKey)

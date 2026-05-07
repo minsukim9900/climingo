@@ -1,0 +1,6 @@
+services:
+  climingo-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${AI_IMAGE:-climingo-ai:prod-local}
