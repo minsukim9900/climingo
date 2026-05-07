@@ -1,138 +1,280 @@
 # climingo-ai
 
-Climingo Spring backend에서 호출하는 FastAPI AI 서버입니다. 이 서버는 Presigned URL을 발급하거나 업로드 완료를 직접 처리하지 않습니다. Spring이 업로드 흐름을 소유하고, FastAPI는 Spring이 전달한 `objectKey`로 이미 업로드된 미디어를 읽어 AI 작업을 수행합니다.
+Climingo 서비스의 FastAPI 기반 AI 서버입니다.
 
-## 요청 흐름
+Spring 백엔드는 인증, presigned upload URL 발급, 업로드 완료 처리, 클라이언트 응답 조립을 담당합니다. FastAPI는 Spring이 넘긴 `objectKey`로 MinIO/S3의 미디어를 읽고, AI 작업을 수행한 뒤 필요한 결과를 공용 DB에 저장합니다.
 
-1. Client -> Spring: request a presigned upload URL
-2. Spring -> S3/MinIO: create the presigned URL
-3. Client -> S3/MinIO: upload the file with PUT
-4. Client -> Spring: report upload completion
-5. Spring -> FastAPI: call `/ai/...` with `objectKey`
-6. FastAPI -> Storage: read media by `objectKey`
-7. FastAPI: run embedding/search/classification and respond
+## 현재 API
 
-## 공개 API
-
-| Method | Path | Body |
+| Method | Path | 설명 |
 | --- | --- | --- |
-| POST | `/ai/body-embedding` | `userId`, `height`, `reach`, `weight`, `objectKey` |
-| POST | `/ai/walls/embeddings` | `climbingWallImages[].climbingCenterWallImageId`, `objectKey` |
-| POST | `/ai/walls/search` | `objectKey` |
-| POST | `/ai/problems/{problemId}/embeddings` | `images[].objectKey`, `images[].imageUrl` |
-| POST | `/ai/user-problems/{userProblemId}/classify` | `videoS3Key` (path: `userProblemId`) |
-| GET | `/health`, `/api/v1/health` | health check |
+| `POST` | `/ai/body-embedding` | NLF로 사용자 체형 임베딩을 생성하고 `users.body_embedding` 업데이트 |
+| `POST` | `/ai/walls/embeddings` | 벽 이미지 임베딩 생성 후 pgvector에 저장 |
+| `POST` | `/ai/walls/search` | 검색 이미지와 가장 유사한 벽 후보 반환 |
+| `POST` | `/ai/problems/embeddings` | 문제 탑홀 이미지 임베딩 stub |
+| `POST` | `/ai/user-problems/classify` | 등반 영상 분류 stub |
+| `GET` | `/health`, `/api/v1/health` | 헬스체크 |
 
-`/ai/user-problems/{userProblemId}/classify` 는 비동기 트리거 — 즉시 200 OK + ack envelope 반환, background 에서 영상 분석 후 `user_problem` 레코드를 직접 UPDATE 합니다 (`status` SUCCESS/FAIL + `problem_id`/`completed_date`). 클라이언트는 `GET /user-problems/{id}` polling 또는 새로고침으로 결과를 확인합니다.
+Swagger:
 
-Swagger: `http://localhost:8000/docs`
-
-## 저장소 전환
-
-`STORAGE_BACKEND=s3`
-
-- 로컬 통합 테스트: `S3_ENDPOINT_URL=http://minio:9000`
-- AWS 배포: `S3_ENDPOINT_URL=`로 비우고 `S3_REGION`, `S3_BUCKET`, 인증 정보를 배포 환경에 맞게 설정
-- AWS IAM role을 쓰면 `S3_ACCESS_KEY`, `S3_SECRET_KEY`는 비워둘 수 있습니다.
-
-`STORAGE_BACKEND=local`
-
-- `MEDIA_LOCAL_ROOT` 아래에서 `objectKey`와 같은 상대 경로의 파일을 읽습니다.
-- Swagger 단독 테스트나 CI smoke test에 적합합니다.
-- `MEDIA_ALLOW_MISSING_OBJECTS=true`를 켜면 파일이 없어도 synthetic media로 stub 응답을 만들 수 있습니다. 운영에서는 `false`를 권장합니다.
-
-## 로컬 실행
-
-video classify endpoint 는 **공용 PostgreSQL + pgvector** (backend 와 동일) 를 사용합니다.
-`infra/docker-compose.db.yml` 의 postgres 가 먼저 떠 있어야 합니다.
-
-```bash
-# 1) 공용 DB + Redis (한 번만)
-cd infra && docker compose -f docker-compose.db.yml up -d
-
-# 2) Spring backend (schema 생성 — ddl-auto: create 가 vector extension + table 생성)
-cd backend/climingo && SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
-
-# 3) FastAPI + MinIO
-cd ai/climingo-ai
-cp .env.example .env
-docker compose --profile local up -d --build
-docker logs -f climingo-ai 2>&1 | grep "All pipeline models"   # 모델 warmup 60-90초
+```text
+http://localhost:8000/docs
 ```
 
-FastAPI 만 로컬 파일 모드로 실행 (DB 연결 없이 stub):
+## 가장 추천하는 로컬 실행
 
-```bash
-cp .env.example .env
-# .env 에서 STORAGE_BACKEND=local, PIPELINE_WARMUP_ON_STARTUP=false 로 변경
-docker compose up --build
+RTX 4070 노트북에서는 NLF 서버까지 Docker로 같이 띄우는 방식을 추천합니다.
+
+```powershell
+cd C:\Terry\01.project\00.자율a402\S14P31A402\ai\climingo-ai
+Copy-Item .env.example .env
+docker compose -f compose.yml -f compose-nlf.yml --profile local up --build
 ```
 
-## 영상 분류 알고리즘 (`/ai/user-problems/{userProblemId}/classify`)
+처음 실행 후 NLF 모델을 미리 로드합니다.
 
-`app/pipeline/` 의 7-stage 알고리즘은 다음 흐름으로 동작합니다.
-
-1. per-frame sticker 검출 (HSV + Hough + PaddleOCR)
-2. RTMPose Wholebody 양손 wrist + body apex
-3. multi-candidate top hold (sticker → 후보 hold list)
-4. per-frame contact state (CONTACT / PROBABLE_CONTACT / AMBIGUOUS / FALSE)
-5. 양손이 한 후보에 ≥ 2초 머물면 matched
-6. matched hold crop → ResNet50 → cosine retrieval (`problem_top_embedding.top_embedding`) → problemId (전 problem 후보 중 top-1)
-7. status = SUCCESS_VERIFIED / FAIL_NO_TOP / AMBIGUOUS → API status (SUCCESS / FAIL)
-
-`final.wallId` 는 추론된 problem 의 `problem.wall_id` JOIN 으로 자동 결정합니다. 별도 wall 임베딩 검색 단계는 본 endpoint scope X (벽 사진 검색은 `/ai/walls/search` 별도 endpoint).
-
-`final.problemLevel` 은 추론된 `problem.level` 그대로 반환합니다.
-
-`PIPELINE_*` 환경변수로 sample fps, frame skip, dwell 임계 등을 조정할 수 있습니다. CPU 인스턴스에서 1분 영상 처리에 5-8분이 걸리므로 운영 GPU 전환은 별도 ticket.
-
-### 한계
-
-- problem 당 multi-view (≥3 view) 등록 권장. 단일 view 시 cosine margin 약함.
-- `Problem` 테이블에 sticker color/number 컬럼 부재 → sticker (color, number) 기반 fallback 경로는 비활성. primary ResNet50 cosine retrieval 에 의존.
-
-## Problem 다각도 임베딩 등록 (`/ai/problems/{problemId}/embeddings`)
-
-관리자 흐름:
-
-1. Spring 이 client 에 presigned PUT URL 발급
-2. Client 가 S3 / MinIO 에 close-up top hold 사진을 PUT (다각도 N장)
-3. Spring 이 본 endpoint 호출 — body `{images: [{objectKey, imageUrl}]}`
-4. FastAPI: 각 사진 → ResNet50 2048-d → `problem_top_embedding` row INSERT (FastAPI 가 직접 INSERT) → 새 PK 반환
-5. Spring 이 받은 `problemTopEmbeddingId` 를 client 응답에 포함
-
-`imageUrl` 은 Spring 이 발급한 CDN URL — FastAPI 는 받은 값 그대로 INSERT.
-
-## 테스트
-
-```bash
-pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-dev.txt
-pytest tests/services -v
+```powershell
+curl -X POST http://localhost:7860/warmup
 ```
 
-integration test 는 별도 marker 로 스킵 (`pytest -m "not integration"` default). 실제 모델 + DB + MinIO 띄운 후 `pytest -m integration` 으로 실행.
+정상 응답 예시:
 
-## CI/CD
-
-`compose-ci.yml`은 S3에 의존하지 않도록 `STORAGE_BACKEND=local`, `MEDIA_ALLOW_MISSING_OBJECTS=true`로 실행합니다.
-
-```bash
-docker compose -f compose-ci.yml up --build --abort-on-container-exit
+```json
+{
+  "ok": true,
+  "device": "cuda",
+  "model_path": "/models/nlf_l_multi.torchscript"
+}
 ```
 
-AWS 배포에서는 `.env` 또는 배포 시크릿에 다음 값을 둡니다.
+주요 URL:
+
+| 서비스 | URL |
+| --- | --- |
+| FastAPI | `http://localhost:8000` |
+| Swagger | `http://localhost:8000/docs` |
+| NLF 서버 | `http://localhost:7860/health` |
+| MinIO Console | `http://localhost:9001` |
+| Postgres | `localhost:5432` |
+
+MinIO 로그인:
+
+```text
+ID: minioadmin
+PW: minioadmin
+bucket: climingo
+```
+
+## 체형 임베딩 테스트
+
+1. MinIO Console에서 `climingo` 버킷에 체형 사진을 업로드합니다.
+2. 예시 object key:
+
+```text
+images/body/1/test.jpg
+```
+
+3. API 호출:
+
+```powershell
+curl -X POST http://localhost:8000/ai/body-embedding `
+  -H "Content-Type: application/json" `
+  -d "{\"userId\":1,\"height\":170,\"reach\":172,\"weight\":68,\"objectKey\":\"images/body/1/test.jpg\"}"
+```
+
+성공 응답:
+
+```json
+{
+  "statusCode": 200,
+  "message": "OK"
+}
+```
+
+응답에 vector는 내려주지 않습니다. FastAPI가 DB의 `users.body_embedding`에 직접 저장합니다.
+
+## NLF 체형 임베딩이 하는 일
+
+`/ai/body-embedding`은 NLF 모델로 이미지 속 사람의 3D 관절을 추정한 뒤, 그 결과에서 체형 비율만 추출합니다.
+
+중요한 규칙:
+
+- NLF AI 모델은 실제로 사용합니다.
+- 하지만 NLF raw output 전체를 저장하지 않습니다.
+- `joints3d`에서 포즈를 제외한 7개 체형 비율만 저장합니다.
+- 관절 각도, 손/발 위치, 화면 내 좌표, 몸 방향, 등반 동작은 `body_embedding`에 넣지 않습니다.
+
+현재 저장하는 7차원:
+
+| 필드 | 의미 |
+| --- | --- |
+| `shoulder_w_norm` | 어깨 너비 비율 |
+| `hip_w_norm` | 골반 너비 비율 |
+| `torso_norm` | 몸통 길이 비율 |
+| `upper_arm_norm` | 상완 길이 비율 |
+| `forearm_norm` | 전완 길이 비율 |
+| `thigh_norm` | 허벅지 길이 비율 |
+| `shin_norm` | 정강이 길이 비율 |
+
+자세한 내용:
+
+- [docs/body-embedding-flow.md](docs/body-embedding-flow.md)
+- [docs/nlf-local-docker.md](docs/nlf-local-docker.md)
+- [docs/nlf-colab-server.md](docs/nlf-colab-server.md)
+
+## NLF 실행 방식
+
+현재 구조는 NLF를 별도 서버로 두고, `climingo-ai`가 HTTP로 호출합니다.
+
+로컬 Docker:
 
 ```env
+NLF_BACKEND=remote
+NLF_REMOTE_INPUT=bytes
+NLF_REMOTE_URL=http://nlf-server:7860
+```
+
+Colab:
+
+```env
+NLF_BACKEND=remote
+NLF_REMOTE_INPUT=bytes
+NLF_REMOTE_URL=https://your-colab-tunnel.trycloudflare.com
+```
+
+배포 GPU 서버:
+
+```env
+NLF_BACKEND=remote
+NLF_REMOTE_INPUT=url
+NLF_REMOTE_URL=https://your-gpu-server.example.com
+```
+
+운영에서 GPU 서버가 S3 presigned GET URL에 접근 가능하면 `url` 모드를 추천합니다. 접근이 까다롭거나 네트워크 구성이 불안정하면 `bytes` 모드로도 동작합니다.
+
+## 배포 전환 가능 여부
+
+가능합니다. 현재 구조는 로컬과 배포를 코드 변경이 아니라 환경변수로 갈아끼우는 형태입니다.
+
+로컬:
+
+```text
+FastAPI Docker + MinIO + Postgres + NLF Docker
+```
+
+배포:
+
+```text
+FastAPI Docker + 운영 S3 + 운영 Postgres + GPU NLF 서버
+```
+
+FastAPI 컨테이너는 같은 이미지를 쓰고, 아래 값만 바꿉니다.
+
+```env
+APP_ENV=prod
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DB_NAME
 STORAGE_BACKEND=s3
 S3_ENDPOINT_URL=
 S3_REGION=ap-northeast-2
 S3_BUCKET=climingo-prod
 S3_ADDRESSING_STYLE=virtual
+NLF_BACKEND=remote
+NLF_REMOTE_INPUT=url
+NLF_REMOTE_URL=https://your-gpu-server.example.com
 ```
 
-## Runbook
+AWS IAM Role 기반 인증을 쓰면 `S3_ACCESS_KEY`, `S3_SECRET_KEY`는 비워둘 수 있습니다.
 
-- `MEDIA_OBJECT_NOT_FOUND`: Spring이 넘긴 `objectKey`가 실제 저장소에 없습니다. 업로드 완료 전에 AI를 호출했는지, bucket/key가 일치하는지 확인합니다.
-- `STORAGE_NOT_CONFIGURED`: `STORAGE_BACKEND=s3`인데 `S3_BUCKET` 또는 S3 client 설정이 빠졌습니다.
-- `OBJECT_KEY_INVALID`: URL이나 절대 경로가 들어왔습니다. AI API에는 `https://...`가 아니라 `images/.../file.png` 형태의 object key를 전달해야 합니다.
-- Swagger에서 빠르게 확인하려면 `STORAGE_BACKEND=local`, `MEDIA_ALLOW_MISSING_OBJECTS=true`를 켠 뒤 예시 body를 그대로 호출합니다.
+운영 실행 예시:
+
+```powershell
+Copy-Item .env.prod.example .env.prod
+docker compose --env-file .env.prod -f compose-prod.yml up -d
+```
+
+주의:
+
+- `compose-nlf.yml`은 로컬 GPU 실험용입니다.
+- 운영에서는 NLF 서버를 GPU 머신에 별도로 띄우고 `NLF_REMOTE_URL`만 연결하는 구성이 더 자연스럽습니다.
+- NLF 모델 라이선스는 상용 배포 전에 반드시 확인해야 합니다.
+
+## 벽 임베딩
+
+벽 임베딩 파이프라인은 동작합니다.
+
+흐름:
+
+1. 클라이언트가 Spring이 발급한 presigned URL로 이미지를 업로드합니다.
+2. Spring이 업로드 완료 후 FastAPI에 `objectKey`를 넘깁니다.
+3. FastAPI가 MinIO/S3에서 이미지를 읽습니다.
+4. `GridImageEmbeddingProvider`가 768차원 벡터를 만듭니다.
+5. `climbing_center_wall_image.image_embedding` 컬럼에 저장합니다.
+6. 검색 시 query 이미지를 같은 방식으로 임베딩하고 cosine similarity로 정렬합니다.
+
+현재 벽 임베딩은 실제 AI 모델이 아니라 로컬 픽셀-grid feature extractor입니다. Codex, OpenAI, 외부 API를 호출하지 않습니다. 운영 품질 검색으로 가려면 CLIP, SigLIP, DINOv2 같은 이미지 임베딩 모델로 교체해야 합니다.
+
+FastAPI는 DB 테이블을 생성하지 않습니다. 테이블, pgvector extension, index는 Spring/Flyway/Liquibase 또는 공용 DB migration에서 준비해야 합니다.
+
+자세한 내용:
+
+- [docs/wall-embedding-flow.md](docs/wall-embedding-flow.md)
+
+## 자주 쓰는 명령
+
+로컬 전체 실행:
+
+```powershell
+docker compose -f compose.yml -f compose-nlf.yml --profile local up --build
+```
+
+백그라운드 실행:
+
+```powershell
+docker compose -f compose.yml -f compose-nlf.yml --profile local up -d --build
+```
+
+상태 확인:
+
+```powershell
+docker compose -f compose.yml -f compose-nlf.yml ps
+```
+
+NLF 상태 확인:
+
+```powershell
+curl http://localhost:7860/health
+```
+
+NLF warmup:
+
+```powershell
+curl -X POST http://localhost:7860/warmup
+```
+
+종료:
+
+```powershell
+docker compose -f compose.yml -f compose-nlf.yml --profile local down
+```
+
+정적 검증:
+
+```powershell
+python -m compileall app nlf_server
+docker compose -f compose.yml -f compose-nlf.yml --profile local config
+docker compose --env-file .env.prod.example -f compose-prod.yml config
+```
+
+## 에러 가이드
+
+| 코드 | 의미 | 확인할 것 |
+| --- | --- | --- |
+| `MEDIA_OBJECT_NOT_FOUND` | objectKey에 해당하는 파일 없음 | MinIO/S3 버킷과 key 확인 |
+| `OBJECT_KEY_INVALID` | URL/절대경로/위험한 key 전달 | `images/body/1/test.jpg` 형태로 전달 |
+| `INFERENCE_UNAVAILABLE` | NLF 서버 접근 실패 | `NLF_REMOTE_URL`, NLF container 상태 확인 |
+| `BODY_NOT_DETECTED` | NLF가 사람을 찾지 못함 | 전신이 잘 보이는 사진 사용 |
+| `DATABASE_NOT_CONFIGURED` | DB URL 누락 | `DATABASE_URL` 확인 |
+| `DATABASE_QUERY_FAILED` | DB 쿼리 실패 | schema, pgvector extension, index, 권한 확인 |
+| `WALL_IMAGE_NOT_FOUND` | 벽 이미지 row 없음 | `climbingCenterWallImageId`, `objectKey`, seed row 확인 |
+| `NO_WALL_EMBEDDINGS` | 벽 임베딩 없음 | 먼저 `/ai/walls/embeddings` 호출 |
+| `NO_MATCH` | 벽 검색 점수 부족 | `WALL_SEARCH_MIN_SCORE` 또는 이미지 확인 |

@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -35,6 +35,22 @@ class Settings(BaseSettings):
     request_timeout_seconds: int = Field(
         default=60, validation_alias="REQUEST_TIMEOUT_SECONDS"
     )
+    database_url: str = Field(
+        default="",
+        validation_alias=AliasChoices("DATABASE_URL", "PGVECTOR_URL"),
+    )
+    embedding_backend: Literal["grid"] = Field(
+        default="grid", validation_alias="EMBEDDING_BACKEND"
+    )
+    embedding_dimensions: int = Field(
+        default=768, validation_alias="EMBEDDING_DIMENSIONS"
+    )
+    image_embedding_max_bytes: int = Field(
+        default=20_971_520, validation_alias="IMAGE_EMBEDDING_MAX_BYTES"
+    )
+    wall_search_min_score: float = Field(
+        default=0.7, validation_alias="WALL_SEARCH_MIN_SCORE"
+    )
     storage_backend: Literal["local", "s3"] = Field(
         default="s3", validation_alias="STORAGE_BACKEND"
     )
@@ -58,18 +74,34 @@ class Settings(BaseSettings):
         default="path", validation_alias="S3_ADDRESSING_STYLE"
     )
 
-    # CI 호환성: 빈 상태로 startup, DB 접근 시 RuntimeError.
-    pgvector_url: str = Field(default="", validation_alias="PGVECTOR_URL")
+    postgres_host: str = Field(default="localhost", validation_alias="POSTGRES_HOST")
+    postgres_port: int = Field(default=5432, validation_alias="POSTGRES_PORT")
+    postgres_db: str = Field(default="climingo", validation_alias="POSTGRES_DB")
+    postgres_user: str = Field(default="climingo", validation_alias="POSTGRES_USER")
+    postgres_password: str = Field(default="", validation_alias="POSTGRES_PASSWORD")
+
+    nlf_backend: Literal["remote", "local"] = Field(
+        default="remote", validation_alias="NLF_BACKEND"
+    )
+    nlf_remote_input: Literal["url", "bytes"] = Field(
+        default="url", validation_alias="NLF_REMOTE_INPUT"
+    )
+    nlf_remote_url: str = Field(default="", validation_alias="NLF_REMOTE_URL")
+    nlf_model_path: str = Field(
+        default="/models/nlf_l_multi.torchscript",
+        validation_alias="NLF_MODEL_PATH",
+    )
+    nlf_device: Literal["cuda", "cpu"] = Field(
+        default="cuda", validation_alias="NLF_DEVICE"
+    )
+    presigned_url_expire_seconds: int = Field(
+        default=300, validation_alias="PRESIGNED_URL_EXPIRE_SECONDS"
+    )
 
     pipeline_warmup_on_startup: bool = Field(
         default=False, validation_alias="PIPELINE_WARMUP_ON_STARTUP"
     )
     pipeline_sample_fps: float = Field(default=2.0, validation_alias="PIPELINE_SAMPLE_FPS")
-    pipeline_sticker_every_n: int = Field(default=1, validation_alias="PIPELINE_STICKER_EVERY_N")
-    pipeline_top_hold_every_n: int = Field(default=1, validation_alias="PIPELINE_TOP_HOLD_EVERY_N")
-    pipeline_hand_every_n: int = Field(default=1, validation_alias="PIPELINE_HAND_EVERY_N")
-    pipeline_radius_px: float = Field(default=200.0, validation_alias="PIPELINE_RADIUS_PX")
-    pipeline_top_k_per_sticker: int = Field(default=3, validation_alias="PIPELINE_TOP_K_PER_STICKER")
     pipeline_min_video_sec: float = Field(default=5.0, validation_alias="PIPELINE_MIN_VIDEO_SEC")
 
 

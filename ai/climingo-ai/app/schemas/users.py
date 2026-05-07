@@ -19,14 +19,16 @@ class BodyEmbeddingRequest(BaseModel):
     )
 
     userId: int = Field(..., ge=1)
-    height: int = Field(..., ge=50, le=250)
-    reach: int = Field(..., ge=50, le=300)
-    weight: int = Field(..., ge=20, le=250)
+    # 범위는 ERD SSAFY_A402.sql 의 users 테이블 컬럼 주석 그대로:
+    # height SMALLINT [100~250], reach SMALLINT [100~250], weight SMALLINT [30~200]
+    height: int = Field(..., ge=100, le=250)
+    reach: int = Field(..., ge=100, le=250)
+    weight: int = Field(..., ge=30, le=200)
     objectKey: str = Field(..., min_length=1)
 
 
 class BodyEmbeddingResponse(OkResponse):
-    body_embedding: str = Field(
-        ...,
-        description="Debug pgvector-style body embedding. Persistence is handled by the AI pipeline adapter.",
-    )
+    """Body embedding 응답 — 디버그 vector 미포함 (privacy).
+
+    DB 에는 정상 적재됨.
+    """
