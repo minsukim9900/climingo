@@ -51,14 +51,10 @@ export function ActivityHeatmapCard() {
     });
   };
 
-  const openDate = (day: number, hasRecordedVideo: boolean) => {
+  const openLogCreatePage = (day: number) => {
     const dateParam = getDateParam(visibleMonth, day);
 
-    router.push(
-      hasRecordedVideo
-        ? `/logbook/day/${dateParam}`
-        : `/logbook/new?date=${dateParam}`,
-    );
+    router.push(`/logbook/new?date=${dateParam}`);
   };
 
   return (
@@ -101,15 +97,13 @@ export function ActivityHeatmapCard() {
           }
 
           const activityLevel = monthlyActivity.byDay[day] ?? 0;
-          const hasRecordedVideo = activityLevel > 0;
-
           return (
             <div key={day} className="flex justify-center">
               <CalendarDay
                 activityLevel={activityLevel}
-                aria-label={`${visibleMonth.getFullYear()}년 ${visibleMonth.getMonth() + 1}월 ${day}일 ${hasRecordedVideo ? "일지 보기" : "일지 등록하기"}`}
+                aria-label={`${visibleMonth.getFullYear()}년 ${visibleMonth.getMonth() + 1}월 ${day}일 일지 등록하기`}
                 day={day}
-                onClick={() => openDate(day, hasRecordedVideo)}
+                onClick={() => openLogCreatePage(day)}
                 today={
                   isSameMonth(visibleMonth, today) && day === today.getDate()
                 }

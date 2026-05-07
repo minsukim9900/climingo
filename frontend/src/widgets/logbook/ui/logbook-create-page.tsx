@@ -13,13 +13,15 @@ import {
   SelectValue,
 } from "@/shared/ui";
 
-const fallbackLogDate = new Date(2026, 9, 12);
-
 const gymOptions = [
   { value: "theclimb-gangnam", label: "더클라임 강남점" },
   { value: "theclimb-sinnonhyeon", label: "더클라임 신논현점" },
   { value: "boulder-friends", label: "볼더프렌즈" },
 ];
+
+function getFallbackLogDate() {
+  return new Date();
+}
 
 function BackToLogbookLink() {
   return (
@@ -35,16 +37,26 @@ function formatKoreanDate(date: Date) {
 
 function parseDateParam(dateParam?: string) {
   if (!dateParam) {
-    return fallbackLogDate;
+    return getFallbackLogDate();
   }
 
-  const [year, month, day] = dateParam.split("-").map(Number);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateParam);
 
-  if (!year || !month || !day) {
-    return fallbackLogDate;
+  if (!match) {
+    return getFallbackLogDate();
   }
 
-  return new Date(year, month - 1, day);
+  const [, yearValue, monthValue, dayValue] = match;
+  const year = Number(yearValue);
+  const month = Number(monthValue);
+  const day = Number(dayValue);
+  const date = new Date(year, month - 1, day);
+  const isValidDate =
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day;
+
+  return isValidDate ? date : getFallbackLogDate();
 }
 
 function LogbookCreateIntro({ selectedLogDate }: { selectedLogDate: Date }) {
