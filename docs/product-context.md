@@ -1,16 +1,36 @@
 # Product Context
 
-이 문서는 Climbingo 프로젝트의 제품/도메인 맥락을 저장하기 위한 공유 컨텍스트다. UI/UX, API, 데이터 모델, 기능 우선순위를 판단할 때 먼저 참고한다.
+이 문서는 Climingo 프로젝트의 제품/도메인 맥락을 저장하기 위한 공유 컨텍스트다. UI/UX, API, 데이터 모델, 기능 우선순위를 판단할 때 먼저 참고한다.
 
 ## Sources
 
+- Code review: 2026-05-04 기준 `backend/`, `frontend/src/` 현재 구현을 확인했다.
 - 기능명세서: Google Sheets `A402` 문서. 2026-05-04 기준 공개 보기 일부를 확인했다.
 - ERDCloud: 사용자가 전달한 TypeScript interface export와 도메인 설명을 기준으로 정리했다.
 - Notion: 현재 접근 권한이 없어 아직 반영하지 않았다.
 
+## Implementation Status Legend
+
+- **Implemented**: 현재 `backend/` 또는 `frontend/src/` 코드에 존재하는 동작이다.
+- **Partial**: 화면, 타입, 설정, 일부 endpoint만 있고 전체 제품 흐름은 아직 연결되지 않았다.
+- **Planned / Spec Only**: 기능명세서, ERD, 제품 방향에 있는 목표지만 현재 코드에는 없다.
+- **Open Question**: 기획/백엔드/프론트 결정이 더 필요하다.
+
+## Current Implementation Snapshot
+
+2026-05-04 코드 기준 현재 구현은 아래 범위다.
+
+- Backend **Implemented**: Google OAuth2 로그인 진입, JWT access/refresh token 쿠키 발급/재발급/로그아웃, Redis refresh token 저장, 닉네임 선점, 온보딩 설문 저장, 사용자 프로필 닉네임/키/몸무게/리치 수정.
+- Backend **Planned / Spec Only**: 전신 사진 업로드/체형 임베딩, 영상 업로드/S3 multipart, `UserProblem`, wall/problem/problem type, route finding search, similar videos, statistics, LLM feedback, FCM, admin API.
+- Frontend **Partial**: `/start`, `/onboarding`, `/`, `/route-finding`, `/logbook`, `/logbook/new` 화면 shell과 디자인 컴포넌트가 있다.
+- Frontend **Planned / Spec Only**: auth state/route guard, onboarding submit API 연결, body photo upload, route finding API, wall/problem overlay, video upload API, upload progress/polling/result UI, `/logbook/day/[date]`, statistics/profile/admin 화면.
+- Current API contract in frontend covers only `auth`, `onboarding`, `usersMe`, and `test` endpoints.
+
 ## Product Summary
 
-Climbingo는 클라이밍 사용자가 자신의 등반 영상을 기록하고, AI 분석을 통해 문제/성공 여부를 자동 분류하며, 자신의 체형과 유사한 다른 사용자의 완등 영상을 참고해 루트 파인딩을 돕는 모바일 우선 서비스다.
+Climingo는 클라이밍 사용자가 자신의 등반 영상을 기록하고, AI 분석을 통해 문제/성공 여부를 자동 분류하며, 자신의 체형과 유사한 다른 사용자의 완등 영상을 참고해 루트 파인딩을 돕는 모바일 우선 서비스다. 이 요약은 **Planned / Spec Only** 제품 비전이며, 현재 구현은 위 Current Implementation Snapshot 범위에 한정된다.
+
+프로젝트 표기는 현재 코드/도메인에 `climingo`, 화면 로고 대체 텍스트에 `Climbing GO`, 기존 문서에 `Climbingo`가 혼재되어 있다. 최종 제품명 표기는 **Open Question**이다.
 
 핵심 가치는 아래 세 가지다.
 
@@ -20,26 +40,43 @@ Climbingo는 클라이밍 사용자가 자신의 등반 영상을 기록하고, 
 
 ## Actors
 
-| Actor      | Role                                                                |
-| ---------- | ------------------------------------------------------------------- |
-| Guest      | Google OAuth 로그인 전 사용자                                       |
-| User       | 온보딩을 완료하고 등반 기록/루트 파인딩/통계를 사용하는 일반 사용자 |
-| Admin      | 암장, 벽, 문제, 문제 유형, 재검토를 관리하는 운영자                 |
-| AI/FastAPI | 체형 임베딩, 벽/문제 임베딩, 영상 자동 분류를 수행하는 내부 시스템  |
+| Actor      | Role                                                                | Status                                                                                                                                       |
+| ---------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Guest      | Google OAuth 로그인 전 사용자                                       | **Partial**. 백엔드 role enum에는 `GUEST`가 있지만, 현재 OAuth 신규 사용자는 `USER`로 생성된다.                                             |
+| User       | 온보딩을 완료하고 등반 기록/루트 파인딩/통계를 사용하는 일반 사용자 | **Partial**. 현재는 auth/onboarding/profile update 중심이다. 기록/루트 파인딩/통계 API는 미구현이다.                                        |
+| Admin      | 암장, 벽, 문제, 문제 유형, 재검토를 관리하는 운영자                 | **Planned / Spec Only**. role enum 외 admin 기능은 현재 코드에 없다.                                                                         |
+| AI/FastAPI | 체형 임베딩, 벽/문제 임베딩, 영상 자동 분류를 수행하는 내부 시스템  | **Planned / Spec Only**. 현재 backend/frontend 코드에는 `/ai/**` 연동과 임베딩/classification API가 없다.                                    |
 
 ## User Journeys
 
 ### Auth And Onboarding
 
+**Status: Partial.** 현재 auth/onboarding API 일부와 frontend 화면 shell은 있으나, splash 분기, onboarding submit 연결, 전신 사진/체형 임베딩은 없다.
+
+현재 코드 기준 흐름은 아래와 같다.
+
+1. Frontend `/start`는 Google 로그인 버튼을 보여준다.
+2. 버튼은 `NEXT_PUBLIC_API_BASE_URL` 기준 `/oauth2/authorization/google`로 이동한다.
+3. Backend OAuth 성공 시 Access Token과 Refresh Token을 httpOnly cookie로 발급한다.
+4. Backend OAuth 성공 redirect는 현재 앱 화면이 아니라 `/swagger-ui.html`이다.
+5. Backend 신규 OAuth 사용자는 현재 `Role.USER`로 생성된다. 온보딩 완료 전 `GUEST`로 두는 흐름은 dev 문서/role enum에는 있으나 현재 생성 코드와 맞지 않는다.
+6. Backend 온보딩은 `POST /onboarding/nickname`으로 닉네임을 Redis에 10분 선점한 뒤, `POST /onboarding/survey`로 성별, 키, 몸무게, 리치를 저장한다.
+7. Backend `SurveyRequest.reach`는 필수다. 팔길이를 모를 때 키로 대체하는 fallback은 현재 코드에 없다.
+8. Frontend `/onboarding`은 닉네임, 성별, 키, 몸무게, 리치, 체형 분석 upload UI를 보여주지만 API submit과 파일 업로드는 아직 연결되지 않았다.
+
+Planned / Spec Only 흐름은 아래와 같다.
+
 1. 사용자는 splash 진입 후 2초 내 로그인 또는 메인 화면으로 이동한다.
-2. Google OAuth로 로그인한다.
-3. Access Token과 Refresh Token은 쿠키로 발급된다.
-4. 최초 로그인 사용자는 설문조사를 통해 닉네임, 성별, 키, 몸무게, 팔길이를 등록한다.
-5. 팔길이를 모르면 키로 대체할 수 있다.
-6. 사용자가 전신 사진을 업로드하면 서버는 NLF 모델로 SMPL 체형 파라미터 beta를 추출하고 `users.body_embedding`에 저장한다.
-7. 온보딩 전신 사진 원본은 임베딩 추출 직후 폐기된다. S3나 DB에 저장하지 않는 것이 기능명세서 기준이다.
+2. 최초 로그인 사용자는 온보딩을 통해 닉네임, 성별, 키, 몸무게, 팔길이를 등록한다.
+3. 팔길이를 모르면 키로 대체할 수 있다.
+4. 사용자가 전신 사진을 업로드하면 서버는 NLF 모델로 SMPL 체형 파라미터 beta를 추출하고 `users.body_embedding`에 저장한다.
+5. 온보딩 전신 사진 원본은 임베딩 추출 직후 폐기된다. S3나 DB에 저장하지 않는 것이 기능명세서 기준이다.
 
 ### Climbing Video Upload And Logbook
+
+**Status: Planned / Spec Only.** Backend에는 영상 업로드, S3 multipart, `UserProblem`, polling, review 관련 구현이 없다. Frontend `/logbook/new`는 현재 암장 선택, 단일 `video/*` input, 저장 버튼만 있는 화면 shell이다.
+
+목표 흐름은 아래와 같다.
 
 1. 사용자는 클라이밍 기록 생성을 위해 암장, 운동 날짜, 영상 파일 메타데이터를 전달한다.
 2. 클라이언트는 어느 벽/문제인지는 입력하지 않는다.
@@ -55,7 +92,9 @@ Climbingo는 클라이밍 사용자가 자신의 등반 영상을 기록하고, 
 
 ### AI Classification
 
-영상 자동 분류는 아래 흐름을 따른다.
+**Status: Planned / Spec Only.** 현재 backend/frontend 코드에는 `/ai/**` endpoint, YOLO/SAM/MediaPipe 연동, 영상 classification 구현이 없다.
+
+목표 영상 자동 분류는 아래 흐름을 따른다.
 
 1. 영상 frame을 샘플링한다.
 2. 전역 wall embedding matching으로 벽을 식별한다.
@@ -67,6 +106,10 @@ Climbingo는 클라이밍 사용자가 자신의 등반 영상을 기록하고, 
 8. 내부 endpoint 예: `POST /ai/user-problems/{userProblemId}/classify`.
 
 ### Route Finding
+
+**Status: Partial.** Frontend에는 `/`와 `/route-finding` route 및 벽 사진 업로드 CTA, mock 최근 분석 카드가 있다. Backend에는 wall search, embedding, similar video API가 없다.
+
+목표 흐름은 아래와 같다.
 
 1. 사용자는 막힌 벽의 사진을 촬영하거나 업로드한다.
 2. 서버는 등록된 `wall_image` embedding과 cosine similarity를 비교한다.
@@ -80,6 +123,8 @@ Climbingo는 클라이밍 사용자가 자신의 등반 영상을 기록하고, 
 
 ### Statistics And Feedback
 
+**Status: Planned / Spec Only.** 현재 backend/frontend에는 statistics route, `UserProblemTypeCount`, LLM feedback 구현이 없다.
+
 1. `user_problem.status`가 `SUCCESS`로 변경될 때마다 통계에 반영된다.
 2. `UserProblemTypeCount`는 사용자, 문제 유형, 날짜별 성공 count를 저장한다.
 3. 기능명세서에는 문제 유형별 점수 차트, 총 해결 문제 수, 유형별 성공 문제 수 조회가 있다.
@@ -87,7 +132,7 @@ Climbingo는 클라이밍 사용자가 자신의 등반 영상을 기록하고, 
 
 ### Admin Management
 
-관리자 기능도 ERD에 포함되어 있다. 일반 사용자용 frontend에서 바로 구현할 범위는 아니다.
+**Status: Planned / Spec Only.** 관리자 기능도 ERD에 포함되어 있지만 현재 backend/frontend 코드에는 admin API와 화면이 없다. 일반 사용자용 frontend에서 바로 구현할 범위는 아니다.
 
 1. 관리자는 `ClimbingCenter`에 암장을 등록한다. 예: 더클라임 강남, 더클라임 사당.
 2. 관리자는 암장 내 여러 `ClimbingCenterWall`을 등록한다.
@@ -100,7 +145,7 @@ Climbingo는 클라이밍 사용자가 자신의 등반 영상을 기록하고, 
 
 ## Admin Screens Outside Allowed Section
 
-아래 화면들은 Figma Allowed Section 또는 일반 사용자 앱 화면과 별도로 필요한 관리자 백오피스 화면이다. route finding, logbook AI 분류, 통계가 제대로 동작하려면 관리자 데이터 등록 플로우가 선행되어야 한다.
+**Status: Planned / Spec Only.** 아래 화면들은 Figma Allowed Section 또는 일반 사용자 앱 화면과 별도로 필요한 관리자 백오피스 화면이다. 현재 frontend/backend에는 구현되어 있지 않다. route finding, logbook AI 분류, 통계가 제대로 동작하려면 관리자 데이터 등록 플로우가 선행되어야 한다.
 
 ### Admin IA
 
@@ -186,18 +231,31 @@ Climbingo는 클라이밍 사용자가 자신의 등반 영상을 기록하고, 
 
 ## Domain Model
 
+현재 구현 모델과 Planned / Spec Only 모델이 다르다. 구현 작업에서 현재 코드에 없는 entity/API를 전제로 삼지 않는다.
+
+### Current Implemented Domain Model
+
+- `User`: `provider_id`, `email`, `profile_image_url`, `nickname`, `gender`, `height`, `weight`, `reach`, `role`.
+- `User.role`: enum 값은 `GUEST`, `USER`, `ADMIN`이지만, 현재 OAuth 신규 사용자는 `USER`로 생성된다.
+- `User.bodyEmbedding`: pgvector 의존성 추가 후 작업 예정인 TODO 주석만 있고 실제 컬럼은 없다.
+- Redis refresh token: `refresh:{tokenHash}` key에 user id와 role을 저장한다.
+- Redis nickname reservation: `onboarding:user:{userId}`, `onboarding:nickname:{nickname}` key를 10분 TTL로 저장한다.
+
 ### User Domain
 
-| Entity                 | Meaning                          | Important fields                                                                                      |
-| ---------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `Users`                | 일반 사용자/관리자 계정          | `provider_id`, `email`, `nickname`, `gender`, `height`, `weight`, `reach`, `body_embedding`, `role`   |
-| `UserDevice`           | FCM 알림 대상 기기               | `user_id`, `fcm_token`                                                                                |
-| `UserProblem`          | 사용자가 업로드한 등반 영상/기록 | `user_id`, `problem_id`, `status`, `completed_date`, `video_object_key`, `video_url`, `review_status` |
-| `UserProblemTypeCount` | 사용자별 문제 유형 통계          | `user_id`, `problem_type_id`, `solved_date`, `solved_count`                                           |
+| Entity                 | Meaning                          | Important fields                                                                                                      | Status                    |
+| ---------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `Users`                | 일반 사용자/관리자 계정          | Current: `provider_id`, `email`, `profile_image_url`, `nickname`, `gender`, `height`, `weight`, `reach`, `role`       | **Implemented / Partial** |
+| `Users.body_embedding` | 체형 유사도 추천용 임베딩        | Planned: NLF/SMPL beta 또는 embedding vector                                                                          | **Planned / Spec Only**   |
+| `UserDevice`           | FCM 알림 대상 기기               | `user_id`, `fcm_token`                                                                                                | **Planned / Spec Only**   |
+| `UserProblem`          | 사용자가 업로드한 등반 영상/기록 | `user_id`, `problem_id`, `status`, `completed_date`, `video_object_key`, `video_url`, `review_status`                 | **Planned / Spec Only**   |
+| `UserProblemTypeCount` | 사용자별 문제 유형 통계          | `user_id`, `problem_type_id`, `solved_date`, `solved_count`                                                           | **Planned / Spec Only**   |
 
-`Users.body_object_key`는 ERD에 nullable로 존재하지만, 기능명세서에는 온보딩 전신 사진 원본을 저장하지 않는다고 되어 있다. 이 차이는 추후 백엔드/기획 확인이 필요하다.
+`Users.body_object_key`는 ERD에 nullable로 존재한다고 정리되어 있었지만, 현재 backend `User` entity에는 없다. 기능명세서에는 온보딩 전신 사진 원본을 저장하지 않는다고 되어 있어, 이 필드를 실제로 둘지 여부는 **Open Question**이다.
 
 ### Climbing Center Domain
+
+**Status: Planned / Spec Only.** 현재 backend에는 아래 entity가 없다.
 
 | Entity                    | Meaning                        | Important fields                                                           |
 | ------------------------- | ------------------------------ | -------------------------------------------------------------------------- |
@@ -209,6 +267,8 @@ Climbingo는 클라이밍 사용자가 자신의 등반 영상을 기록하고, 
 
 ### Problem Domain
 
+**Status: Planned / Spec Only.** 현재 backend에는 아래 entity가 없다.
+
 | Entity                | Meaning                                   | Important fields                                                       |
 | --------------------- | ----------------------------------------- | ---------------------------------------------------------------------- |
 | `Problem`             | 하나의 클라이밍 문제                      | `climbing_center_wall_id`, `top_x`, `top_y`, `level`                   |
@@ -216,9 +276,11 @@ Climbingo는 클라이밍 사용자가 자신의 등반 영상을 기록하고, 
 | `ProblemType`         | 문제 유형 마스터                          | `name`                                                                 |
 | `ProblemTypeMapping`  | Problem과 ProblemType의 N:M mapping       | `problem_id`, `problem_type_id`                                        |
 
-문제 유형 예시는 Dyno, Dead Point, Pincy, Pocket, Slopey 등이다. 하나의 Problem은 여러 ProblemType을 가질 수 있다.
+문제 유형 예시는 Dyno, Dead Point, Pinchy, Pocket, Sloper 등이다. 하나의 Problem은 여러 ProblemType을 가질 수 있다.
 
 ## Relationships
+
+**Status: Planned / Spec Only.** 현재 backend에서 구현된 JPA relationship은 아래 전체 모델 중 `Users` 단일 entity뿐이다.
 
 ```text
 ClimbingCenter 1:N ClimbingCenterWall
@@ -233,34 +295,53 @@ ProblemType 1:N UserProblemTypeCount
 Users 1:N UserDevice
 ```
 
-## Important API Flows From Functional Spec
+## Important API Flows
 
-| Flow                   | Endpoint notes                                                                                            |
-| ---------------------- | --------------------------------------------------------------------------------------------------------- |
-| Body photo embedding   | `POST /users/me/body-photo`, internal `POST /ai/users/{userId}/body-embedding`                            |
-| Video upload URL       | `POST /videos/upload-url`                                                                                 |
-| S3 multipart upload    | `PUT {presignedUploadUrl}`                                                                                |
-| Video upload complete  | `POST /videos/uploads/{userProblemId}/complete`                                                           |
-| AI classify            | internal `POST /ai/user-problems/{userProblemId}/classify`                                                |
-| Poll user problem      | `GET /user-problems/{userProblemId}`                                                                      |
-| Wall search by image   | `POST /walls/search-by-image`                                                                             |
-| Similar videos         | `GET /problems/{problemId}/similar-videos`                                                                |
-| Admin wall init        | `POST /walls/init`                                                                                        |
-| Admin wall complete    | `POST /walls/{wallId}/complete`, internal `POST /ai/walls/{wallId}/embeddings`                            |
-| Admin problem init     | `POST /walls/{wallId}/problems/init`                                                                      |
-| Admin problem complete | `POST /walls/{wallId}/problems/{problemId}/complete`, internal `POST /ai/problems/{problemId}/embeddings` |
+### Current Implemented Backend Endpoints
+
+| Flow                 | Endpoint notes                                                                                  | Status          |
+| -------------------- | ----------------------------------------------------------------------------------------------- | --------------- |
+| Google OAuth start   | Spring Security OAuth2 path `/oauth2/authorization/google`                                      | **Implemented** |
+| OAuth success        | Issues access/refresh token cookies, currently redirects to `/swagger-ui.html`                  | **Implemented** |
+| Reissue token        | `POST /auth/reissue`                                                                            | **Implemented** |
+| Logout               | `POST /auth/logout`                                                                             | **Implemented** |
+| Reserve nickname     | `POST /onboarding/nickname` with `{"nickname":"string"}`                                    | **Implemented** |
+| Submit survey        | `POST /onboarding/survey` with `{"gender":"M","height":"175","weight":"70","reach":"180"}` | **Implemented** |
+| Update profile field | `PATCH /users/me/nickname`, `/height`, `/weight`, `/reach`                                      | **Implemented** |
+| Auth test            | `GET /test`                                                                                     | **Implemented** |
+
+### Planned / Spec Only API Flows
+
+| Flow                   | Endpoint notes                                                                                            | Status                  |
+| ---------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------- |
+| Body photo embedding   | `POST /users/me/body-photo`, internal `POST /ai/users/{userId}/body-embedding`                            | **Planned / Spec Only** |
+| Video upload URL       | `POST /videos/upload-url`                                                                                 | **Planned / Spec Only** |
+| S3 multipart upload    | `PUT {presignedUploadUrl}`                                                                                | **Planned / Spec Only** |
+| Video upload complete  | `POST /videos/uploads/{userProblemId}/complete`                                                           | **Planned / Spec Only** |
+| AI classify            | internal `POST /ai/user-problems/{userProblemId}/classify`                                                | **Planned / Spec Only** |
+| Poll user problem      | `GET /user-problems/{userProblemId}`                                                                      | **Planned / Spec Only** |
+| Wall search by image   | `POST /walls/search-by-image`                                                                             | **Planned / Spec Only** |
+| Similar videos         | `GET /problems/{problemId}/similar-videos`                                                                | **Planned / Spec Only** |
+| Admin wall init        | `POST /walls/init`                                                                                        | **Planned / Spec Only** |
+| Admin wall complete    | `POST /walls/{wallId}/complete`, internal `POST /ai/walls/{wallId}/embeddings`                            | **Planned / Spec Only** |
+| Admin problem init     | `POST /walls/{wallId}/problems/init`                                                                      | **Planned / Spec Only** |
+| Admin problem complete | `POST /walls/{wallId}/problems/{problemId}/complete`, internal `POST /ai/problems/{problemId}/embeddings` | **Planned / Spec Only** |
 
 ## UI/UX Implications
 
 ### Navigation And IA
 
-- Main user-facing product areas are likely `route finding`, `logbook`, `statistics/feedback`, and `profile`.
+- Current frontend routes are `/`, `/start`, `/onboarding`, `/route-finding`, `/logbook`, and `/logbook/new`.
+- Current `/` and `/route-finding` both render `RouteFindingPage`.
+- Current `BottomNav` has `홈 -> /`, `로그북 -> /logbook`; `발견` and `내 정보` have no `href`.
+- Planned main user-facing product areas are likely `route finding`, `logbook`, `statistics/feedback`, and `profile`.
 - Current `BottomNav` labels should be checked against the product IA. If `/` is route finding, `홈` may be misleading.
 - `발견` is ambiguous. It may map to route finding, similar videos, or community discovery, but that is not yet clear from the current context.
 - Internal work screens should prioritize task context and actions over brand-only headers.
 
 ### Route Finding Screen
 
+- Current frontend has a wall photo upload panel and mock recent analysis cards only. It does not yet upload files, call an API, display candidate walls, overlay top markers, select problems, or play similar videos.
 - This screen is not the same as climbing video upload for the logbook.
 - User uploads or captures a wall photo, not a climbing video.
 - The result should be wall matching, candidate confirmation when ambiguous, top marker overlay, problem selection, then similar successful videos.
@@ -269,6 +350,7 @@ Users 1:N UserDevice
 
 ### Logbook Create Screen
 
+- Current frontend `/logbook/new` has hardcoded gym options, one `video/*` file input, and a static `기록 저장하기` button. It has no API connection, multipart upload, progress, polling, result, or review request UI yet.
 - This screen is for climbing video upload.
 - User inputs climbing center and climbing date, uploads video, then waits for AI classification.
 - Users can upload multiple climbing videos in one logbook creation flow. Each uploaded video maps to a separate `UserProblem` and may complete classification independently.
@@ -285,12 +367,17 @@ Users 1:N UserDevice
 
 ### Logbook Screen
 
+- Current frontend has a monthly heatmap with mock activity data.
+- Current day tap can navigate to `/logbook/new?date=...` or `/logbook/day/{date}`, but `/logbook/day/[date]` route is not implemented yet.
 - Monthly activity heatmap can show days with records.
 - Day tap should open daily records or new record creation, but this affordance needs explicit guidance.
 - Full logbook list and daily record list/detail are in the functional spec, not just monthly calendar.
 
 ### Onboarding Screen
 
+- Current frontend `/onboarding` is a visual form only. Nickname duplicate check, survey submit, and body photo upload are not wired to backend yet.
+- Current backend requires `reach`; reach fallback to height is not implemented.
+- Current backend has no body photo endpoint or body embedding persistence.
 - Body info and body photo are important because route finding ranks videos by body embedding similarity.
 - Privacy explanation matters because the original body photo is discarded after embedding extraction.
 - Reach fallback to height should be represented in UI.
@@ -298,15 +385,27 @@ Users 1:N UserDevice
 
 ### Statistics Screen
 
+- Current frontend/backend has no statistics route/API yet.
 - The Figma chart area likely maps to `UserProblemTypeCount`.
 - Statistics should show problem type distribution, total solved count, type-specific success count, and later LLM feedback.
 
 ## Current Known Gaps Or Questions
 
 - Notion context is not yet available.
+- Product naming is inconsistent across `Climingo`, `Climbing GO`, and earlier `Climbingo` wording.
 - MVP route list and exact `BottomNav` IA need confirmation.
+- Backend OAuth success currently redirects to `/swagger-ui.html`; production app redirect target needs confirmation.
+- Backend OAuth 신규 사용자가 현재 `USER`로 생성된다. 온보딩 완료 전 `GUEST`로 둘지, 현 구현처럼 `USER`로 둘지 확정이 필요하다.
+- Frontend auth state, route guard, token reissue handling, logout handling are not wired yet.
 - Whether onboarding body photo is required or skippable needs confirmation.
-- `Users.body_object_key` conflicts with the spec statement that body photos are discarded.
+- Reach fallback to height is in product/spec context, but current backend requires `reach`.
+- Body photo upload and `body_embedding` persistence are not implemented yet.
+- `Users.body_object_key` is not in current backend entity; if ERD keeps it, it conflicts with the spec statement that body photos are discarded.
+- Video upload, `UserProblem`, AI classification, review request, and 24h fail deletion flows are not implemented yet.
+- Wall/problem/problem type/admin entities and APIs are not implemented yet.
+- Route finding search, marker overlay, problem selection, and similar video recommendation are not implemented yet.
+- Statistics and LLM feedback are not implemented yet.
+- Frontend `/logbook/day/[date]`, `/profile`, `/statistics`, and `/admin` routes are not implemented yet.
 - How problem `level` 1-12 maps to displayed grade/color needs confirmation.
 - Whether `profile` includes edit body info, nickname change, logout, and statistics entry needs confirmation.
 - Whether user-facing review request UI is in MVP needs confirmation.
