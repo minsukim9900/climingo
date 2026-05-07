@@ -44,6 +44,9 @@ class UserAiChatServiceTest {
     private UserStatisticsService userStatisticsService;
 
     @Mock
+    private UserAiChatPromptBuilder promptBuilder;
+
+    @Mock
     private ChatClient chatClient;
 
     @Mock
@@ -108,6 +111,7 @@ class UserAiChatServiceTest {
 
             given(userAiChatCacheService.findCache(userId)).willReturn(Optional.empty());
             given(userStatisticsService.findUserStatistics(userId)).willReturn(stats);
+            given(promptBuilder.build(stats)).willReturn("테스트 프롬프트");
 
             given(chatClient.prompt()).willReturn(requestSpec);
             given(requestSpec.user(anyString())).willReturn(requestSpec);
