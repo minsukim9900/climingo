@@ -1,4 +1,8 @@
-"""Hand tracking — RTMPose Wholebody (rtmlib lightweight, ORT-CPU)."""
+"""Hand tracking — YOLO-Pose (ultralytics, COCO 17 keypoints).
+
+이전 RTMPose Wholebody 에서 swap. wrist 만 사용 (idx 9 left, 10 right) 라 wholebody 불필요.
+YOLO-Pose 가 ~2x 빠름 + 양손 동시 검출 비율 비슷.
+"""
 
 from __future__ import annotations
 
@@ -9,36 +13,21 @@ import numpy as np
 
 from .utils import imread_unicode
 
-# COCO-Wholebody 133 keypoints
 LEFT_WRIST_IDX = 9
 RIGHT_WRIST_IDX = 10
-LEFT_HAND_RANGE = list(range(91, 112))   # 21 points
-RIGHT_HAND_RANGE = list(range(112, 133))
-
 KP_THRESHOLD = 0.3
 
-_RTMPOSE = None
+_YOLO_POSE = None
 
 
 def _load_rtmpose():
-    global _RTMPOSE
-    if _RTMPOSE is not None:
-        return _RTMPOSE
-    from rtmlib import Wholebody
-    _RTMPOSE = Wholebody(
-        to_openpose=False,
-        mode="lightweight",
-        backend="onnxruntime",
-        device="cpu",
-    )
-    return _RTMPOSE
-
-
-def _hand_present(scores: np.ndarray, idx_range: list[int], wrist_idx: int) -> bool:
-    """mean keypoint score >= threshold AND wrist score >= threshold * 0.7."""
-    mean_s = float(np.mean(scores[idx_range]))
-    wrist_s = float(scores[wrist_idx])
-    return mean_s >= KP_THRESHOLD and wrist_s >= KP_THRESHOLD * 0.7
+    """이름 호환 위해 유지. 실제로는 YOLO-Pose 로드."""
+    global _YOLO_POSE
+    if _YOLO_POSE is not None:
+        return _YOLO_POSE
+    from ultralytics import YOLO
+    _YOLO_POSE = YOLO("yolov8x-pose.pt")
+    return _YOLO_POSE
 
 
 def track_hands_in_frame(image_bgr: np.ndarray) -> dict:
@@ -49,43 +38,37 @@ def track_hands_in_frame(image_bgr: np.ndarray) -> dict:
           "n_persons": int,
           "left_wrist": [x, y, score] or None,
           "right_wrist": [x, y, score] or None,
-          "body_apex_y": float (min y among all keypoints, image coord, smaller = higher)
-          "raw_kpts": (133, 2) array — first person only
-          "raw_scores": (133,) array
+          "body_apex_y": float or None,
+          "raw_kpts": (17, 2) or None,
+          "raw_scores": (17,) or None,
         }
     """
-    wb = _load_rtmpose()
-    keypoints, scores = wb(image_bgr)
-    h, w = image_bgr.shape[:2]
-    if keypoints.size == 0 or keypoints.shape[0] == 0:
-        return {"n_persons": 0, "left_wrist": None, "right_wrist": None, "body_apex_y": None,
-                "raw_kpts": None, "raw_scores": None}
+    model = _load_rtmpose()
+    res = model.predict(source=image_bgr, conf=0.25, verbose=False)[0]
+    if res.keypoints is None or res.keypoints.xy.shape[0] == 0:
+        return {"n_persons": 0, "left_wrist": None, "right_wrist": None,
+                "body_apex_y": None, "raw_kpts": None, "raw_scores": None}
 
-    # pick best-scored person (most keypoints above threshold)
-    best_idx = 0
-    best_count = 0
-    for p_idx in range(keypoints.shape[0]):
-        cnt = int(np.sum(scores[p_idx] >= KP_THRESHOLD))
-        if cnt > best_count:
-            best_count = cnt
-            best_idx = p_idx
+    xy = res.keypoints.xy.cpu().numpy()
+    conf = res.keypoints.conf.cpu().numpy() if res.keypoints.conf is not None else np.ones(xy.shape[:2])
 
-    kpts = keypoints[best_idx]
-    scs = scores[best_idx]
+    cnt_per_person = (conf > KP_THRESHOLD).sum(axis=1)
+    best_idx = int(cnt_per_person.argmax())
+    kpts = xy[best_idx]
+    scs = conf[best_idx]
 
-    out: dict = {"n_persons": int(keypoints.shape[0]), "left_wrist": None, "right_wrist": None,
+    out: dict = {"n_persons": int(xy.shape[0]), "left_wrist": None, "right_wrist": None,
                  "raw_kpts": kpts, "raw_scores": scs}
 
-    if _hand_present(scs, LEFT_HAND_RANGE, LEFT_WRIST_IDX):
+    if scs[LEFT_WRIST_IDX] >= KP_THRESHOLD:
         out["left_wrist"] = [float(kpts[LEFT_WRIST_IDX, 0]),
                              float(kpts[LEFT_WRIST_IDX, 1]),
                              float(scs[LEFT_WRIST_IDX])]
-    if _hand_present(scs, RIGHT_HAND_RANGE, RIGHT_WRIST_IDX):
+    if scs[RIGHT_WRIST_IDX] >= KP_THRESHOLD:
         out["right_wrist"] = [float(kpts[RIGHT_WRIST_IDX, 0]),
                               float(kpts[RIGHT_WRIST_IDX, 1]),
                               float(scs[RIGHT_WRIST_IDX])]
 
-    # body apex = min y among confident keypoints (smaller y = higher in image)
     confident = scs >= KP_THRESHOLD
     if confident.any():
         out["body_apex_y"] = float(kpts[confident, 1].min())
@@ -96,14 +79,13 @@ def track_hands_in_frame(image_bgr: np.ndarray) -> dict:
 
 
 def track_hands(frame_paths: list[Path]) -> dict:
-    """Run RTMPose on all frames. Returns {frame_id: per-frame result}."""
+    """Run pose detection on all frames. Returns {frame_id: per-frame result}."""
     out: dict[int, dict] = {}
     counts = {"any": 0, "both": 0}
     for fp in frame_paths:
         frame_id = int(fp.stem.split("_")[-1])
         img = imread_unicode(fp)
         r = track_hands_in_frame(img)
-        # strip raw arrays (too big for JSON; keep only summary)
         json_safe = {
             "frame_path": str(fp),
             "frame_id": frame_id,

@@ -1,46 +1,50 @@
-"""End-to-end pipeline orchestration."""
+"""End-to-end video classify pipeline.
 
+흐름:
+  0. frame sampling (sample_fps)
+  1. ref_frame + wall image YOLO hold detect
+  2. wall ↔ ref_frame SIFT + LMEDS homography
+  3. 각 problem 의 (top_x, top_y) → wall hold bbox 추출 → 4 corner → frame 4 corner = quadrilateral
+  4. 모든 frame hold bbox 와 quad IoU → top1 = 정답 hold (per problem)
+  5. 모든 frame RTMPose/YOLO-Pose 양손 → 정답 hold dwell ≥ dwell_sec → matched
+"""
 from __future__ import annotations
 
+import logging
 import time
 from pathlib import Path
 
+import cv2
 import numpy as np
 
 from .hands import track_hands_in_frame
-from .holds import detect_holds, embed_holds
-from .stickers import classify_stickers_per_frame
+from .holds import detect_holds
 from .utils import ProblemDB, dump_json, extract_frames, imread_unicode, video_meta
+
+log = logging.getLogger(__name__)
 
 
 def run_pipeline_v3(
     video_path: Path,
+    wall_image_bgr: np.ndarray,
     problem_db: ProblemDB,
+    wall_id: int,
     out_dir: Path,
     *,
     sample_fps: float = 2.0,
     dwell_sec: float = 0.5,
-    sticker_radius_px: float = 250.0,
+    min_homography_inliers: int = 20,
 ) -> dict:
-    """video → registered problem 별 best matching hold → 양손 dwell verdict.
-
-    Stage:
-      0. frame sampling
-      1. ref_frame YOLO + image embed → 각 problem 별 best hold 후보
-      2. sticker proximity filter (sticker_radius_px 이내 hold 만 final)
-      3. RTMPose 양손 keypoint per frame
-      4. 양손 ≥ dwell_sec 통과 final hold 의 problem = matched
-    """
     t_total = time.perf_counter()
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     frames_dir = out_dir / "frames"
-    log: list[str] = []
+    log_lines: list[str] = []
 
     def step(msg: str) -> None:
         line = f"[{time.perf_counter() - t_total:6.1f}s] {msg}"
-        print(line, flush=True)
-        log.append(line)
+        log_lines.append(line)
+        log.info(line)
 
     step(f"video: {video_path}")
     meta = video_meta(video_path)
@@ -49,60 +53,57 @@ def run_pipeline_v3(
     frame_paths = extract_frames(video_path, frames_dir, fps=sample_fps)
     step(f"Stage 0: {len(frame_paths)} frames @ {sample_fps}fps")
     if not frame_paths:
-        return _empty_result(video_path, meta, sample_fps, log, "NO_FRAMES")
-
-    ref_img = imread_unicode(frame_paths[0])
-    holds = detect_holds(ref_img)
-    step(f"Stage 1: YOLO {len(holds)} holds")
+        return _empty_result(video_path, meta, sample_fps, log_lines, "NO_FRAMES")
 
     problem_entries = list(problem_db.problems.values())
-    if not problem_entries or not holds:
-        return _empty_result(video_path, meta, sample_fps, log, "NO_CANDIDATE")
+    if not problem_entries:
+        return _empty_result(video_path, meta, sample_fps, log_lines, "NO_PROBLEMS_FOR_WALL")
 
-    embs = embed_holds(ref_img, holds)
-    db_embs = np.stack([np.asarray(p.top_hold_embedding, dtype=np.float32) for p in problem_entries])
-    norms = np.linalg.norm(db_embs, axis=1, keepdims=True)
-    db_embs = np.where(norms > 0, db_embs / norms, db_embs)
+    wall_holds = detect_holds(wall_image_bgr)
+    if not wall_holds:
+        return _empty_result(video_path, meta, sample_fps, log_lines, "NO_HOLDS")
 
-    sim = embs @ db_embs.T  # (N hold, M entry)
-    best_hold_idx = sim.argmax(axis=0)
-    best_sim = sim.max(axis=0)
+    best_frame_idx, H, inliers, _ = _select_best_frame_homography(
+        wall_image_bgr, frame_paths, min_homography_inliers
+    )
+    if H is None:
+        step(f"Stage 2: NO valid homography (all frames degenerate or low inliers)")
+        return _empty_result(video_path, meta, sample_fps, log_lines, "HOMOGRAPHY_FAIL")
+    step(f"Stage 2: best frame={best_frame_idx} inliers={inliers}")
 
-    # 같은 problem_id 의 multi-view 등록 시 dedupe (cosine 가장 높은 view 만 유지)
-    candidates_by_pid: dict[str, dict] = {}
-    for entry_idx, p in enumerate(problem_entries):
-        pid = p.problem_id
-        s = float(best_sim[entry_idx])
-        existing = candidates_by_pid.get(pid)
-        if existing is not None and existing["cosine_sim"] >= s:
+    ref_img = imread_unicode(frame_paths[best_frame_idx])
+    holds = detect_holds(ref_img)
+    step(f"Stage 1: ref YOLO frame={len(holds)} wall={len(wall_holds)}")
+    if not holds:
+        return _empty_result(video_path, meta, sample_fps, log_lines, "NO_HOLDS")
+
+    h_frame, w_frame = ref_img.shape[:2]
+    candidates: list[dict] = []
+    for p in problem_entries:
+        wall_hold = _hold_at_point(wall_holds, float(p.top_x), float(p.top_y))
+        if wall_hold is None:
             continue
-        h = holds[int(best_hold_idx[entry_idx])]
-        candidates_by_pid[pid] = {
-            "hold_id": h["id"],
-            "bbox": [float(v) for v in h["bbox"]],
-            "cosine_sim": s,
-            "problem_id": pid,
+        wb = wall_hold["bbox"]
+        wall_corners = [(wb[0], wb[1]), (wb[2], wb[1]),
+                        (wb[2], wb[3]), (wb[0], wb[3])]
+        frame_corners = [_transform_point(H, x, y) for x, y in wall_corners]
+        target = _hold_with_max_iou(holds, frame_corners, h_frame, w_frame)
+        if target is None:
+            continue
+        candidates.append({
+            "problem_id": p.problem_id,
             "wall_id": p.wall_id,
             "level": int(p.level),
-        }
-    candidates = list(candidates_by_pid.values())
-    step(f"Stage 1: {len(candidates)} per-problem candidates")
-
-    stickers = classify_stickers_per_frame(ref_img, colors=["blue", "red", "purple"])
-    sticker_centers = [_bbox_center(s["bbox"]) for s in stickers if s.get("bbox")]
-    step(f"Stage 2: stickers={len(sticker_centers)}")
-
-    final_candidates: list[dict] = []
-    for c in candidates:
-        cx, cy = _bbox_center(c["bbox"])
-        if sticker_centers:
-            dist = min(float(np.hypot(cx - sx, cy - sy)) for sx, sy in sticker_centers)
-        else:
-            dist = float("inf")
-        c["dist_to_nearest_sticker"] = round(dist, 1)
-        if dist <= sticker_radius_px:
-            final_candidates.append(c)
-    step(f"Stage 2: final (sticker filter ≤{sticker_radius_px}px) = {len(final_candidates)}")
+            "wall_xy": [int(p.top_x), int(p.top_y)],
+            "wall_bbox": [float(v) for v in wb],
+            "frame_quad": [[round(x, 1), round(y, 1)] for x, y in frame_corners],
+            "hold_id": target["hold_id"],
+            "bbox": target["bbox"],
+            "iou": target["iou"],
+        })
+    step(f"Stage 3-4: {len(candidates)} per-problem candidates (visibility filtered)")
+    if not candidates:
+        return _empty_result(video_path, meta, sample_fps, log_lines, "NO_CANDIDATE")
 
     hand_per_fid: dict[int, dict] = {}
     for fp in frame_paths:
@@ -110,23 +111,25 @@ def run_pipeline_v3(
         img = imread_unicode(fp)
         r = track_hands_in_frame(img)
         hand_per_fid[fid] = {"left": r["left_wrist"], "right": r["right_wrist"]}
-    step(f"Stage 3: RTMPose tracked {len(hand_per_fid)} frames")
+    step(f"Stage 5: hand-pose tracked {len(hand_per_fid)} frames")
 
     sec_per_frame = 1.0 / sample_fps
     min_dwell_frames = max(1, int(round(dwell_sec / sec_per_frame)))
     fids_sorted = sorted(hand_per_fid.keys())
+    smoothed_hands = _smooth_hand_occlusion(hand_per_fid, fids_sorted,
+                                              max_smooth_frames=3)
 
     dwell_results: list[dict] = []
-    for c in final_candidates:
+    for c in candidates:
         run = max_run = 0
         end_idx = -1
         for i, fid in enumerate(fids_sorted):
-            L = hand_per_fid[fid]["left"]
-            R = hand_per_fid[fid]["right"]
+            L = smoothed_hands[fid]["left"]
+            R = smoothed_hands[fid]["right"]
             both_in = (
                 L is not None and R is not None
-                and _in_bbox((L[0], L[1]), c["bbox"])
-                and _in_bbox((R[0], R[1]), c["bbox"])
+                and _in_bbox(L, c["bbox"])
+                and _in_bbox(R, c["bbox"])
             )
             if both_in:
                 run += 1
@@ -151,19 +154,15 @@ def run_pipeline_v3(
         status_external = "SUCCESS"
         status_internal = "SUCCESS_VERIFIED"
         reason = f"양손 dwell {matched['max_dwell_sec']:.1f}s ≥ {dwell_sec}s on hold {matched['hold_id']}"
-    elif final_candidates:
+    else:
         status_external = "FAIL"
         status_internal = "INSUFFICIENT_DWELL"
         max_dwell = max((d["max_dwell_sec"] for d in dwell_results), default=0.0)
         reason = f"best dwell {max_dwell:.1f}s < {dwell_sec}s threshold"
-    else:
-        status_external = "FAIL"
-        status_internal = "NO_CANDIDATE"
-        reason = "no final candidate after sticker filter"
-    step(f"Stage 4: status={status_external} reason={reason[:80]}")
+    step(f"Stage 6: status={status_external} reason={reason[:80]}")
 
     final_block = {
-        "wallId": matched["wall_id"] if matched else None,
+        "wallId": int(wall_id),
         "problemId": matched["problem_id"] if matched else None,
         "problemLevel": matched["level"] if matched else None,
         "status": status_external,
@@ -177,8 +176,9 @@ def run_pipeline_v3(
         "video_meta": meta,
         "sample_fps": sample_fps,
         "frame_paths": [str(p) for p in frame_paths],
+        "wall_id": int(wall_id),
+        "homography_inliers": int(inliers),
         "candidates": candidates,
-        "final_candidates": final_candidates,
         "dwell_results": dwell_results,
         "matched": matched,
         "status_external": status_external,
@@ -187,14 +187,178 @@ def run_pipeline_v3(
         "params": {
             "sample_fps": sample_fps,
             "dwell_sec": dwell_sec,
-            "sticker_radius_px": sticker_radius_px,
+            "min_homography_inliers": min_homography_inliers,
         },
         "final": final_block,
-        "log": log,
+        "log": log_lines,
     }
     dump_json(result, out_dir / "result.json")
     step(f"DONE → {out_dir / 'result.json'}")
     return result
+
+
+def _select_best_frame_homography(
+    wall_bgr: np.ndarray, frame_paths: list, min_inliers: int
+):
+    """모든 frame SIFT homography → non-degenerate frame 중 best (inliers * view_quality).
+
+    Returns (best_idx, H, inliers, inlier_wall_pts) — inlier_wall_pts = 그 frame 의 inlier
+    keypoint 의 wall 좌표 (visibility hull 용).
+    """
+    best = (0, None, 0, 0.0, None)
+    h_w, w_w = wall_bgr.shape[:2]
+    corners = np.array([[[0, 0], [w_w, 0], [w_w, h_w], [0, h_w]]], dtype=np.float32)
+    for i, fp in enumerate(frame_paths):
+        try:
+            img = imread_unicode(fp)
+        except Exception:
+            continue
+        H, inliers, inlier_pts = _estimate_homography_with_inliers(wall_bgr, img)
+        if H is None or inliers < min_inliers:
+            continue
+        h_f, w_f = img.shape[:2]
+        out = cv2.perspectiveTransform(corners, H)[0]
+        area = float(cv2.contourArea(out.astype(np.float32)))
+        frame_area = h_f * w_f
+        area_ratio = area / frame_area if frame_area > 0 else 0.0
+        if area_ratio < 0.01:
+            continue
+        view_quality = min(area_ratio, 1.0 / area_ratio)
+        score = inliers * view_quality
+        if score > best[3]:
+            best = (i, H, inliers, score, inlier_pts)
+    return best[0], best[1], best[2], best[4]
+
+
+def _estimate_homography_with_inliers(wall_bgr: np.ndarray, frame_bgr: np.ndarray):
+    """SIFT + LMEDS homography. inlier wall keypoint 좌표도 같이 반환."""
+    wall_gray = cv2.cvtColor(wall_bgr, cv2.COLOR_BGR2GRAY)
+    frame_gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
+    try:
+        det = cv2.SIFT_create(nfeatures=5000)
+    except AttributeError:
+        det = cv2.ORB_create(nfeatures=5000)
+    kp1, des1 = det.detectAndCompute(wall_gray, None)
+    kp2, des2 = det.detectAndCompute(frame_gray, None)
+    if des1 is None or des2 is None or len(kp1) < 4 or len(kp2) < 4:
+        return None, 0, None
+    norm = cv2.NORM_HAMMING if des1.dtype == np.uint8 else cv2.NORM_L2
+    bf = cv2.BFMatcher(norm)
+    knn = bf.knnMatch(des1, des2, k=2)
+    good = []
+    for pair in knn:
+        if len(pair) < 2:
+            continue
+        m, n = pair
+        if m.distance < 0.7 * n.distance:
+            good.append(m)
+    if len(good) < 10:
+        return None, len(good), None
+    src = np.float32([kp1[m.queryIdx].pt for m in good]).reshape(-1, 1, 2)
+    dst = np.float32([kp2[m.trainIdx].pt for m in good]).reshape(-1, 1, 2)
+    H, mask = cv2.findHomography(src, dst, cv2.LMEDS)
+    inliers = int(mask.sum()) if mask is not None else 0
+    if mask is None or inliers == 0:
+        return H, inliers, None
+    inlier_pts = src[mask.ravel().astype(bool)].reshape(-1, 2).astype(np.float32)
+    return H, inliers, inlier_pts
+
+
+def _is_degenerate_homography(H: np.ndarray, wall_shape, frame_shape,
+                               min_area_ratio: float = 0.01) -> bool:
+    """wall 의 4 corner 변환 → quadrilateral 면적 <= frame 면적 * min_area_ratio 면 degenerate.
+
+    degenerate H 는 wall 의 큰 영역을 frame 의 1점으로 매핑 = 의미 없는 매칭.
+    """
+    h_wall, w_wall = wall_shape[0], wall_shape[1]
+    h_frame, w_frame = frame_shape[0], frame_shape[1]
+    corners = np.array([[[0, 0], [w_wall, 0], [w_wall, h_wall], [0, h_wall]]],
+                       dtype=np.float32)
+    out = cv2.perspectiveTransform(corners, H)[0]
+    area = float(cv2.contourArea(out.astype(np.float32)))
+    frame_area = float(h_frame * w_frame)
+    if frame_area <= 0:
+        return True
+    return area < frame_area * min_area_ratio
+
+
+def _transform_point(H: np.ndarray, x: float, y: float) -> tuple[float, float]:
+    pt = np.array([[[float(x), float(y)]]], dtype=np.float32)
+    out = cv2.perspectiveTransform(pt, H)
+    return float(out[0, 0, 0]), float(out[0, 0, 1])
+
+
+def _hold_at_point(holds: list[dict], x: float, y: float) -> dict | None:
+    """좌표 안 hold (containment 우선, 미발견 시 nearest)."""
+    containing = [h for h in holds if _in_bbox((x, y), h["bbox"])]
+    if containing:
+        target = min(containing, key=lambda h: (h["bbox"][2] - h["bbox"][0])
+                                                * (h["bbox"][3] - h["bbox"][1]))
+    else:
+        target = min(holds, key=lambda h: float(np.hypot(
+            _bbox_center(h["bbox"])[0] - x, _bbox_center(h["bbox"])[1] - y)))
+    return {"hold_id": target["id"], "bbox": [float(v) for v in target["bbox"]]}
+
+
+def _hold_with_max_iou(holds: list[dict], quad_corners, h_img: int, w_img: int) -> dict | None:
+    """frame quadrilateral 과 IoU 가장 큰 hold."""
+    quad_int = np.array([[int(round(x)), int(round(y))] for x, y in quad_corners], dtype=np.int32)
+    quad_mask = np.zeros((h_img, w_img), dtype=np.uint8)
+    cv2.fillPoly(quad_mask, [quad_int], 1)
+    quad_area = int(quad_mask.sum())
+    if quad_area == 0:
+        return None
+
+    best = None
+    best_iou = 0.0
+    for h in holds:
+        x1, y1, x2, y2 = [max(0, int(v)) for v in h["bbox"]]
+        x2 = min(w_img, x2); y2 = min(h_img, y2)
+        if x2 <= x1 or y2 <= y1:
+            continue
+        hold_mask = np.zeros((h_img, w_img), dtype=np.uint8)
+        hold_mask[y1:y2, x1:x2] = 1
+        inter = int(np.logical_and(quad_mask, hold_mask).sum())
+        if inter == 0:
+            continue
+        union = int(np.logical_or(quad_mask, hold_mask).sum())
+        iou = inter / union if union > 0 else 0.0
+        if iou > best_iou:
+            best_iou = iou
+            best = {"hold_id": h["id"], "bbox": [float(v) for v in h["bbox"]],
+                    "iou": round(iou, 4)}
+    return best
+
+
+def _smooth_hand_occlusion(hand_per_fid: dict, fids_sorted: list,
+                            max_smooth_frames: int = 3) -> dict:
+    """가려진 hand (None) 을 직전 visible 위치로 채움 (max_smooth_frames frame 까지).
+
+    climbing 에서 climber 가 hold 잡으면 손 정지 → 짧은 occlusion (등으로 가림 등) 시
+    직전 위치 유지가 합리적.
+    """
+    smoothed: dict = {}
+    last_L = None; last_L_idx = -10**9
+    last_R = None; last_R_idx = -10**9
+    for i, fid in enumerate(fids_sorted):
+        L = hand_per_fid[fid]["left"]
+        R = hand_per_fid[fid]["right"]
+        if L is not None:
+            last_L, last_L_idx = L, i
+            L_use = L
+        elif i - last_L_idx <= max_smooth_frames:
+            L_use = last_L
+        else:
+            L_use = None
+        if R is not None:
+            last_R, last_R_idx = R, i
+            R_use = R
+        elif i - last_R_idx <= max_smooth_frames:
+            R_use = last_R
+        else:
+            R_use = None
+        smoothed[fid] = {"left": L_use, "right": R_use}
+    return smoothed
 
 
 def _bbox_center(bbox):
@@ -202,20 +366,21 @@ def _bbox_center(bbox):
     return ((x1 + x2) * 0.5, (y1 + y2) * 0.5)
 
 
-def _in_bbox(xy, bbox, margin: float = 20.0):
-    x, y = xy
+def _in_bbox(xy, bbox, margin: float = 50.0):
+    x, y = xy[0], xy[1]
     x1, y1, x2, y2 = bbox
     return (x1 - margin) <= x <= (x2 + margin) and (y1 - margin) <= y <= (y2 + margin)
 
 
-def _empty_result(video_path, meta, sample_fps, log, reason):
+def _empty_result(video_path, meta, sample_fps, log_lines, reason):
     return {
         "video_path": str(video_path),
         "video_meta": meta,
         "sample_fps": sample_fps,
         "frame_paths": [],
+        "wall_id": None,
+        "homography_inliers": 0,
         "candidates": [],
-        "final_candidates": [],
         "dwell_results": [],
         "matched": None,
         "status_external": "FAIL",
@@ -229,5 +394,5 @@ def _empty_result(video_path, meta, sample_fps, log, reason):
             "status_internal": reason,
             "dwell_sec": 0.0,
         },
-        "log": log,
+        "log": log_lines,
     }

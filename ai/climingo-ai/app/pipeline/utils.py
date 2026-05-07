@@ -86,6 +86,8 @@ class ProblemEntry:
     top_hold_color_hint: str
 
     level: int = 0
+    top_x: int = 0
+    top_y: int = 0
     registered_color_hist: dict | None = None
     sticker_anchor: dict | None = None
     top_hold_anchor: dict | None = None
@@ -100,6 +102,8 @@ class ProblemEntry:
             "top_hold_embedding": self.top_hold_embedding.tolist(),
             "top_hold_color_hint": self.top_hold_color_hint,
             "level": self.level,
+            "top_x": self.top_x,
+            "top_y": self.top_y,
         }
         if self.registered_color_hist is not None:
             d["registered_color_hist"] = self.registered_color_hist
@@ -120,6 +124,8 @@ class ProblemEntry:
             top_hold_embedding=np.asarray(d["top_hold_embedding"], dtype=np.float32),
             top_hold_color_hint=d.get("top_hold_color_hint", "green"),
             level=int(d.get("level", 0)),
+            top_x=int(d.get("top_x", 0)),
+            top_y=int(d.get("top_y", 0)),
             registered_color_hist=d.get("registered_color_hist"),
             sticker_anchor=d.get("sticker_anchor"),
             top_hold_anchor=d.get("top_hold_anchor"),
