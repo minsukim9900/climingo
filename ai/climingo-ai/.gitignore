@@ -15,6 +15,7 @@ venv/
 .env.local
 .env.development
 .env.production
+!.env.*.example
 
 # Test and coverage output
 .coverage
@@ -25,6 +26,7 @@ coverage/
 # Runtime and local storage
 storage/
 tmp/
+models/
 
 # Tooling
 .python-version

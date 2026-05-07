@@ -21,4 +21,6 @@ async def read_health(request: Request) -> dict[str, object]:
         "version": settings.app_version,
         "timestamp": now.isoformat(),
         "uptimeSeconds": uptime_seconds,
+        "storageBackend": settings.storage_backend,
+        "s3EndpointUrl": settings.s3_endpoint_url,
     }
