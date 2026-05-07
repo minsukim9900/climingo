@@ -11,6 +11,7 @@ import co.kr.climingo.domain.user.dto.response.GetUserStatisticsResponse;
 import co.kr.climingo.domain.user.dto.response.ProblemTypeInfo;
 import co.kr.climingo.domain.user.entity.User;
 import co.kr.climingo.domain.user.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -31,6 +34,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class UserStatisticsServiceTest {
 
     @InjectMocks
@@ -47,6 +51,15 @@ class UserStatisticsServiceTest {
 
     @Mock
     private UserProblemTypeCountRepository userProblemTypeCountRepository;
+
+    @Mock
+    private UserAiChatCacheService userAiChatCacheService;
+
+    @BeforeEach
+    void setUpCacheMock() {
+
+        given(userAiChatCacheService.findCache(any())).willReturn(Optional.empty());
+    }
 
     @Nested
     @DisplayName("findUserStatistics 메서드")
@@ -232,7 +245,7 @@ class UserStatisticsServiceTest {
         }
 
         @Test
-        @DisplayName("aiChat은 null, aiChatStatus는 null, shouldConnectSse는 false로 고정 반환한다")
+        @DisplayName("캐시가 없으면 aiChat null, aiChatStatus null, shouldConnectSse true를 반환한다")
         void givenAnyUserId_whenFindUserStatistics_thenReturnsFixedAiFields() {
 
             // given
@@ -257,7 +270,7 @@ class UserStatisticsServiceTest {
             // then
             assertThat(response.aiChat()).isNull();
             assertThat(response.aiChatStatus()).isNull();
-            assertThat(response.shouldConnectSse()).isFalse();
+            assertThat(response.shouldConnectSse()).isTrue();
         }
 
         @Test
