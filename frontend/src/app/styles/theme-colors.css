@@ -295,6 +295,18 @@
   --color-component-select-card-background: var(
     --color-semantic-surface-container-default
   );
+  --color-component-select-disabled-background: var(
+    --color-semantic-surface-container-muted
+  );
+  --color-component-select-disabled-border: var(
+    --color-semantic-border-neutral-subtle
+  );
+  --color-component-select-disabled-icon: var(
+    --color-semantic-text-neutral-disabled
+  );
+  --color-component-select-disabled-text: var(
+    --color-semantic-text-neutral-disabled
+  );
   --color-component-select-border-default: var(
     --color-semantic-border-neutral-default
   );

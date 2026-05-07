@@ -34,7 +34,12 @@ const defaultItems: BottomNavItem[] = [
     href: "/route-finding",
     icon: <Compass className="size-5" />,
   },
-  { key: "profile", label: "내 정보", icon: <UserRound className="size-5" /> },
+  {
+    key: "profile",
+    label: "내 정보",
+    href: "/profile",
+    icon: <UserRound className="size-5" />,
+  },
 ];
 
 const itemClassName =

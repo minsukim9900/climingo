@@ -1,6 +1,6 @@
 package co.kr.climingo.auth.jwt;
 
-import co.kr.climingo.domain.user.entity.User;
+import co.kr.climingo.domain.user.entity.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -31,7 +31,7 @@ class JwtProviderTest {
         void givenUserIdAndRole_whenGenerateAccessToken_thenReturnsToken() {
             // given
             Long userId = 1L;
-            User.Role role = User.Role.USER;
+            Role role = Role.USER;
 
             // when
             String token = jwtProvider.generateAccessToken(userId, role);
@@ -50,7 +50,7 @@ class JwtProviderTest {
         void givenValidToken_whenGetUserIdFromToken_thenReturnsUserId() {
             // given
             Long userId = 1L;
-            String token = jwtProvider.generateAccessToken(userId, User.Role.USER);
+            String token = jwtProvider.generateAccessToken(userId, Role.USER);
 
             // when
             Long extracted = jwtProvider.getUserIdFromToken(token);
@@ -68,11 +68,11 @@ class JwtProviderTest {
         @DisplayName("토큰에서 role을 추출한다")
         void givenValidToken_whenGetRoleFromToken_thenReturnsRole() {
             // given
-            User.Role role = User.Role.USER;
+            Role role = Role.USER;
             String token = jwtProvider.generateAccessToken(1L, role);
 
             // when
-            User.Role extracted = jwtProvider.getRoleFromToken(token);
+            Role extracted = jwtProvider.getRoleFromToken(token);
 
             // then
             assertThat(extracted).isEqualTo(role);
@@ -87,7 +87,7 @@ class JwtProviderTest {
         @DisplayName("유효한 토큰이면 true를 반환한다")
         void givenValidToken_whenValidate_thenReturnsTrue() {
             // given
-            String token = jwtProvider.generateAccessToken(1L, User.Role.USER);
+            String token = jwtProvider.generateAccessToken(1L, Role.USER);
 
             // when & then
             assertThat(jwtProvider.validateAccessToken(token)).isTrue();
@@ -113,7 +113,7 @@ class JwtProviderTest {
                     "test-jwt-secret-key-must-be-long-enough-32bytes",
                     Duration.ofMillis(1)
             );
-            String token = shortLivedProvider.generateAccessToken(1L, User.Role.USER);
+            String token = shortLivedProvider.generateAccessToken(1L, Role.USER);
             Thread.sleep(10);
 
             // when & then

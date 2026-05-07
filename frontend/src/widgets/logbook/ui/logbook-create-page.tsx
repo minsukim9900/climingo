@@ -125,7 +125,6 @@ export function LogbookCreatePage({
             titleAlign="center"
           />
         </div>
-
         <div className="mx-auto min-h-0 w-full max-w-120 flex-1 overflow-y-auto px-4 pt-8 pb-10">
           <LogbookCreateIntro selectedLogDate={selectedLogDate} />
           <LogbookCreateForm />

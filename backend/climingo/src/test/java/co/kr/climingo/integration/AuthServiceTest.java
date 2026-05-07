@@ -8,6 +8,7 @@ import co.kr.climingo.common.exception.ErrorCode;
 import co.kr.climingo.common.exception.GlobalException;
 import co.kr.climingo.common.util.CookieUtil;
 import co.kr.climingo.common.util.HashUtil;
+import co.kr.climingo.domain.user.entity.Role;
 import co.kr.climingo.domain.user.entity.User;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -47,7 +48,7 @@ class AuthServiceTest {
     private static final String NEW_REFRESH_TOKEN = "new-refresh-token";
     private static final String NEW_ACCESS_TOKEN = "new-access-token";
     private static final Long USER_ID = 1L;
-    private static final User.Role ROLE = User.Role.USER;
+    private static final Role ROLE = Role.USER;
 
     @Nested
     @DisplayName("reissue 호출 시")
