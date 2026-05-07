@@ -12,27 +12,27 @@
 
 기본적으로 Git Flow 전략을 따르지만 `release/` 브랜치는 사용하지 않는다.
 
-| Branch      | Purpose                                                                               |
-| ----------- | ------------------------------------------------------------------------------------- |
-| `main`      | 실제 배포가 진행되는 브랜치                                                           |
-| `develop`   | 다음 출시 버전을 개발하는 브랜치. 기능 추가와 버그 수정 후 배포 가능한 상태를 만든다. |
-| `feature/*` | 기능 추가, 코드 수정, 문서 작성 등 특정 작업 단위 브랜치                              |
-| `hotfix/*`  | `main`에서 생성하는 긴급 수정 브랜치. 수정 후 `main`과 `develop`에 병합하고 삭제한다. |
+| Branch               | Purpose                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| `main`               | 실제 배포가 진행되는 브랜치                                                           |
+| `develop`            | 다음 출시 버전을 개발하는 브랜치. 기능 추가와 버그 수정 후 배포 가능한 상태를 만든다. |
+| `<domain>/feature/*` | 기능 추가, 코드 수정, 문서 작성 등 특정 작업 단위 브랜치                              |
+| `hotfix/*`           | `main`에서 생성하는 긴급 수정 브랜치. 수정 후 `main`과 `develop`에 병합하고 삭제한다. |
 
-`feature/*` 브랜치는 아래 형식을 따른다.
+`<domain>/feature/*` 브랜치는 아래 형식을 따른다.
 
 ```text
-feature/<domain>/<JIRA issue>-<work-unit>
+<domain>/feature/<JIRA issue>-<work-unit>
 ```
 
 `domain`은 `be`, `fe`, `infra` 중 하나를 사용한다.
 
 ```text
-feature/fe/S14P31A402-138-frontend-mvp
-feature/be/S14P31A101-1-docs-readme
+fe/feature/S14P31A402-138-frontend-mvp
+be/feature/S14P31A101-1-docs-readme
 ```
 
-작업이 끝난 `feature/*` 브랜치는 `develop`에 병합하고 삭제한다.
+작업이 끝난 `<domain>/feature/*` 브랜치는 `develop`에 병합하고 삭제한다.
 
 ## Commit Convention
 
