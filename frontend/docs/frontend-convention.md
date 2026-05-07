@@ -44,9 +44,9 @@ pnpm create next-app@latest frontend --ts --eslint --tailwind --app --use-pnpm
 ## 4.1 레이어 구조
 
 ```text
-app (server composition)
+app (server composition, route entry)
   ↓
-widgets (UI blocks)
+widgets (page UI, UI blocks)
   ↓
 features (user actions)
   ↓
@@ -76,6 +76,8 @@ shared (foundation)
 - 기본 Server Component
 - 비즈니스 로직 금지
 - 재사용 코드 금지
+- 복잡한 page UI 조립 금지
+- 실제 page UI는 widgets에 위임
 
 ```text
 src/app/
@@ -187,6 +189,32 @@ src/app/
 
 `app`은 조립 시작점이다. 재사용 컴포넌트나 비즈니스 로직을 만들지 않는다.
 
+Next.js App Router의 `src/app/**/page.tsx`는 라우팅 엔트리다. FSD의 `pages` 레이어를 별도로 만들지 않고, 실제 화면 조립은 `widgets/*/ui/*-page.tsx`에서 담당한다.
+
+`app/page.tsx`에 둘 수 있다:
+
+- route params/searchParams 파싱
+- metadata 생성
+- 서버 데이터 fetch 또는 prefetch
+- layout 선택
+- widget에 props 전달
+
+`app/page.tsx`에 두지 않는다:
+
+- 복잡한 JSX 조립
+- 재사용 UI 컴포넌트 정의
+- 비즈니스 로직
+- feature/entity 내부 구현 직접 조립
+
+```tsx
+// src/app/(tabs)/logbook/page.tsx
+import { LogbookPage } from "@/widgets/logbook";
+
+export default function Page() {
+  return <LogbookPage />;
+}
+```
+
 ---
 
 ### 🔹 widgets
@@ -210,6 +238,26 @@ widgets/
 `widgets/model`은 도메인 모델이 아니다. 특정 페이지 블록을 조립하기 위한 상태와 임시 데이터만 둔다. API 연결 후 사라질 mock 데이터나 widget 내부에서만 쓰는 derived data가 대표적이다.
 
 widget에서 데이터가 필요하면 `app`에서 fetch 후 props로 받거나, 하위 `entities/api`, `features/api`의 결과를 전달받는다.
+
+Next.js App Router에서 widgets는 FSD의 page UI 역할도 담당한다.
+
+```text
+widgets/logbook/
+  index.ts
+  ui/
+    logbook-page.tsx
+    logbook-create-page.tsx
+
+widgets/admin-walls/
+  index.ts
+  ui/
+    create/
+      admin-wall-create-page.tsx
+    detail/
+      admin-wall-detail-page.tsx
+```
+
+`*-page.tsx`는 route entry가 아니라 화면 조립 컴포넌트다. 외부에서는 `@/widgets/<slice>` public API로만 import한다.
 
 ---
 
@@ -300,13 +348,15 @@ export default async function Page() {
 ### 흐름
 
 ```text
-Server (app)
+Server (app/page.tsx)
   ↓
-widgets
+widgets (*-page.tsx)
+  ↓
+features (client interaction)
   ↓
 entities
   ↓
-features (client interaction)
+shared
 ```
 
 ---
@@ -367,6 +417,8 @@ features/
 - 하위 → 상위 import 금지
 - 같은 레이어 직접 참조 지양
 - 반드시 public API 사용
+- slice 밖에서는 `<Slice>/index.ts`만 import
+- `<Slice>/<Segment>/index.ts`는 만들지 않음
 
 ### ✅
 
@@ -380,6 +432,75 @@ import { LoginForm } from "@/features/auth";
 import { LoginForm } from "@/features/auth/ui/LoginForm";
 ```
 
+### Public API 규칙
+
+slice의 public API는 `<Slice>/index.ts` 하나로 관리한다. segment별 barrel file은 만들지 않는다.
+
+```text
+entities/user/
+  index.ts
+  api/
+    get-me.ts
+    query-keys.ts
+    types.ts
+    user.queries.ts
+  model/
+    types.ts
+    validation.ts
+```
+
+외부 slice에서는 root public API만 사용한다.
+
+```ts
+import { userQueries, userQueryKeys, userValidation } from "@/entities/user";
+import type { User, UserGender } from "@/entities/user";
+```
+
+내부 파일 직접 import는 금지한다.
+
+```ts
+import { userQueries } from "@/entities/user/api/user.queries";
+import type { User } from "@/entities/user/model/types";
+```
+
+slice 내부 파일끼리는 public API를 거치지 않고 relative path로 import한다. 자기 slice의 `index.ts`를 import하면 순환 참조가 생기기 쉽다.
+
+```ts
+import { getMe } from "./get-me";
+import type { User } from "../model/types";
+```
+
+Public으로 공개한다:
+
+- 외부 slice에서 조합해야 하는 UI 컴포넌트
+- 외부에서 사용하는 도메인 타입과 상수
+- TanStack Query `queryOptions`, query key factory
+- feature의 사용자 행동 hook
+
+Private으로 둔다:
+
+- 실제 HTTP 요청 함수
+- DTO 타입과 mapper
+- 내부 helper, 내부 상수
+- slice 내부에서만 쓰는 하위 UI 컴포넌트
+- mock/fixture 데이터
+
+예시:
+
+```ts
+// entities/user/index.ts
+export { userQueries } from "./api/user.queries";
+export { userQueryKeys } from "./api/query-keys";
+export type { User, UserGender, UserRole } from "./model/types";
+export { userValidation } from "./model/validation";
+```
+
+```ts
+// features/onboarding/index.ts
+export { OnboardingSurveyForm } from "./ui/onboarding-survey-form";
+export { useSubmitSurvey } from "./model/use-submit-survey";
+```
+
 ---
 
 ## 5. 파일/네이밍
@@ -387,6 +508,76 @@ import { LoginForm } from "@/features/auth/ui/LoginForm";
 - 디렉터리: kebab-case
 - 컴포넌트: PascalCase
 - 유틸: kebab-case
+
+### Segment 내부 폴더
+
+`ui`, `api`, `model`, `lib`, `config` segment 내부에는 필요할 때 하위 폴더를 만들 수 있다. 하위 폴더는 기술 형태가 아니라 목적/응집 단위로 나눈다.
+
+허용:
+
+```text
+ui/list/
+ui/detail/
+ui/create/
+ui/edit/
+ui/shared/
+ui/admin-wall-card/
+ui/route-list-section/
+```
+
+지양:
+
+```text
+ui/components/
+model/hooks/
+lib/utils/
+api/services/
+helpers/
+common/
+```
+
+규칙:
+
+- 화면 흐름 기준이면 `list`, `detail`, `create`, `edit`을 사용
+- 사용자 행동 기준이면 `upload`, `registration`, `selection`, `filter`처럼 행동 목적 사용
+- 특정 UI 단위가 커지면 `admin-wall-card`, `global-progress-bar`처럼 의미 있는 컴포넌트 단위 폴더 사용
+- 같은 slice 내부의 여러 목적 폴더가 공유하는 UI만 `ui/shared`에 배치
+- `ui/shared`는 FSD `shared` 레이어가 아니며 slice 밖에서 import 금지
+- segment 내부에 다시 `ui`, `api`, `model`, `lib`, `config` 폴더 생성 금지
+- `<Segment>/index.ts`와 `<Segment>/<folder>/index.ts` 생성 금지
+- 외부 slice에서는 항상 `<Slice>/index.ts` public API만 import
+
+좋은 예시:
+
+```text
+widgets/admin-walls/
+  index.ts
+  ui/
+    create/
+      admin-wall-create-page.tsx
+    detail/
+      admin-wall-detail-page.tsx
+      route-list-section.tsx
+      wall-overview-section.tsx
+    shared/
+      admin-back-app-bar.tsx
+      admin-page-heading.tsx
+      admin-page-shell.tsx
+```
+
+```text
+features/admin-wall-management/
+  index.ts
+  ui/
+    wall-registration/
+      wall-upload-form.tsx
+      upload-success-dialog.tsx
+    route-registration/
+      route-registration-fields.tsx
+    shared/
+      image-upload-field.tsx
+      upload-dropzone.tsx
+```
 
 ---
 
@@ -432,6 +623,121 @@ pnpm add -D eslint prettier prettier-plugin-tailwindcss
 
 - API는 slice 내부
 - DTO 변환 명시
+
+### TanStack Query
+
+TanStack Query는 Server State 전용으로 사용한다. Client State는 Jotai 또는 컴포넌트 상태를 사용한다.
+
+#### 공통 설정
+
+공통 QueryClient 설정은 `shared/api/query-client.ts`에 둔다. Provider 연결만 `app/providers`에서 수행한다.
+
+```text
+shared/api/
+  axios-instance.ts
+  backend-contract.ts
+  http.ts
+  query-client.ts
+```
+
+`shared/api`에는 공통 통신 기반만 둔다. 특정 도메인의 endpoint 요청 함수는 `shared/api`에 두지 않는다.
+
+#### HTTP helper
+
+`shared/api/http.ts`는 `axiosInstance`와 백엔드 공통 응답(`BackendResponse<T>`)을 처리하는 얇은 helper다. API 함수마다 `response.data.data`를 반복하지 않도록 한다.
+
+#### 조회 Query
+
+도메인 조회 API는 `entities/*/api`에 둔다. 실제 요청 함수는 private이며, 외부에는 query key와 query options만 공개한다.
+
+```text
+entities/user/
+  api/
+    get-me.ts          # private
+    query-keys.ts      # public via entities/user/index.ts
+    user.queries.ts    # public via entities/user/index.ts
+    types.ts           # private by default
+  model/
+    types.ts           # public if needed
+```
+
+```ts
+// entities/user/api/query-keys.ts
+export const userQueryKeys = {
+  all: ["user"] as const,
+  me: () => [...userQueryKeys.all, "me"] as const,
+};
+```
+
+```ts
+// entities/user/api/user.queries.ts
+import { queryOptions } from "@tanstack/react-query";
+
+import { getMe } from "./get-me";
+import { userQueryKeys } from "./query-keys";
+
+export const userQueries = {
+  me: () =>
+    queryOptions({
+      queryKey: userQueryKeys.me(),
+      queryFn: getMe,
+    }),
+};
+```
+
+외부에서는 public API를 사용한다.
+
+```ts
+import { userQueries } from "@/entities/user";
+```
+
+#### 변경 Mutation
+
+사용자 행동으로 발생하는 변경 요청은 `features/*/api`에 둔다. mutation 후처리, invalidate, optimistic update가 필요하면 `features/*/model`에 hook을 둔다.
+
+```text
+features/onboarding/
+  api/
+    submit-survey.ts          # private
+    onboarding.mutations.ts   # private or public via feature index if needed
+    types.ts                  # private by default
+  model/
+    use-submit-survey.ts      # public via features/onboarding/index.ts
+```
+
+```ts
+// features/onboarding/model/use-submit-survey.ts
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { userQueryKeys } from "@/entities/user";
+
+import { onboardingMutations } from "../api/onboarding.mutations";
+
+export function useSubmitSurvey() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    ...onboardingMutations.submitSurvey(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: userQueryKeys.me() });
+    },
+  });
+}
+```
+
+#### 타입 위치
+
+`api/types.ts`는 백엔드 DTO 타입이다. 서버 스펙을 그대로 표현한다.
+
+`model/types.ts`는 프론트 도메인 타입이다. `UserGender`, `UserRole` 같은 union 타입은 여기에 둔다.
+
+DTO를 도메인 모델로 바꾸는 mapper는 `api` 내부에 두고 private으로 유지한다.
+
+#### widgets와 app
+
+widgets는 직접 API 호출을 하지 않는다. 기본 흐름은 `app`에서 서버 fetch 또는 prefetch 후 widgets에 props로 전달하는 것이다. Client interaction 중심 화면에서는 하위 `features` 또는 `entities`의 공개 hook/query를 사용한다.
+
+`features`, `entities`, `shared`는 `app`을 import하지 않는다.
 
 ---
 
