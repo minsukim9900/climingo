@@ -22,6 +22,6 @@ export const Large: Story = {
   args: {
     width: 180,
     height: 115,
-    priority: true,
+    preload: true,
   },
 };

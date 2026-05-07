@@ -191,13 +191,13 @@
     --color-semantic-icon-neutral-primary
   );
   --color-component-bottom-nav-icon-inactive: var(
-    --color-semantic-icon-neutral-tertiary
+    --color-semantic-icon-neutral-secondary
   );
   --color-component-bottom-nav-text-active: var(
     --color-semantic-icon-neutral-primary
   );
   --color-component-bottom-nav-text-inactive: var(
-    --color-semantic-text-neutral-tertiary
+    --color-semantic-text-neutral-secondary
   );
   --color-component-calendar-day-activity0-background: var(
     --color-primitive-gray-50
@@ -294,6 +294,18 @@
   --color-component-select-helper: var(--color-semantic-text-neutral-secondary);
   --color-component-select-card-background: var(
     --color-semantic-surface-container-default
+  );
+  --color-component-select-disabled-background: var(
+    --color-semantic-surface-container-muted
+  );
+  --color-component-select-disabled-border: var(
+    --color-semantic-border-neutral-subtle
+  );
+  --color-component-select-disabled-icon: var(
+    --color-semantic-text-neutral-disabled
+  );
+  --color-component-select-disabled-text: var(
+    --color-semantic-text-neutral-disabled
   );
   --color-component-select-border-default: var(
     --color-semantic-border-neutral-default

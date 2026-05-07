@@ -1,97 +1,51 @@
-# climingo-ai Local Guide
+# climingo-ai 실행 가이드
 
-`climingo-ai`는 FastAPI 기반 AI 중계 서버입니다.
+## 1. 로컬 통합 실행(MinIO)
 
-- 로컬 전처리
-- 외부 추론 서버(예: Google Colab Pro, Cloudflare) 연동
-- 결과 후처리 및 백엔드 응답 서빙
-
-현재 로컬 테스트용으로는 `GET /api/v1/health` 엔드포인트가 준비되어 있습니다.
-
-## 1. 가장 빠른 로컬 실행
-
-PowerShell 기준:
-
-```powershell
-Copy-Item .env.example .env
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000 --env-file .env
+```bash
+cd ai/climingo-ai
+cp .env.example .env
+docker compose --profile local up --build
 ```
 
-서버가 뜨면 아래 주소로 확인합니다.
-
+- FastAPI: `http://localhost:8000`
 - Swagger: `http://localhost:8000/docs`
-- ReDoc: `http://localhost:8000/redoc`
 - Health: `http://localhost:8000/api/v1/health`
+- MinIO Console: `http://localhost:9001`
 
-## 2. 로컬 테스트 행동강령
+이 모드는 `STORAGE_BACKEND=s3`, `S3_ENDPOINT_URL=http://minio:9000`을 사용합니다. Spring이 같은 MinIO bucket에 업로드한 뒤 FastAPI에 `objectKey`를 넘기는 흐름을 검증할 때 사용합니다.
 
-### 순서
+## 2. Swagger 단독 테스트(local file)
 
-1. `ai/climingo-ai` 디렉토리로 이동합니다.
-2. `.env.example`을 복사해서 `.env`를 만듭니다.
-3. 가상환경을 만들고 의존성을 설치합니다.
-4. `uvicorn`으로 서버를 띄웁니다.
-5. 브라우저에서 `/docs`로 접속합니다.
-6. `GET /api/v1/health`를 실행해서 `200 OK`를 확인합니다.
+S3/MinIO 없이 Swagger에서 API 형태만 확인할 때 사용합니다.
 
-### 체크포인트
-
-- 서버가 안 뜨면:
-  - 가상환경이 활성화됐는지 확인
-  - `pip install -r requirements.txt`가 정상 종료됐는지 확인
-- `/docs`가 안 열리면:
-  - 포트 `8000`을 다른 프로세스가 사용 중인지 확인
-- `/api/v1/health`가 안 열리면:
-  - `API_PREFIX=/api/v1`인지 `.env`에서 확인
-
-## 3. curl 테스트
-
-PowerShell:
-
-```powershell
-curl http://localhost:8000/api/v1/health
+```env
+STORAGE_BACKEND=local
+MEDIA_LOCAL_ROOT=/tmp/climingo-ai
+MEDIA_ALLOW_MISSING_OBJECTS=true
 ```
 
-예상 응답 예시:
+이 설정을 `.env`에 넣고 실행하면 예시 `objectKey`로도 stub 응답을 받을 수 있습니다. 실제 파일 존재까지 확인하고 싶으면 `MEDIA_ALLOW_MISSING_OBJECTS=false`로 두고 `storage/images/...` 아래에 테스트 파일을 놓습니다.
 
-```json
-{
-  "status": "ok",
-  "service": "climingo-ai",
-  "environment": "local",
-  "version": "0.1.0",
-  "timestamp": "2026-04-24T00:00:00+00:00",
-  "uptimeSeconds": 3
-}
+## 3. AWS S3 배포
+
+배포 환경의 `.env` 또는 secret에 아래 값을 설정합니다.
+
+```env
+STORAGE_BACKEND=s3
+S3_ENDPOINT_URL=
+S3_REGION=ap-northeast-2
+S3_BUCKET=climingo-prod
+S3_ADDRESSING_STYLE=virtual
 ```
 
-## 4. Docker로 테스트
+IAM role을 쓰는 환경이면 `S3_ACCESS_KEY`, `S3_SECRET_KEY`를 비울 수 있습니다. Access key 기반이면 두 값을 모두 설정해야 합니다.
 
-```powershell
-Copy-Item .env.example .env
-docker compose -f compose.yml up --build -d
+## 4. CI smoke test
+
+```bash
+cd ai/climingo-ai
+docker compose -f compose-ci.yml up --build --abort-on-container-exit
 ```
 
-확인:
-
-```powershell
-curl http://localhost:8000/api/v1/health
-```
-- Swagger: `http://localhost:8000/docs`
-
-종료:
-
-```powershell
-docker compose -f compose.yml down
-```
-
-## 5. 현황
-
-- 이 서버는 아직 최소 골격입니다.
-- 현재 검증 포인트는 `health` API 하나입니다.
-- Swagger는 기본 FastAPI 설정으로 열립니다.
-- 이후 기능이 늘어나면 `/docs`에서 바로 API 테스트가 가능합니다.
+`compose-ci.yml`은 외부 S3에 접근하지 않도록 local storage와 synthetic media mode를 사용합니다.

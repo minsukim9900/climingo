@@ -15,7 +15,7 @@ frontend 작업은 검증된 변경 단위와 필요 시 로컬 체크포인트�
 ## Branch Policy
 
 - 브랜치 이름은 `docs/git-convention.md`를 기준으로 한다.
-- frontend 기능 브랜치는 `feature/fe/<JIRA issue>-<work-unit>` 형식을 사용한다.
+- frontend 기능 브랜치는 `fe/feature/<JIRA issue>-<work-unit>` 형식을 사용한다.
 - backend와 동시에 작업하면 브랜치나 worktree를 분리한다.
 
 ## Verification Commands

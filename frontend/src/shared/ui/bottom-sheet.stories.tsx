@@ -29,8 +29,8 @@ const meta = {
           </BottomSheetDescription>
         </BottomSheetHeader>
         <div className="space-y-3">
-          <Button className="w-full">공개로 변경</Button>
-          <Button className="w-full" variant="secondary">
+          <Button width="full">공개로 변경</Button>
+          <Button variant="secondary" width="full">
             비공개 유지
           </Button>
         </div>

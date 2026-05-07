@@ -1,23 +1,62 @@
 services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: climingo-postgres-ci
+    environment:
+      POSTGRES_DB: climingo
+      POSTGRES_USER: climingo
+      POSTGRES_PASSWORD: change-me
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   climingo-ai:
     build:
       context: .
       dockerfile: Dockerfile
     image: climingo-ai:ci
     container_name: climingo-ai-ci
-    env_file:
-      - .env
     environment:
+      APP_ENV: ci
       APP_HOST: 0.0.0.0
       APP_PORT: 8000
+      API_PREFIX: /api/v1
+      DATABASE_URL: postgresql://climingo:change-me@postgres:5432/climingo
+      EMBEDDING_BACKEND: grid
+      EMBEDDING_DIMENSIONS: "768"
+      IMAGE_EMBEDDING_MAX_BYTES: "20971520"
+      WALL_SEARCH_MIN_SCORE: "0.0"
+      NLF_BACKEND: remote
+      NLF_REMOTE_INPUT: url
+      NLF_REMOTE_URL: ""
+      PRESIGNED_URL_EXPIRE_SECONDS: "300"
+      STORAGE_BACKEND: local
+      MEDIA_LOCAL_ROOT: /tmp/climingo-ai
+      MEDIA_ALLOW_MISSING_OBJECTS: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test:
         [
-          "CMD",
-          "python",
-          "-c",
-          "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health').read()"
+          "CMD-SHELL",
+          "python -c \"import os; from urllib.request import urlopen; port=os.getenv('APP_PORT', '8000'); prefix=os.getenv('API_PREFIX', '/api/v1'); urlopen(f'http://127.0.0.1:{port}{prefix}/health').read()\""
         ]
       interval: 5s
       timeout: 3s
       retries: 20
+
+  smoke:
+    image: python:3.11-slim-bookworm
+    container_name: climingo-ai-ci-smoke
+    depends_on:
+      climingo-ai:
+        condition: service_healthy
+    command:
+      [
+        "python",
+        "-c",
+        "from urllib.request import urlopen; print(urlopen('http://climingo-ai:8000/api/v1/health').read().decode())"
+      ]

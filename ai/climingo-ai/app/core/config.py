@@ -1,6 +1,7 @@
 from functools import lru_cache
+from typing import Literal
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -33,6 +34,68 @@ class Settings(BaseSettings):
     )
     request_timeout_seconds: int = Field(
         default=60, validation_alias="REQUEST_TIMEOUT_SECONDS"
+    )
+    database_url: str = Field(
+        default="",
+        validation_alias=AliasChoices("DATABASE_URL", "PGVECTOR_URL"),
+    )
+    embedding_backend: Literal["grid"] = Field(
+        default="grid", validation_alias="EMBEDDING_BACKEND"
+    )
+    embedding_dimensions: int = Field(
+        default=768, validation_alias="EMBEDDING_DIMENSIONS"
+    )
+    image_embedding_max_bytes: int = Field(
+        default=20_971_520, validation_alias="IMAGE_EMBEDDING_MAX_BYTES"
+    )
+    wall_search_min_score: float = Field(
+        default=0.7, validation_alias="WALL_SEARCH_MIN_SCORE"
+    )
+    storage_backend: Literal["local", "s3"] = Field(
+        default="s3", validation_alias="STORAGE_BACKEND"
+    )
+    media_local_root: str = Field(
+        default="/tmp/climingo-ai", validation_alias="MEDIA_LOCAL_ROOT"
+    )
+    media_sample_bytes: int = Field(
+        default=1_048_576, validation_alias="MEDIA_SAMPLE_BYTES"
+    )
+    media_allow_missing_objects: bool = Field(
+        default=False, validation_alias="MEDIA_ALLOW_MISSING_OBJECTS"
+    )
+    s3_endpoint_url: str | None = Field(
+        default=None, validation_alias="S3_ENDPOINT_URL"
+    )
+    s3_access_key: str = Field(default="", validation_alias="S3_ACCESS_KEY")
+    s3_secret_key: str = Field(default="", validation_alias="S3_SECRET_KEY")
+    s3_region: str = Field(default="us-east-1", validation_alias="S3_REGION")
+    s3_bucket: str = Field(default="", validation_alias="S3_BUCKET")
+    s3_addressing_style: Literal["path", "virtual"] = Field(
+        default="path", validation_alias="S3_ADDRESSING_STYLE"
+    )
+
+    postgres_host: str = Field(default="localhost", validation_alias="POSTGRES_HOST")
+    postgres_port: int = Field(default=5432, validation_alias="POSTGRES_PORT")
+    postgres_db: str = Field(default="climingo", validation_alias="POSTGRES_DB")
+    postgres_user: str = Field(default="climingo", validation_alias="POSTGRES_USER")
+    postgres_password: str = Field(default="", validation_alias="POSTGRES_PASSWORD")
+
+    nlf_backend: Literal["remote", "local"] = Field(
+        default="remote", validation_alias="NLF_BACKEND"
+    )
+    nlf_remote_input: Literal["url", "bytes"] = Field(
+        default="url", validation_alias="NLF_REMOTE_INPUT"
+    )
+    nlf_remote_url: str = Field(default="", validation_alias="NLF_REMOTE_URL")
+    nlf_model_path: str = Field(
+        default="/models/nlf_l_multi.torchscript",
+        validation_alias="NLF_MODEL_PATH",
+    )
+    nlf_device: Literal["cuda", "cpu"] = Field(
+        default="cuda", validation_alias="NLF_DEVICE"
+    )
+    presigned_url_expire_seconds: int = Field(
+        default=300, validation_alias="PRESIGNED_URL_EXPIRE_SECONDS"
     )
 
 

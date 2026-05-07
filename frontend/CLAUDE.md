@@ -68,3 +68,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+
+## Project Context
+
+- For Project context, read `./docs/*.md` before making UI/UX, IA, API, or data-model assumptions.

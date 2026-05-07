@@ -12,12 +12,6 @@ public record IssueProblemImagePresignedUrlsRequest(
         @NotNull(message = "클라이밍 센터 벽 ID는 필수입니다.")
         Long climbingCenterWallId,
 
-        @NotNull(message = "완등 홀드 X좌표는 필수입니다.")
-        Integer topX,
-
-        @NotNull(message = "완등 홀드 Y좌표는 필수입니다.")
-        Integer topY,
-
         @NotNull(message = "난이도는 필수입니다.")
         Integer level,
 

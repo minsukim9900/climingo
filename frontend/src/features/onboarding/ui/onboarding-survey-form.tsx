@@ -4,25 +4,17 @@ import { BodyAnalysisUploadSection } from "./body-analysis-upload-section";
 import { BodyProfileSection } from "./body-profile-section";
 import { GenderSection } from "./gender-section";
 import { NicknameSection } from "./nickname-section";
-import { ReachInfoNotice } from "./reach-info-notice";
 
-interface OnboardingSurveyFormProps {
-  uploadedBodyImageUrl?: string;
-}
-
-export function OnboardingSurveyForm({
-  uploadedBodyImageUrl,
-}: OnboardingSurveyFormProps = {}) {
+export function OnboardingSurveyForm() {
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <NicknameSection />
       <GenderSection />
       <BodyProfileSection />
-      <ReachInfoNotice />
-      <BodyAnalysisUploadSection uploadedBodyImageUrl={uploadedBodyImageUrl} />
+      <BodyAnalysisUploadSection />
 
-      <Button className="w-full" raised size="lg" type="button">
-        다음
+      <Button raised size="lg" type="button" width="full">
+        시작하기
       </Button>
     </div>
   );

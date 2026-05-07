@@ -55,6 +55,7 @@ public class AdminProblemImageService {
             IssueProblemImagePresignedUrlsRequest request
     ) {
         validateImageCount(request.problemImages());
+        validateDefaultImageCount(request.problemImages());
         validateProblemTypes(request.problemTypes());
 
         ClimbingCenterWall wall = climbingCenterWallRepository.findById(request.climbingCenterWallId())
@@ -63,8 +64,6 @@ public class AdminProblemImageService {
         Problem problem = problemRepository.save(
                 Problem.create(
                         wall,
-                        request.topX(),
-                        request.topY(),
                         request.level()
                 )
         );
@@ -112,6 +111,7 @@ public class AdminProblemImageService {
         ProblemTopEmbedding problemTopEmbedding = problemTopEmbeddingRepository.save(
                 ProblemTopEmbedding.create(
                         problem,
+                        Boolean.TRUE.equals(request.isDefault()),
                         objectKey,
                         publicUrl
                 )
@@ -140,6 +140,16 @@ public class AdminProblemImageService {
 
         if (images.size() > MAX_PROBLEM_IMAGE_COUNT) {
             throw new GlobalException(ErrorCode.PROBLEM_IMAGE_COUNT_EXCEEDED);
+        }
+    }
+
+    private void validateDefaultImageCount(List<ProblemImageUploadRequest> images) throws GlobalException {
+        long defaultImageCount = images.stream()
+                .filter(image -> Boolean.TRUE.equals(image.isDefault()))
+                .count();
+
+        if (defaultImageCount != 1) {
+            throw new GlobalException(ErrorCode.INVALID_DEFAULT_PROBLEM_IMAGE_COUNT);
         }
     }
 

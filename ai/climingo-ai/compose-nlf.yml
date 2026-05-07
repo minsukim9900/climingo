@@ -1,0 +1,44 @@
+services:
+  nlf-server:
+    build:
+      context: .
+      dockerfile: nlf_server/Dockerfile
+      args:
+        PYTORCH_IMAGE: ${NLF_PYTORCH_IMAGE:-pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime}
+    image: climingo-nlf-server:latest
+    container_name: climingo-nlf-server
+    restart: unless-stopped
+    environment:
+      NLF_MODEL_PATH: ${NLF_MODEL_PATH:-/models/nlf_l_multi.torchscript}
+      NLF_MODEL_URL: ${NLF_MODEL_URL:-https://bit.ly/nlf_l_pt}
+      NLF_SERVER_PORT: 7860
+      NVIDIA_VISIBLE_DEVICES: ${NVIDIA_VISIBLE_DEVICES:-all}
+      NVIDIA_DRIVER_CAPABILITIES: ${NVIDIA_DRIVER_CAPABILITIES:-compute,utility}
+    ports:
+      - "${NLF_SERVER_HOST_PORT:-7860}:7860"
+    volumes:
+      - nlf-models:/models
+    gpus: all
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import os; from urllib.request import urlopen; port=os.getenv('NLF_SERVER_PORT', '7860'); urlopen(f'http://127.0.0.1:{port}/health').read()\""
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  climingo-ai:
+    environment:
+      NLF_BACKEND: remote
+      NLF_REMOTE_INPUT: bytes
+      NLF_REMOTE_URL: http://nlf-server:7860
+      REQUEST_TIMEOUT_SECONDS: ${NLF_REQUEST_TIMEOUT_SECONDS:-300}
+    depends_on:
+      nlf-server:
+        condition: service_healthy
+
+volumes:
+  nlf-models:

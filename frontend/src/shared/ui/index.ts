@@ -7,6 +7,7 @@ export {
 export { AppBar } from "./app-bar";
 export { Avatar } from "./avatar";
 export { BottomNav, type BottomNavItem } from "./bottom-nav";
+export { BottomNavLayout } from "./bottom-nav-layout";
 export {
   BottomSheet,
   BottomSheetClose,

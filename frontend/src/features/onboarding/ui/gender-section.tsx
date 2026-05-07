@@ -2,20 +2,16 @@
 
 import { useState } from "react";
 
-import { Mars, Venus } from "lucide-react";
-
 import { Toggle } from "@/shared/ui";
 
 const genderOptions = [
   {
     value: "M",
     label: "남성",
-    icon: <Mars className="size-4" />,
   },
   {
     value: "F",
     label: "여성",
-    icon: <Venus className="size-4" />,
   },
 ] as const;
 
@@ -31,10 +27,10 @@ export function GenderSection() {
         성별
       </h2>
       <input name="gender" type="hidden" value={selectedGender} />
-      <div className="grid grid-cols-2 gap-5">
+      <div className="grid grid-cols-2 gap-3">
         {genderOptions.map((option) => (
           <Toggle
-            icon={option.icon}
+            className="min-h-12 min-w-0 justify-center rounded-2xl px-4 py-3 text-base leading-6"
             key={option.value}
             onPressedChange={() => setSelectedGender(option.value)}
             pressed={selectedGender === option.value}
