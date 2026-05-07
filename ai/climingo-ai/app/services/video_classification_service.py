@@ -1,4 +1,11 @@
-"""영상 자동 분류 background worker."""
+"""영상 자동 분류 background worker — wall identification + homography.
+
+Stage:
+  A. video frame[0] → image embed → wall identification (find_nearest_wall)
+  B. wall image S3 download
+  C. 그 wall 의 problem 좌표 load (top_x, top_y, level)
+  D. orchestrator.run_pipeline_v3 — homography + 좌표 변환 + dwell verdict
+"""
 from __future__ import annotations
 
 import logging
@@ -7,23 +14,22 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
+import cv2
+import numpy as np
+
 from app.core.config import get_settings
 from app.infrastructure.db import session_scope
-from app.repositories.problem_repo import load_problem_db_global
-from app.services.storage_service import get_storage_service
+from app.infrastructure.wall_embedding_repository import WallEmbeddingRepository
+from app.repositories.problem_repo import load_problems_for_wall
 from app.repositories.user_problem_repo import (
     fetch_user_problem_for_classify,
     mark_fail,
     update_success_with_ai_inference,
 )
+from app.services.image_embedding_provider import get_image_embedding_provider
+from app.services.storage_service import MediaObject, get_storage_service
 
 log = logging.getLogger(__name__)
-
-
-_STATUS_EXTERNAL_TO_API: dict[str, str] = {
-    "SUCCESS": "SUCCESS",
-    "FAIL": "FAIL",
-}
 
 
 def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None:
@@ -37,56 +43,98 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
     try:
         local_video = work_dir / "input.mp4"
         try:
-            _download_s3_to(local_video, video_s3_key)
+            storage = get_storage_service()
+            storage.download_to_path(video_s3_key, local_video)
         except Exception as exc:
-            log.exception(
-                f"S3 download failed up_id={user_problem_id} key={video_s3_key}: {exc}"
-            )
+            log.exception(f"S3 download failed up_id={user_problem_id} key={video_s3_key}: {exc}")
             _mark_fail_safe(user_problem_id, today)
             return
 
         from app.pipeline.utils import video_meta
-
         meta = video_meta(local_video)
-        duration_sec = float(meta.get("duration_sec", 0.0))
-        if duration_sec < settings.pipeline_min_video_sec:
+        if float(meta.get("duration_sec", 0.0)) < settings.pipeline_min_video_sec:
             log.warning(
-                f"VIDEO_TOO_SHORT up_id={user_problem_id} dur={duration_sec:.2f}s"
+                f"VIDEO_TOO_SHORT up_id={user_problem_id} dur={meta.get('duration_sec')}"
             )
             _mark_fail_safe(user_problem_id, today)
             return
+
+        ref_frame_bytes, ref_frame_bgr = _read_first_frame(local_video)
+        if ref_frame_bgr is None:
+            log.warning(f"NO_FRAMES up_id={user_problem_id}")
+            _mark_fail_safe(user_problem_id, today)
+            return
+
+        embedding_provider = get_image_embedding_provider()
+        repo = WallEmbeddingRepository(settings=settings)
+        media_stub = MediaObject(
+            object_key=f"video_frame:{video_s3_key}",
+            source="local",
+            size_bytes=len(ref_frame_bytes),
+            content_type="image/jpeg",
+            sample=ref_frame_bytes[:1024],
+        )
+        try:
+            embedding = embedding_provider.embed(media_stub, ref_frame_bytes)
+            wall_match = repo.find_nearest_wall(embedding)
+        except Exception as exc:
+            log.exception(f"wall identification failed up_id={user_problem_id}: {exc}")
+            _mark_fail_safe(user_problem_id, today)
+            return
+
+        if wall_match is None or wall_match.match_score < settings.wall_search_min_score:
+            log.warning(
+                f"NO_WALL_MATCH up_id={user_problem_id} "
+                f"score={wall_match.match_score if wall_match else None}"
+            )
+            _mark_fail_safe(user_problem_id, today)
+            return
+        log.info(
+            f"wall matched up_id={user_problem_id} wall_id={wall_match.wall_id} "
+            f"score={wall_match.match_score:.3f}"
+        )
+
+        wall_image_path = work_dir / "wall.jpg"
+        try:
+            storage.download_to_path(wall_match.wall_image_object_key, wall_image_path)
+        except Exception as exc:
+            log.exception(f"wall image download failed up_id={user_problem_id}: {exc}")
+            _mark_fail_safe(user_problem_id, today)
+            return
+
+        from app.pipeline.utils import imread_unicode
+        wall_image_bgr = imread_unicode(wall_image_path)
 
         with session_scope() as session:
             up = fetch_user_problem_for_classify(session, user_problem_id)
             if up is None:
                 log.error(f"user_problem not found id={user_problem_id}")
                 return
-
             if up.video_object_key and up.video_object_key != video_s3_key:
                 log.warning(
                     f"videoS3Key mismatch up_id={user_problem_id} "
                     f"db={up.video_object_key} req={video_s3_key}"
                 )
+            problem_db = load_problems_for_wall(session, wall_match.wall_id)
 
-            problem_db = load_problem_db_global(session)
-            if not problem_db.problems:
-                log.warning("ProblemDB is empty — no problem_top_embedding rows")
+        if not problem_db.problems:
+            log.warning(f"no problems for wall_id={wall_match.wall_id}")
+            _mark_fail_safe(user_problem_id, today)
+            return
 
         from app.pipeline import run_pipeline_v3
-
         result = run_pipeline_v3(
             video_path=local_video,
+            wall_image_bgr=wall_image_bgr,
             problem_db=problem_db,
+            wall_id=wall_match.wall_id,
             out_dir=work_dir / "out",
             sample_fps=settings.pipeline_sample_fps,
         )
 
         external = str(result.get("status_external", "FAIL"))
-        api_status = _STATUS_EXTERNAL_TO_API.get(external, "FAIL")
         final = result.get("final", {}) or {}
         ai_problem_id_raw = final.get("problemId")
-        ai_wall_id = final.get("wallId")
-        ai_problem_level = final.get("problemLevel")
 
         ai_problem_id: int | None = None
         if ai_problem_id_raw not in (None, "", "unknown"):
@@ -96,7 +144,7 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
                 ai_problem_id = None
 
         with session_scope() as session:
-            if api_status == "SUCCESS" and ai_problem_id is not None:
+            if external == "SUCCESS" and ai_problem_id is not None:
                 update_success_with_ai_inference(
                     session, user_problem_id, ai_problem_id, completed_on=today
                 )
@@ -104,9 +152,8 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
                 mark_fail(session, user_problem_id, completed_on=today)
 
         log.info(
-            f"classify done up_id={user_problem_id} wallId={ai_wall_id} "
-            f"problemId={ai_problem_id} level={ai_problem_level} "
-            f"api_status={api_status} (internal={external})"
+            f"classify done up_id={user_problem_id} wallId={wall_match.wall_id} "
+            f"problemId={ai_problem_id} level={final.get('problemLevel')} status={external}"
         )
 
     except Exception as exc:
@@ -116,9 +163,18 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
         shutil.rmtree(work_dir, ignore_errors=True)
 
 
-def _download_s3_to(dest: Path, object_key: str) -> None:
-    storage = get_storage_service()
-    storage.download_to_path(object_key, dest)
+def _read_first_frame(video_path: Path):
+    cap = cv2.VideoCapture(str(video_path))
+    try:
+        ok, frame = cap.read()
+        if not ok or frame is None:
+            return None, None
+        ok2, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 92])
+        if not ok2:
+            return None, None
+        return buf.tobytes(), frame
+    finally:
+        cap.release()
 
 
 def _mark_fail_safe(user_problem_id: int, completed_on: date) -> None:
