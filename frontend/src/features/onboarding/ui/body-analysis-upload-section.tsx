@@ -52,9 +52,6 @@ export function BodyAnalysisUploadSection({
           <Button raised shape="pill" size="sm" type="button" width="full">
             갤러리에서 선택
           </Button>
-          <Button raised shape="pill" size="sm" type="button" width="full">
-            사진 촬영 하기
-          </Button>
         </div>
       </div>
     </section>
