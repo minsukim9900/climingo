@@ -7,13 +7,7 @@ A 포즈를 한 본인의 사진을 올려주세요
 다른 인물이 보이면 분석이 부정확 할 수 있어요.
 대상자만 화면에 담아주세요`;
 
-interface BodyAnalysisUploadSectionProps {
-  uploadedBodyImageUrl?: string;
-}
-
-export function BodyAnalysisUploadSection({
-  uploadedBodyImageUrl,
-}: BodyAnalysisUploadSectionProps) {
+export function BodyAnalysisUploadSection() {
   return (
     <section aria-labelledby="body-analysis-section" className="pt-2">
       <div className="flex items-center gap-4">
@@ -37,23 +31,9 @@ export function BodyAnalysisUploadSection({
           sizes="(max-width: 390px) 100vw, 390px"
           src="/body-analysis-fallback.png"
         />
-        {uploadedBodyImageUrl ? (
-          <Image
-            alt=""
-            aria-hidden="true"
-            className="object-cover"
-            fill
-            sizes="(max-width: 390px) 100vw, 390px"
-            src={uploadedBodyImageUrl}
-            unoptimized
-          />
-        ) : null}
         <div className="relative z-10 flex w-full max-w-44 flex-col gap-3.5 px-2">
           <Button raised shape="pill" size="sm" type="button" width="full">
             갤러리에서 선택
-          </Button>
-          <Button raised shape="pill" size="sm" type="button" width="full">
-            사진 촬영 하기
           </Button>
         </div>
       </div>

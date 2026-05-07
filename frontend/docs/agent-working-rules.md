@@ -12,7 +12,7 @@
 
 ## Git Convention
 
-- 브랜치 이름은 `feature/fe/<JIRA issue>-<work-unit>` 형식을 따른다.
+- 브랜치 이름은 `fe/feature/<JIRA issue>-<work-unit>` 형식을 따른다.
 - 커밋 메시지는 root commitlint와 `docs/git-convention.md`의 Conventional Commits 규칙을 따른다.
 - 커밋 description과 body는 한글로 작성한다.
 - 검증 내역을 남길 때는 커밋 푸터에 `Tests: ...` 형식으로 작성한다.
