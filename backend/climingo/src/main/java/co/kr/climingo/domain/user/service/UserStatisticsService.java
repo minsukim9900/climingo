@@ -8,6 +8,7 @@ import co.kr.climingo.domain.climbing.history.repository.UserProblemCountReposit
 import co.kr.climingo.domain.climbing.history.repository.UserProblemRepository;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemTypeCountRepository;
 import co.kr.climingo.domain.climbing.problemtype.entity.ProblemTypeKey;
+import co.kr.climingo.domain.user.dto.response.GetCachedAiChatResponse;
 import co.kr.climingo.domain.user.dto.response.GetUserStatisticsResponse;
 import co.kr.climingo.domain.user.dto.response.ProblemTypeCountsResponse;
 import co.kr.climingo.domain.user.dto.response.ProblemTypeInfo;
@@ -32,6 +33,7 @@ public class UserStatisticsService {
     private final UserProblemRepository userProblemRepository;
     private final UserProblemCountRepository userProblemCountRepository;
     private final UserProblemTypeCountRepository userProblemTypeCountRepository;
+    private final UserAiChatCacheService userAiChatCacheService;
 
     public GetUserStatisticsResponse findUserStatistics(Long userId) {
 
@@ -102,13 +104,16 @@ public class UserStatisticsService {
                 ))
                 .toList();
 
+        GetCachedAiChatResponse cachedAiChat = userAiChatCacheService.findCache(userId).orElse(null);
+
         return GetUserStatisticsResponse.of(
                 user,
                 totalCount,
                 monthlyCount,
                 completedProblems,
                 strength,
-                focus
+                focus,
+                cachedAiChat
         );
     }
 

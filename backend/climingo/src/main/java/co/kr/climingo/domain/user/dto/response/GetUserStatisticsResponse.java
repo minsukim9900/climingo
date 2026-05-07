@@ -37,4 +37,29 @@ public record GetUserStatisticsResponse(
                 false
         );
     }
+
+    public static GetUserStatisticsResponse of(
+            User user,
+            long totalCount,
+            long monthlyCount,
+            ProblemTypeCountsResponse completedProblems,
+            List<ProblemTypeInfo> strength,
+            List<ProblemTypeInfo> focus,
+            GetCachedAiChatResponse cachedAiChat
+    ) {
+
+        boolean hasCached = cachedAiChat != null;
+
+        return new GetUserStatisticsResponse(
+                user.getNickname(),
+                monthlyCount,
+                totalCount,
+                completedProblems,
+                strength,
+                focus,
+                hasCached ? cachedAiChat.fullContent() : null,
+                hasCached ? "COMPLETE" : null,
+                !hasCached
+        );
+    }
 }
