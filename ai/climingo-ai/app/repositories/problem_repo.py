@@ -1,4 +1,8 @@
-"""problem_top_embedding JOIN problem 로드 (multi-view) + INSERT 헬퍼."""
+"""problem 좌표 + multi-view embedding 로드 + INSERT 헬퍼.
+
+본 ticket 알고리즘 = problem.top_x/top_y (wall 사진 좌표) 만 사용.
+multi-view embedding (top_hold_embedding) 은 148 endpoint 등록만 유지, 분류 알고리즘에서 사용 X.
+"""
 import numpy as np
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -6,40 +10,34 @@ from sqlalchemy.orm import Session
 from app.pipeline.utils import ProblemDB, ProblemEntry
 
 
-def load_problem_db_global(session: Session) -> ProblemDB:
-    """전 problem 의 multi-view 임베딩 로드. row 마다 별도 ProblemEntry."""
+def load_problems_for_wall(session: Session, wall_id: int) -> ProblemDB:
+    """주어진 wall 의 problem 좌표 (top_x, top_y, level) 로드. embedding 미사용."""
     rows = session.execute(
         text(
             """
-            SELECT p.problem_id                    AS problem_id,
-                   p.climbing_center_wall_id       AS wall_id,
-                   p.level                         AS level,
-                   pte.problem_top_embedding_id    AS view_id,
-                   pte.top_embedding               AS emb
-            FROM problem p
-            JOIN problem_top_embedding pte ON pte.problem_id = p.problem_id
-            WHERE pte.top_embedding IS NOT NULL
+            SELECT problem_id, climbing_center_wall_id AS wall_id,
+                   top_x, top_y, level
+            FROM problem
+            WHERE climbing_center_wall_id = :wall_id
             """
         ),
+        {"wall_id": int(wall_id)},
     ).all()
 
     db = ProblemDB()
     for row in rows:
-        emb = np.asarray(row.emb, dtype=np.float32)
-        norm = float(np.linalg.norm(emb))
-        if norm > 0:
-            emb = emb / norm
-
-        entry_key = f"{row.problem_id}#v{row.view_id}"
-        db.problems[entry_key] = ProblemEntry(
-            problem_id=str(row.problem_id),
+        key = str(row.problem_id)
+        db.problems[key] = ProblemEntry(
+            problem_id=key,
             wall_id=str(row.wall_id),
             name=f"problem_{row.problem_id}",
             color="unknown",
             number=0,
-            top_hold_embedding=emb,
+            top_hold_embedding=np.zeros(0, dtype=np.float32),
             top_hold_color_hint="green",
             level=int(row.level),
+            top_x=int(row.top_x),
+            top_y=int(row.top_y),
         )
     return db
 
