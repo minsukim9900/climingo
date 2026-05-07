@@ -43,6 +43,10 @@ export function Toggle({
   ...props
 }: ToggleProps) {
   const startContent = leading ?? icon;
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    onPressedChange?.(!pressed);
+    onClick?.(event);
+  };
 
   return (
     <button
@@ -52,10 +56,7 @@ export function Toggle({
         pressed ? togglePressed : toggleDefault,
         className,
       )}
-      onClick={(event) => {
-        onPressedChange?.(!pressed);
-        onClick?.(event);
-      }}
+      onClick={handleClick}
       type={type}
       {...props}
     >

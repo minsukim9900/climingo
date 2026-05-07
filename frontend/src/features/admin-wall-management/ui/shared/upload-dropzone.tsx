@@ -1,7 +1,7 @@
 "use client";
 
 import { ImagePlus } from "lucide-react";
-import { useState } from "react";
+import { type ChangeEvent, type DragEvent, useState } from "react";
 
 import { cn } from "@/shared/lib/cn";
 
@@ -22,6 +22,37 @@ export function UploadDropzone({
 }: UploadDropzoneProps) {
   const [isDragging, setIsDragging] = useState(false);
 
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDragOver = (event: DragEvent) => {
+    if (disabled) return;
+
+    event.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDrop = (event: DragEvent) => {
+    if (disabled) return;
+
+    event.preventDefault();
+    setIsDragging(false);
+
+    const droppedImages = Array.from(event.dataTransfer.files).filter((file) =>
+      file.type.startsWith("image/"),
+    );
+
+    if (droppedImages.length === 0) return;
+
+    onFilesChange(droppedImages);
+  };
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    onFilesChange(Array.from(event.currentTarget.files ?? []));
+    event.currentTarget.value = "";
+  };
+
   return (
     <label
       aria-disabled={disabled}
@@ -32,27 +63,9 @@ export function UploadDropzone({
         disabled && "pointer-events-none cursor-not-allowed",
       )}
       htmlFor={inputId}
-      onDragLeave={() => setIsDragging(false)}
-      onDragOver={(event) => {
-        if (disabled) return;
-
-        event.preventDefault();
-        setIsDragging(true);
-      }}
-      onDrop={(event) => {
-        if (disabled) return;
-
-        event.preventDefault();
-        setIsDragging(false);
-
-        const droppedImages = Array.from(event.dataTransfer.files).filter(
-          (file) => file.type.startsWith("image/"),
-        );
-
-        if (droppedImages.length === 0) return;
-
-        onFilesChange(droppedImages);
-      }}
+      onDragLeave={handleDragLeave}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
     >
       <UploadDropzoneIcon />
       <span className="mt-3 text-sm leading-5 font-semibold text-(--color-semantic-text-neutral-primary)">
@@ -67,10 +80,7 @@ export function UploadDropzone({
         disabled={disabled}
         id={inputId}
         multiple={multiple}
-        onChange={(event) => {
-          onFilesChange(Array.from(event.currentTarget.files ?? []));
-          event.currentTarget.value = "";
-        }}
+        onChange={handleFileChange}
         type="file"
       />
     </label>

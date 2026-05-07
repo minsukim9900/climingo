@@ -1,3 +1,5 @@
+import type { FormEvent } from "react";
+
 import { Button } from "@/shared/ui";
 
 import {
@@ -24,16 +26,15 @@ export function WallUploadForm({
   onSubmit,
   representativeImages,
 }: WallUploadFormProps) {
-  return (
-    <form
-      className="space-y-6"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!canSubmit) return;
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!canSubmit) return;
 
-        onSubmit();
-      }}
-    >
+    onSubmit();
+  };
+
+  return (
+    <form className="space-y-6" onSubmit={handleSubmit}>
       <WallRepresentativeImageStep
         files={representativeImages}
         onFilesChange={onRepresentativeImagesChange}

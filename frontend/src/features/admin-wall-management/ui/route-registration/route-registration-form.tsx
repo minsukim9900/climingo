@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 
 import {
   RouteLevelField,
@@ -31,23 +31,25 @@ export function RouteRegistrationForm({ onUpload }: RouteRegistrationFormProps) 
   const canSelectLevel = hasRepresentativeImage && hasAngleImages;
   const canSubmit = canSelectLevel && level.length > 0;
 
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!canSubmit) return;
+
+    onUpload({
+      imageCount: representativeImages.length + angleImages.length,
+      level: Number(level),
+      thumbnailUrl: URL.createObjectURL(representativeImages[0]),
+    });
+    setIsUploadComplete(true);
+    setRepresentativeImages([]);
+    setAngleImages([]);
+    setLevel("");
+  };
+
   return (
     <form
       className="space-y-5 rounded-[32px] bg-white p-5 shadow-[0_12px_32px_rgba(0,0,0,0.06)]"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!canSubmit) return;
-
-        onUpload({
-          imageCount: representativeImages.length + angleImages.length,
-          level: Number(level),
-          thumbnailUrl: URL.createObjectURL(representativeImages[0]),
-        });
-        setIsUploadComplete(true);
-        setRepresentativeImages([]);
-        setAngleImages([]);
-        setLevel("");
-      }}
+      onSubmit={handleSubmit}
     >
       <RouteRegistrationHeader />
       <TopRepresentativeImageField

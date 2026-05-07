@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { ChangeEvent } from "react";
 
 import { Button } from "@/shared/ui";
 
@@ -16,6 +17,10 @@ export function WallImageSelectButton({
   onImageSelect,
   selectedImage,
 }: WallImageSelectButtonProps) {
+  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+    onImageSelect(event.target.files?.[0] ?? null);
+  };
+
   return (
     <div className="space-y-4">
       {selectedImage ? (
@@ -42,9 +47,7 @@ export function WallImageSelectButton({
             className="sr-only"
             type="file"
             accept="image/*"
-            onChange={(event) =>
-              onImageSelect(event.target.files?.[0] ?? null)
-            }
+            onChange={handleImageChange}
           />
           {selectedImage ? "벽 사진 다시 선택" : "벽 사진 선택"}
         </label>
