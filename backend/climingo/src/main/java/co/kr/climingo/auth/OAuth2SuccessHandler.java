@@ -3,6 +3,7 @@ package co.kr.climingo.auth;
 import co.kr.climingo.auth.jwt.JwtProvider;
 import co.kr.climingo.auth.service.RefreshTokenService;
 import co.kr.climingo.common.util.CookieUtil;
+import co.kr.climingo.domain.user.entity.Role;
 import co.kr.climingo.domain.user.entity.User;
 import co.kr.climingo.domain.user.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,8 +28,8 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
     private final UserRepository userRepository;
     private final RefreshTokenService refreshTokenService;
 
-    @Value("${app.base-url}")
-    private String baseUrl;
+    @Value("${app.client-base-url}")
+    private String clientUrl;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
@@ -45,6 +46,17 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         cookieUtil.addRefreshTokenCookie(response, refreshToken);
         cookieUtil.addAccessTokenCookie(response, accessToken);
 
-        response.sendRedirect(baseUrl + "/swagger-ui.html");
+        String redirectUrl = resolveRedirectUrl(user.getRole());
+        log.info("OAuth2 로그인 성공 → role: {}, 리다이렉트: {}", user.getRole(), redirectUrl);
+
+        response.sendRedirect(redirectUrl);
+    }
+
+    private String resolveRedirectUrl(Role role) {
+        return switch (role) {
+            case USER -> clientUrl + "/";
+            case GUEST -> clientUrl + "/survey";
+            case ADMIN -> clientUrl + "/admin";
+        };
     }
 }
