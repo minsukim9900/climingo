@@ -15,6 +15,12 @@ public record IssueProblemImagePresignedUrlsRequest(
         @NotNull(message = "난이도는 필수입니다.")
         Integer level,
 
+        @NotNull(message = "탑 X 좌표는 필수입니다.")
+        Integer topX,
+
+        @NotNull(message = "탑 Y 좌표는 필수입니다.")
+        Integer topY,
+
         @NotEmpty(message = "문제 유형은 최소 1개 이상 선택해야 합니다.")
         List<Long> problemTypes,
 
