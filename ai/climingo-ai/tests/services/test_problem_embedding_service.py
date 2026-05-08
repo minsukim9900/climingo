@@ -1,4 +1,4 @@
-"""create_problem_embeddings unit tests."""
+"""update_problem_embeddings unit tests."""
 from contextlib import contextmanager
 from unittest.mock import MagicMock
 
@@ -26,63 +26,52 @@ def fake_session_scope(monkeypatch):
     monkeypatch.setattr(svc, "session_scope", scope)
 
 
-def test_problem_not_found_raises_404(storage_stub, fake_session_scope, monkeypatch):
-    monkeypatch.setattr(svc, "assert_problem_exists", lambda s, pid: False)
-
-    with pytest.raises(AiServiceException) as exc_info:
-        svc.create_problem_embeddings(
-            999,
-            [ProblemTopImageInput(objectKey="k.jpg", imageUrl="u.jpg")],
-            storage_stub,
-        )
-    assert exc_info.value.status_code == 404
-    assert exc_info.value.code == "PROBLEM_NOT_FOUND"
-
-
-def test_success_inserts_each_image(storage_stub, fake_session_scope, monkeypatch):
-    monkeypatch.setattr(svc, "assert_problem_exists", lambda s, pid: True)
+def test_success_updates_each_embedding(storage_stub, fake_session_scope, monkeypatch):
     monkeypatch.setattr(
         svc, "embed_holds",
         lambda img, holds: np.array([[0.1] * 768], dtype=np.float32),
     )
-    insert_calls: list[dict] = []
-    counter = {"id": 100}
+    update_calls: list[int] = []
 
-    def fake_insert(session, problem_id, object_key, image_url, embedding):
-        counter["id"] += 1
-        insert_calls.append({"pid": problem_id, "okey": object_key, "url": image_url})
-        return counter["id"]
+    def fake_update(session, embedding_id, embedding):
+        update_calls.append(embedding_id)
+        return True
 
-    monkeypatch.setattr(svc, "insert_problem_top_embedding", fake_insert)
+    monkeypatch.setattr(svc, "update_problem_top_embedding", fake_update)
 
     inputs = [
-        ProblemTopImageInput(objectKey="a.jpg", imageUrl="https://cdn/a.jpg"),
-        ProblemTopImageInput(objectKey="b.jpg", imageUrl="https://cdn/b.jpg"),
+        ProblemTopImageInput(problemTopEmbeddingId=11, objectKey="a.jpg"),
+        ProblemTopImageInput(problemTopEmbeddingId=12, objectKey="b.jpg"),
     ]
-    results = svc.create_problem_embeddings(11, inputs, storage_stub)
+    svc.update_problem_embeddings(inputs, storage_stub)
+    assert update_calls == [11, 12]
 
-    assert len(results) == 2
-    assert results[0].problemTopEmbeddingId == 101
-    assert results[0].objectKey == "a.jpg"
-    assert results[1].problemTopEmbeddingId == 102
-    assert results[1].objectKey == "b.jpg"
-    assert insert_calls == [
-        {"pid": 11, "okey": "a.jpg", "url": "https://cdn/a.jpg"},
-        {"pid": 11, "okey": "b.jpg", "url": "https://cdn/b.jpg"},
-    ]
+
+def test_embedding_not_found_raises_404(storage_stub, fake_session_scope, monkeypatch):
+    monkeypatch.setattr(
+        svc, "embed_holds",
+        lambda img, holds: np.array([[0.1] * 768], dtype=np.float32),
+    )
+    monkeypatch.setattr(svc, "update_problem_top_embedding", lambda s, eid, emb: False)
+
+    with pytest.raises(AiServiceException) as exc_info:
+        svc.update_problem_embeddings(
+            [ProblemTopImageInput(problemTopEmbeddingId=999, objectKey="k.jpg")],
+            storage_stub,
+        )
+    assert exc_info.value.status_code == 404
+    assert exc_info.value.code == "EMBEDDING_NOT_FOUND"
 
 
 def test_empty_embedding_raises_500(storage_stub, fake_session_scope, monkeypatch):
-    monkeypatch.setattr(svc, "assert_problem_exists", lambda s, pid: True)
     monkeypatch.setattr(
         svc, "embed_holds",
         lambda img, holds: np.zeros((0, 768), dtype=np.float32),
     )
 
     with pytest.raises(AiServiceException) as exc_info:
-        svc.create_problem_embeddings(
-            11,
-            [ProblemTopImageInput(objectKey="k.jpg", imageUrl="u.jpg")],
+        svc.update_problem_embeddings(
+            [ProblemTopImageInput(problemTopEmbeddingId=11, objectKey="k.jpg")],
             storage_stub,
         )
     assert exc_info.value.status_code == 500

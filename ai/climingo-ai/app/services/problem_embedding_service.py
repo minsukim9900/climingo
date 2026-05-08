@@ -1,4 +1,4 @@
-"""problem top hold close-up 사진 → ResNet50 임베딩 → DB INSERT."""
+"""problem top hold close-up 사진 → ResNet50 임베딩 → DB UPDATE."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,28 +8,15 @@ from app.core.exceptions import AiServiceException
 from app.infrastructure.db import session_scope
 from app.pipeline.holds import embed_holds
 from app.pipeline.utils import imread_unicode
-from app.repositories.problem_repo import (
-    assert_problem_exists,
-    insert_problem_top_embedding,
-)
-from app.schemas.problems import ProblemTopEmbeddingResult, ProblemTopImageInput
+from app.repositories.problem_repo import update_problem_top_embedding
+from app.schemas.problems import ProblemTopImageInput
 from app.services.storage_service import StorageService
 
 
-def create_problem_embeddings(
-    problem_id: int,
+def update_problem_embeddings(
     images: list[ProblemTopImageInput],
     storage: StorageService,
-) -> list[ProblemTopEmbeddingResult]:
-    with session_scope() as session:
-        if not assert_problem_exists(session, problem_id):
-            raise AiServiceException(
-                status_code=404,
-                code="PROBLEM_NOT_FOUND",
-                message=f"Problem {problem_id} not found.",
-            )
-
-    results: list[ProblemTopEmbeddingResult] = []
+) -> None:
     with TemporaryDirectory(prefix="climingo-148-") as tmp_root:
         tmp = Path(tmp_root)
         for idx, image in enumerate(images):
@@ -45,18 +32,14 @@ def create_problem_embeddings(
                     message="ResNet50 embedding failed.",
                 )
             with session_scope() as session:
-                new_id = insert_problem_top_embedding(
+                ok = update_problem_top_embedding(
                     session,
-                    problem_id,
-                    image.objectKey,
-                    image.imageUrl,
+                    image.problemTopEmbeddingId,
                     emb[0],
                 )
-            results.append(
-                ProblemTopEmbeddingResult(
-                    problemTopEmbeddingId=new_id,
-                    objectKey=image.objectKey,
+            if not ok:
+                raise AiServiceException(
+                    status_code=404,
+                    code="EMBEDDING_NOT_FOUND",
+                    message=f"problem_top_embedding {image.problemTopEmbeddingId} not found.",
                 )
-            )
-
-    return results

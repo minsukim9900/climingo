@@ -1,7 +1,7 @@
-"""problem 좌표 + multi-view embedding 로드 + INSERT 헬퍼.
+"""problem 좌표 SELECT + problem_top_embedding UPDATE 헬퍼.
 
 본 ticket 알고리즘 = problem.top_x/top_y (wall 사진 좌표) 만 사용.
-multi-view embedding (top_hold_embedding) 은 148 endpoint 등록만 유지, 분류 알고리즘에서 사용 X.
+148 endpoint = Spring 이 사전 INSERT 한 row 의 top_embedding 컬럼만 UPDATE.
 """
 import numpy as np
 from sqlalchemy import text
@@ -42,37 +42,26 @@ def load_problems_for_wall(session: Session, wall_id: int) -> ProblemDB:
     return db
 
 
-def assert_problem_exists(session: Session, problem_id: int) -> bool:
-    row = session.execute(
-        text("SELECT 1 FROM problem WHERE problem_id = :pid"),
-        {"pid": problem_id},
-    ).first()
-    return row is not None
-
-
-def insert_problem_top_embedding(
+def update_problem_top_embedding(
     session: Session,
-    problem_id: int,
-    object_key: str,
-    image_url: str,
+    problem_top_embedding_id: int,
     embedding: list[float] | np.ndarray,
-) -> int:
-    """problem_top_embedding INSERT, 새 PK 반환. top_embedding 은 pgvector 컬럼."""
+) -> bool:
+    """problem_top_embedding 의 top_embedding 컬럼 UPDATE. False = row not found."""
     if isinstance(embedding, np.ndarray):
         emb_list = embedding.tolist()
     else:
         emb_list = list(embedding)
 
-    row = session.execute(
+    result = session.execute(
         text(
             """
-            INSERT INTO problem_top_embedding
-                (problem_id, top_image_object_key, top_image_url, top_embedding,
-                 created_at, updated_at)
-            VALUES (:pid, :okey, :url, :emb, NOW(), NOW())
-            RETURNING problem_top_embedding_id
+            UPDATE problem_top_embedding
+            SET top_embedding = :emb,
+                updated_at = NOW()
+            WHERE problem_top_embedding_id = :id
             """
         ),
-        {"pid": problem_id, "okey": object_key, "url": image_url, "emb": emb_list},
-    ).first()
-    return int(row.problem_top_embedding_id)
+        {"id": problem_top_embedding_id, "emb": emb_list},
+    )
+    return result.rowcount > 0

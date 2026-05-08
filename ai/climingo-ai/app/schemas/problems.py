@@ -1,11 +1,9 @@
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.common import OkResponse
-
 
 class ProblemTopImageInput(BaseModel):
+    problemTopEmbeddingId: int = Field(..., ge=1)
     objectKey: str = Field(..., min_length=1)
-    imageUrl: str = Field(..., min_length=1, max_length=500)
 
 
 class ProblemEmbeddingRequest(BaseModel):
@@ -13,14 +11,14 @@ class ProblemEmbeddingRequest(BaseModel):
         json_schema_extra={
             "examples": [
                 {
-                    "images": [
+                    "problemTopImages": [
                         {
-                            "objectKey": "images/problems/11/front-uuid.jpg",
-                            "imageUrl": "https://cdn.example.com/problems/11/front-uuid.jpg",
+                            "problemTopEmbeddingId": 1,
+                            "objectKey": "images/board/1/uuid.png",
                         },
                         {
-                            "objectKey": "images/problems/11/left-uuid.jpg",
-                            "imageUrl": "https://cdn.example.com/problems/11/left-uuid.jpg",
+                            "problemTopEmbeddingId": 2,
+                            "objectKey": "images/board/1/uuid2.png",
                         },
                     ]
                 }
@@ -28,18 +26,4 @@ class ProblemEmbeddingRequest(BaseModel):
         }
     )
 
-    images: list[ProblemTopImageInput] = Field(..., min_length=1)
-
-
-class ProblemTopEmbeddingResult(BaseModel):
-    problemTopEmbeddingId: int
-    objectKey: str
-
-
-class ProblemEmbeddingData(BaseModel):
-    problemId: int
-    embeddings: list[ProblemTopEmbeddingResult]
-
-
-class ProblemEmbeddingResponse(OkResponse):
-    data: ProblemEmbeddingData
+    problemTopImages: list[ProblemTopImageInput] = Field(..., min_length=1)
