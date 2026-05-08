@@ -264,24 +264,6 @@ def _estimate_homography_with_inliers(wall_bgr: np.ndarray, frame_bgr: np.ndarra
     return H, inliers, inlier_pts
 
 
-def _is_degenerate_homography(H: np.ndarray, wall_shape, frame_shape,
-                               min_area_ratio: float = 0.01) -> bool:
-    """wall 의 4 corner 변환 → quadrilateral 면적 <= frame 면적 * min_area_ratio 면 degenerate.
-
-    degenerate H 는 wall 의 큰 영역을 frame 의 1점으로 매핑 = 의미 없는 매칭.
-    """
-    h_wall, w_wall = wall_shape[0], wall_shape[1]
-    h_frame, w_frame = frame_shape[0], frame_shape[1]
-    corners = np.array([[[0, 0], [w_wall, 0], [w_wall, h_wall], [0, h_wall]]],
-                       dtype=np.float32)
-    out = cv2.perspectiveTransform(corners, H)[0]
-    area = float(cv2.contourArea(out.astype(np.float32)))
-    frame_area = float(h_frame * w_frame)
-    if frame_area <= 0:
-        return True
-    return area < frame_area * min_area_ratio
-
-
 def _transform_point(H: np.ndarray, x: float, y: float) -> tuple[float, float]:
     pt = np.array([[[float(x), float(y)]]], dtype=np.float32)
     out = cv2.perspectiveTransform(pt, H)

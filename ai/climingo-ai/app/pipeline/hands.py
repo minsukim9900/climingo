@@ -20,8 +20,8 @@ KP_THRESHOLD = 0.3
 _YOLO_POSE = None
 
 
-def _load_rtmpose():
-    """이름 호환 위해 유지. 실제로는 YOLO-Pose 로드."""
+def _load_pose_model():
+    """YOLO-Pose 모델 lazy load."""
     global _YOLO_POSE
     if _YOLO_POSE is not None:
         return _YOLO_POSE
@@ -43,7 +43,7 @@ def track_hands_in_frame(image_bgr: np.ndarray) -> dict:
           "raw_scores": (17,) or None,
         }
     """
-    model = _load_rtmpose()
+    model = _load_pose_model()
     res = model.predict(source=image_bgr, conf=0.25, verbose=False)[0]
     if res.keypoints is None or res.keypoints.xy.shape[0] == 0:
         return {"n_persons": 0, "left_wrist": None, "right_wrist": None,
