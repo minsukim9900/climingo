@@ -2,6 +2,10 @@ package co.kr.climingo.domain.climbing.center.service;
 
 import co.kr.climingo.common.exception.ErrorCode;
 import co.kr.climingo.common.exception.GlobalException;
+import co.kr.climingo.domain.ai.client.AiServerClient;
+import co.kr.climingo.domain.ai.dto.request.WallEmbeddingRequest;
+import co.kr.climingo.domain.climbing.center.dto.request.CompleteWallImageRequest;
+import co.kr.climingo.domain.climbing.center.dto.request.CompleteWallImageUploadRequest;
 import co.kr.climingo.domain.climbing.center.dto.request.IssueWallImagePresignedUrlsRequest;
 import co.kr.climingo.domain.climbing.center.dto.request.WallImageUploadRequest;
 import co.kr.climingo.domain.climbing.center.dto.response.IssueWallImagePresignedUrlsResponse;
@@ -18,6 +22,9 @@ import co.kr.climingo.s3.util.CdnUrlGenerator;
 import co.kr.climingo.s3.util.S3ObjectKeyGenerator;
 import co.kr.climingo.s3.util.S3PutObjectPresignRequestFactory;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
@@ -25,11 +32,15 @@ import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequ
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static co.kr.climingo.s3.util.ImageFileValidator.validateFileSize;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AdminWallImageService {
 
     private static final int MAX_WALL_IMAGE_COUNT = 10;
@@ -43,6 +54,11 @@ public class AdminWallImageService {
     private final ClimbingCenterRepository climbingCenterRepository;
     private final ClimbingCenterWallRepository climbingCenterWallRepository;
     private final ClimbingCenterWallImageRepository climbingCenterWallImageRepository;
+
+    private final AiServerClient aiServerClient;
+
+    @Qualifier("applicationTaskExecutor")
+    private final TaskExecutor taskExecutor;
 
     @Transactional
     public IssueWallImagePresignedUrlsResponse createWallImagePresignedUrls(
@@ -66,6 +82,55 @@ public class AdminWallImageService {
                 wall.getId(),
                 images
         );
+    }
+
+    @Transactional(readOnly = true)
+    public void completeWallImageUpload(CompleteWallImageUploadRequest request) {
+        ClimbingCenterWall wall = climbingCenterWallRepository.findById(request.climbingCenterWallId())
+                .orElseThrow(() -> new GlobalException(ErrorCode.CLIMBING_CENTER_WALL_NOT_FOUND));
+
+        List<Long> imageIds = request.images().stream()
+                .map(CompleteWallImageRequest::climbingCenterWallImageId)
+                .toList();
+
+        List<ClimbingCenterWallImage> wallImages = climbingCenterWallImageRepository.findAllById(imageIds);
+
+        if (wallImages.size() != imageIds.size()) {
+            throw new GlobalException(ErrorCode.INVALID_REQUEST);
+        }
+
+        Map<Long, ClimbingCenterWallImage> wallImageMap = wallImages.stream()
+                .collect(Collectors.toMap(ClimbingCenterWallImage::getId, Function.identity()));
+
+        for (CompleteWallImageRequest imageRequest : request.images()) {
+            ClimbingCenterWallImage wallImage = wallImageMap.get(imageRequest.climbingCenterWallImageId());
+
+            if (!wallImage.getWall().getId().equals(wall.getId())) {
+                throw new GlobalException(ErrorCode.INVALID_REQUEST);
+            }
+
+            if (!wallImage.getWallImageObjectKey().equals(imageRequest.objectKey())) {
+                throw new GlobalException(ErrorCode.INVALID_REQUEST);
+            }
+        }
+
+        WallEmbeddingRequest aiRequest = WallEmbeddingRequest.of(
+                request.images().stream()
+                        .map(image -> WallEmbeddingRequest.ClimbingWallImage.of(
+                                image.climbingCenterWallImageId(),
+                                image.objectKey()
+                        ))
+                        .toList()
+        );
+
+        taskExecutor.execute(() -> {
+            try {
+                aiServerClient.requestWallEmbedding(aiRequest);
+            } catch (Exception e) {
+                log.warn("벽 이미지 임베딩 AI 서버 요청 실패. climbingCenterWallId={}",
+                        request.climbingCenterWallId(), e);
+            }
+        });
     }
 
     private WallImagePresignedUrlResponse createWallImagePresignedUrl(
