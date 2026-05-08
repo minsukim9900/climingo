@@ -2,21 +2,27 @@ package co.kr.climingo.domain.ai.client;
 
 import co.kr.climingo.domain.ai.constants.AiApiEndpoint;
 import co.kr.climingo.domain.ai.dto.request.BodyEmbeddingRequest;
+import co.kr.climingo.domain.ai.dto.request.WallEmbeddingRequest;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class AiServerClient {
 
     private final RestClient restClient;
+    private final ObjectMapper objectMapper;
 
     @Value("${app.ai.base-url}")
     private String aiBaseUrl;
 
-    public void requestHealthCheck(){
+    public void requestHealthCheck() {
         restClient.get()
                 .uri(AiApiEndpoint.HEALTH.getUrl(aiBaseUrl))
                 .retrieve()
@@ -24,11 +30,42 @@ public class AiServerClient {
     }
 
     public void requestBodyEmbedding(BodyEmbeddingRequest request) {
+        String url = AiApiEndpoint.BODY_EMBEDDING.getUrl(aiBaseUrl);
+        String body = toJson(request);
+
+        log.info("AI body embedding request url={}", url);
+        log.info("AI body embedding request body={}", body);
 
         restClient.post()
-                .uri(AiApiEndpoint.BODY_EMBEDDING.getUrl(aiBaseUrl))
-                .body(request)
+                .uri(url)
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON)
+                .body(body)
                 .retrieve()
                 .toBodilessEntity();
+    }
+
+    public void requestWallEmbedding(WallEmbeddingRequest request) {
+        String url = AiApiEndpoint.WALL_EMBEDDING.getUrl(aiBaseUrl);
+        String body = toJson(request);
+
+        log.info("AI wall embedding request url={}", url);
+        log.info("AI wall embedding request body={}", body);
+
+        restClient.post()
+                .uri(url)
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    private String toJson(Object request) {
+        try {
+            return objectMapper.writeValueAsString(request);
+        } catch (Exception e) {
+            throw new IllegalStateException("AI 서버 요청 JSON 변환에 실패했습니다.", e);
+        }
     }
 }
