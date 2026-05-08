@@ -39,7 +39,7 @@ public class ProblemTopEmbedding extends BaseEntity {
     private String topImageUrl;
 
     @JdbcTypeCode(SqlTypes.VECTOR)
-    @Array(length = 768)
+    @Array(length = 2048)
     @Column(name = "top_embedding")
     private float[] topEmbedding;
 
