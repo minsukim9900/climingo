@@ -8,7 +8,11 @@ import {
   SelectValue,
 } from "@/shared/ui";
 
-import { ImageUploadField } from "../shared/image-upload-field";
+import {
+  ImageUploadField,
+  MAX_ADMIN_ANGLE_IMAGE_COUNT,
+  MAX_ADMIN_IMAGE_FILE_SIZE,
+} from "../shared/image-upload-field";
 
 const routeLevels = Array.from({ length: 11 }, (_, index) => String(index + 1));
 
@@ -36,6 +40,8 @@ export function TopRepresentativeImageField({
     <ImageUploadField
       description="TOP hold를 가장 잘 보여주는 대표 이미지를 먼저 선택하세요."
       files={files}
+      maxFiles={1}
+      maxFileSize={MAX_ADMIN_IMAGE_FILE_SIZE}
       onFilesChange={onFilesChange}
       title="TOP 대표 이미지"
     />
@@ -56,6 +62,8 @@ export function TopAngleImagesField({
       description="같은 TOP hold를 다른 각도에서 찍은 사진들을 추가하세요."
       disabled={disabled}
       files={files}
+      maxFiles={MAX_ADMIN_ANGLE_IMAGE_COUNT}
+      maxFileSize={MAX_ADMIN_IMAGE_FILE_SIZE}
       multiple
       onFilesChange={onFilesChange}
       title="TOP 다각도 이미지"
