@@ -48,7 +48,8 @@ public class SecurityConfig {
                                 "/auth/logout",
                                 "/auth/reissue",
                                 "/actuator/health",
-                                "/actuator/health/**"
+                                "/actuator/health/**",
+                                "/walls/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

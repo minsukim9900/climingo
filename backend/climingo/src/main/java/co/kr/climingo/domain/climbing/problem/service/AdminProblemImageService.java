@@ -64,7 +64,9 @@ public class AdminProblemImageService {
         Problem problem = problemRepository.save(
                 Problem.create(
                         wall,
-                        request.level()
+                        request.level(),
+                        request.topX(),
+                        request.topY()
                 )
         );
 
