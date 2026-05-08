@@ -191,3 +191,34 @@ def test_first_frame_read_failure_marks_fail(_isolate_io, monkeypatch):
     svc.classify_user_problem_video(999, "videos/test/v1.mp4")
     assert _isolate_io["fail"] == [(999, date.today())]
     assert pipeline_called["flag"] is False
+
+
+def test_video_download_fail_marks_fail(_isolate_io, monkeypatch):
+    """S3 video download 예외 → fail. pipeline 호출 X."""
+    fake_storage = MagicMock()
+    def boom_download(key, dest):
+        raise RuntimeError("S3 connection error")
+    fake_storage.download_to_path = boom_download
+    monkeypatch.setattr(svc, "get_storage_service", lambda: fake_storage)
+    pipeline_called = {"flag": False}
+    monkeypatch.setattr(
+        "app.pipeline.run_pipeline_v3",
+        lambda **kwargs: pipeline_called.update(flag=True) or {},
+    )
+    svc.classify_user_problem_video(999, "videos/test/v1.mp4")
+    assert _isolate_io["fail"] == [(999, date.today())]
+    assert pipeline_called["flag"] is False
+
+
+def test_empty_problem_db_marks_fail(_isolate_io, monkeypatch):
+    """wall 매칭됐지만 problem 등록 X (신규 wall) → fail."""
+    fake_problem_db = MagicMock(problems={})
+    monkeypatch.setattr(svc, "load_problems_for_wall", lambda s, wid: fake_problem_db)
+    pipeline_called = {"flag": False}
+    monkeypatch.setattr(
+        "app.pipeline.run_pipeline_v3",
+        lambda **kwargs: pipeline_called.update(flag=True) or {},
+    )
+    svc.classify_user_problem_video(999, "videos/test/v1.mp4")
+    assert _isolate_io["fail"] == [(999, date.today())]
+    assert pipeline_called["flag"] is False
