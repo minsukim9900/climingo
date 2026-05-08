@@ -11,7 +11,11 @@ const meta = {
   args: {
     title: "디자인 시스템",
   },
-  render: (args) => <AppBar {...args} className="w-90" />,
+  render: (args) => (
+    <div className="w-90">
+      <AppBar {...args} />
+    </div>
+  ),
 } satisfies Meta<typeof AppBar>;
 
 export default meta;

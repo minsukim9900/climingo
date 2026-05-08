@@ -9,6 +9,10 @@ from app.services.image_embedding_provider import ImageEmbeddingProvider
 from app.services.storage_service import StorageService
 
 
+def _embedding_literal(embedding: list[float]) -> str:
+    return "[" + ",".join(f"{value:.8f}" for value in embedding) + "]"
+
+
 def create_wall_embeddings(
     images: list[ClimbingWallImageInput],
     storage: StorageService,
@@ -56,4 +60,5 @@ def search_similar_walls(
         climbingCenterWallId=match.wall_id,
         wallImageObjectKey=match.wall_image_object_key,
         matchScore=round(match.match_score, 6),
+        embedding=_embedding_literal(embedding),
     )

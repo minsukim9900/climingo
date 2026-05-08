@@ -109,10 +109,14 @@ class AttemptServiceTest {
 
 ---
 
-## Controller 테스트 (@WebMvcTest)
+## Controller 테스트 (@SpringBootTest)
+
+> `@WebMvcTest`는 이 프로젝트의 Security 설정과 충돌하므로 `@SpringBootTest + @AutoConfigureMockMvc`를 사용한다.
 
 ```java
-@WebMvcTest(AttemptController.class)
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
 class AttemptControllerTest {
 
     @Autowired
@@ -121,7 +125,7 @@ class AttemptControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private AttemptService attemptService;
 
     @Nested
@@ -232,6 +236,6 @@ class AttemptRepositoryTest {
 - [ ] given/when/then 주석
 - [ ] 메서드명: `given조건_when행위_then결과`
 - [ ] Service → `@ExtendWith(MockitoExtension.class)` + `@Mock`
-- [ ] Controller → `@WebMvcTest` + `@MockBean`
+- [ ] Controller → `@SpringBootTest + @AutoConfigureMockMvc + @ActiveProfiles("test")` + `@MockitoBean`
 - [ ] Repository → `@DataJpaTest` + `TestEntityManager`
 - [ ] 해피 케이스 + 예외 케이스 모두 작성

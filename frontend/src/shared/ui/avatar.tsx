@@ -3,8 +3,8 @@ import * as React from "react";
 import { cn } from "@/shared/lib/cn";
 
 const sizeStyles = {
-  sm: "size-[var(--spacing-component-avatar-diameter-sm)] text-lg",
-  lg: "size-[var(--spacing-component-avatar-diameter-lg)] text-3xl",
+  sm: "size-(--spacing-component-avatar-diameter-sm) text-lg",
+  lg: "size-(--spacing-component-avatar-diameter-lg) text-3xl",
 } as const;
 
 export interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {

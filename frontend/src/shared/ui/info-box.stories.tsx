@@ -7,7 +7,11 @@ const meta = {
   title: "Shared UI/InfoBox",
   component: InfoBox,
   tags: ["autodocs"],
-  render: (args) => <InfoBox {...args} className="w-[360px]" />,
+  render: (args) => (
+    <div className="w-[360px]">
+      <InfoBox {...args} />
+    </div>
+  ),
 } satisfies Meta<typeof InfoBox>;
 
 export default meta;

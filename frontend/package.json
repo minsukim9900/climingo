@@ -5,7 +5,10 @@
   "packageManager": "pnpm@10.32.1",
   "scripts": {
     "dev": "next dev",
+    "dev:https": "next dev --hostname 0.0.0.0 --port 3000 --experimental-https --experimental-https-key .cert/local.climbingo.co.kr-key.pem --experimental-https-cert .cert/local.climbingo.co.kr.pem --experimental-https-ca .cert/local-dev-root-ca.pem",
     "build": "next build",
+    "checkpoint": "scripts/agent-checkpoint.sh",
+    "checkpoint:list": "scripts/agent-checkpoint.sh list",
     "start": "next start",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
@@ -13,7 +16,11 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "format": "prettier --check .",
-    "format:write": "prettier --write ."
+    "format:write": "prettier --write .",
+    "verify": "pnpm lint && pnpm typecheck",
+    "verify:changes": "scripts/agent-verify-changes.sh",
+    "verify:changes:full": "scripts/agent-verify-changes.sh --full",
+    "verify:full": "pnpm verify && pnpm build"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "^1.2.12",
@@ -24,6 +31,7 @@
     "axios": "^1.15.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "es-hangul": "^2.3.8",
     "jotai": "^2.19.1",
     "lucide-react": "^1.11.0",
     "next": "16.2.4",
@@ -42,6 +50,9 @@
     "chromatic": "^16.6.1",
     "eslint": "^9",
     "eslint-config-next": "16.2.4",
+    "eslint-import-resolver-typescript": "^4.4.4",
+    "eslint-plugin-boundaries": "^6.0.2",
+    "eslint-plugin-import": "^2.32.0",
     "prettier": "^3.8.3",
     "prettier-plugin-tailwindcss": "0.0.0-insiders.f7d2598",
     "storybook": "^10.3.5",

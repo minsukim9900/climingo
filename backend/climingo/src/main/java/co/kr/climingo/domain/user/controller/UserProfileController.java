@@ -5,15 +5,13 @@ import co.kr.climingo.domain.user.dto.request.UpdateHeightRequest;
 import co.kr.climingo.domain.user.dto.request.UpdateNicknameRequest;
 import co.kr.climingo.domain.user.dto.request.UpdateReachRequest;
 import co.kr.climingo.domain.user.dto.request.UpdateWeightRequest;
+import co.kr.climingo.domain.user.dto.response.GetUserProfileResponse;
 import co.kr.climingo.domain.user.service.UserProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
@@ -21,6 +19,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserProfileController {
 
     private final UserProfileService userProfileService;
+
+    @GetMapping()
+    public ResponseBody<GetUserProfileResponse> getProfile(
+            @AuthenticationPrincipal Long userId
+    ){
+        GetUserProfileResponse response = userProfileService.getUserProfile(userId);
+
+        return ResponseBody.success(response);
+    }
 
     @PatchMapping("/nickname")
     public ResponseBody<Void> updateNickname(

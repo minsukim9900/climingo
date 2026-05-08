@@ -7,16 +7,20 @@ import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
 
 const selectTriggerBase =
-  "flex h-[var(--spacing-component-select-height)] w-full items-center justify-between gap-3 rounded-[var(--radius-component-select-card)] border bg-[var(--color-component-select-card-background)] px-4 text-left outline-none transition-colors data-[placeholder]:text-[var(--color-component-select-placeholder)]";
+  "flex h-(--spacing-component-select-height) w-full items-center justify-between gap-3 rounded-(--radius-component-select-card) border bg-(--color-component-select-card-background) px-4 text-left text-(--color-component-select-text) [font-family:var(--font-select-label)] [font-weight:var(--font-weight-regular)] text-(length:--text-md) leading-(--leading-md) outline-none transition-colors data-[placeholder]:text-(--color-component-select-placeholder) data-[disabled]:cursor-not-allowed data-[disabled]:border-(--color-component-select-disabled-border) data-[disabled]:bg-(--color-component-select-disabled-background) data-[disabled]:text-(--color-component-select-disabled-text) [&[data-disabled][data-placeholder]]:text-(--color-component-select-disabled-text) [&[data-disabled]>svg]:text-(--color-component-select-disabled-icon)";
 const selectTriggerDefault =
-  "border-[var(--color-component-select-border-default)] focus:border-[var(--color-component-select-border-focus)] focus:border-2";
-const selectTriggerError = "border-[var(--color-component-input-border-error)]";
+  "border-(--color-component-select-border-default) focus:border-(--color-component-select-border-focus) focus:shadow-[0_0_0_1px_var(--color-component-select-border-focus)]";
+const selectTriggerError = "border-(--color-component-input-border-error)";
 const selectContentBase =
-  "z-50 w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[var(--radius-component-select-content)] border border-[var(--color-component-select-border-default)] bg-[var(--color-component-select-content-background-default)] shadow-[var(--shadow-component-select-content-raised)]";
+  "z-50 max-h-72 w-(--radix-select-trigger-width) overflow-auto rounded-(--radius-component-select-content) border border-(--color-component-select-border-default) bg-(--color-component-select-content-background-default) shadow-(--shadow-component-select-content-raised) [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 const selectItemBase =
-  "relative flex w-full cursor-default items-center rounded-[var(--radius-semantic-surface-sm)] py-[var(--spacing-component-select-content-item-padding-vertical)] pr-10 pl-[var(--spacing-component-select-content-item-padding-horizontal)] outline-none data-[highlighted]:bg-[var(--color-component-select-content-background-pressed)] data-[state=checked]:bg-[var(--color-component-select-content-background-selected)] data-[state=checked]:text-[var(--color-component-select-content-text-selected)]";
-const selectFieldMessageDefault = "text-[var(--color-component-select-helper)]";
-const selectFieldMessageError = "text-[var(--color-component-input-error)]";
+  "relative flex w-full cursor-default items-center rounded-(--radius-semantic-surface-sm) py-(--spacing-component-select-content-item-padding-vertical) pr-10 pl-(--spacing-component-select-content-item-padding-horizontal) text-(--color-component-select-content-text-default) [font-family:var(--font-select-label)] [font-weight:var(--font-weight-regular)] text-(length:--text-md) leading-(--leading-md) outline-none data-[highlighted]:bg-(--color-component-select-content-background-pressed) data-[state=checked]:bg-(--color-component-select-content-background-selected) data-[state=checked]:text-(--color-component-select-content-text-selected)";
+const selectFieldMessageDefault = "text-(--color-component-select-helper)";
+const selectFieldMessageError = "text-(--color-component-input-error)";
+const selectFieldLabel =
+  "text-(--color-semantic-text-neutral-primary) [font-family:var(--font-select-label)] [font-weight:var(--font-weight-select-label)] text-(length:--text-select-label) leading-(--leading-select-label)";
+const selectFieldMessage =
+  "[font-family:var(--font-select-helper)] [font-weight:var(--font-weight-select-helper)] text-(length:--text-select-helper) leading-(--leading-select-helper)";
 
 export function Select({
   ...props
@@ -45,13 +49,6 @@ export function SelectTrigger({
         hasError ? selectTriggerError : selectTriggerDefault,
         className,
       )}
-      style={{
-        color: "var(--color-component-select-text)",
-        fontFamily: "var(--font-select-label)",
-        fontSize: "var(--text-md)",
-        fontWeight: "var(--font-weight-regular)",
-        lineHeight: "var(--leading-md)",
-      }}
       {...props}
     >
       {children}
@@ -86,17 +83,7 @@ export function SelectItem({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Item>) {
   return (
-    <SelectPrimitive.Item
-      className={cn(selectItemBase, className)}
-      style={{
-        color: "var(--color-component-select-content-text-default)",
-        fontFamily: "var(--font-select-label)",
-        fontSize: "var(--text-md)",
-        fontWeight: "var(--font-weight-regular)",
-        lineHeight: "var(--leading-md)",
-      }}
-      {...props}
-    >
+    <SelectPrimitive.Item className={cn(selectItemBase, className)} {...props}>
       <span className="absolute right-4 flex size-4 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
           <Check className="size-4" />
@@ -125,31 +112,14 @@ export function SelectField({
 
   return (
     <div className={cn("flex w-full flex-col gap-1.5", className)} {...props}>
-      {label ? (
-        <div
-          className="text-(--color-semantic-text-neutral-primary)"
-          style={{
-            fontFamily: "var(--font-select-label)",
-            fontSize: "var(--text-select-label)",
-            fontWeight: "var(--font-weight-select-label)",
-            lineHeight: "var(--leading-select-label)",
-          }}
-        >
-          {label}
-        </div>
-      ) : null}
+      {label ? <div className={selectFieldLabel}>{label}</div> : null}
       {children}
       {message ? (
         <p
           className={cn(
+            selectFieldMessage,
             error ? selectFieldMessageError : selectFieldMessageDefault,
           )}
-          style={{
-            fontFamily: "var(--font-select-helper)",
-            fontSize: "var(--text-select-helper)",
-            fontWeight: "var(--font-weight-select-helper)",
-            lineHeight: "var(--leading-select-helper)",
-          }}
         >
           {message}
         </p>

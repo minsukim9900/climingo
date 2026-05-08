@@ -1,0 +1,91 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { ArrowLeft } from "lucide-react";
+
+import { AppBar } from "./app-bar";
+import { BottomNav } from "./bottom-nav";
+import { Logo } from "./logo";
+
+const bottomNavStates = [
+  { path: "/logbook", activeKey: "logbook", appBarTitle: "등반 일지" },
+  {
+    path: "/route-finding/walls",
+    activeKey: "discover",
+    appBarTitle: "TOP 선택",
+  },
+  {
+    path: "/route-finding/videos",
+    activeKey: "discover",
+    appBarTitle: "완등 영상",
+  },
+  {
+    path: "/route-finding",
+    activeKey: "discover",
+    appBarTitle: "완등 영상 찾기",
+  },
+  { path: "/profile", activeKey: "profile", appBarTitle: "내 정보" },
+];
+
+function getBottomNavState(pathname: string) {
+  if (pathname === "/") {
+    return {
+      activeKey: "home",
+      appBarTitle: <Logo height={57} preload width={90} />,
+      titleAlign: "center" as const,
+    };
+  }
+
+  const matchedState = bottomNavStates.find(({ path }) =>
+    pathname.startsWith(path),
+  );
+
+  return {
+    activeKey: matchedState?.activeKey ?? "home",
+    appBarTitle: matchedState?.appBarTitle ?? "Climingo",
+    titleAlign: "start" as const,
+  };
+}
+
+function getAppBarLeading(pathname: string) {
+  if (
+    pathname.startsWith("/route-finding/walls") ||
+    pathname.startsWith("/route-finding/videos")
+  ) {
+    return (
+      <Link aria-label="탐색으로 돌아가기" href="/route-finding">
+        <ArrowLeft className="size-5" />
+      </Link>
+    );
+  }
+
+  return undefined;
+}
+
+export function BottomNavLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const navigationState = getBottomNavState(pathname);
+  const appBarLeading = getAppBarLeading(pathname);
+
+  return (
+    <main className="flex h-dvh justify-center overflow-hidden bg-(--color-semantic-surface-container-muted)">
+      <div className="flex h-full w-full max-w-172.5 flex-col overflow-hidden bg-(--color-semantic-surface-container-subtle)">
+        <div className="mx-auto w-full max-w-120 shrink-0">
+          <AppBar
+            leading={appBarLeading}
+            title={navigationState.appBarTitle}
+            titleAlign={navigationState.titleAlign}
+          />
+        </div>
+        <div className="mx-auto min-h-0 w-full max-w-120 flex-1 overflow-y-auto px-4 pt-8">
+          {children}
+        </div>
+        <footer className="mx-auto w-full max-w-120 shrink-0 bg-(--color-component-bottom-nav-background)">
+          <BottomNav activeKey={navigationState.activeKey} />
+        </footer>
+      </div>
+    </main>
+  );
+}

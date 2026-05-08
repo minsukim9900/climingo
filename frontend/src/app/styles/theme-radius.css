@@ -13,13 +13,13 @@
   --radius-semantic-surface-pill: var(--radius-primitive-pill);
   --radius-component-list-item: var(--radius-semantic-surface-sm);
   --radius-component-badge: var(--radius-semantic-surface-pill);
-  --radius-component-calendar-day: var(--radius-semantic-surface-sm);
+  --radius-component-calendar-day: var(--radius-semantic-surface-pill);
   --radius-component-analysis-hero: var(--radius-semantic-surface-lg);
   --radius-component-app-bar: var(--radius-semantic-surface-none);
   --radius-component-icon-button: var(--radius-semantic-surface-pill);
-  --radius-component-input-card: var(--radius-semantic-surface-sm);
+  --radius-component-input-card: var(--radius-semantic-surface-lg);
   --radius-component-info-box-radius: var(--radius-primitive-lg);
-  --radius-component-button-default: var(--radius-semantic-surface-md);
+  --radius-component-button-default: var(--radius-semantic-surface-lg);
   --radius-component-button-pill: var(--radius-semantic-surface-pill);
   --radius-component-bottom-nav-indicator: var(--radius-semantic-surface-pill);
   --radius-component-bottom-nav: var(--radius-semantic-surface-none);

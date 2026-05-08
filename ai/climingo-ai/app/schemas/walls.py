@@ -56,6 +56,7 @@ class WallSearchData(BaseModel):
     climbingCenterWallId: int
     wallImageObjectKey: str
     matchScore: float = Field(..., ge=0, le=1)
+    embedding: str
 
 
 class WallSearchResponse(OkResponse):

@@ -3,14 +3,21 @@ import * as React from "react";
 import { cn } from "@/shared/lib/cn";
 
 const inputFieldBase =
-  "flex h-[var(--spacing-component-input-height)] w-full items-center gap-3 rounded-[var(--radius-component-input-card)] border bg-[var(--color-component-input-card-background)] px-4 transition-colors focus-within:border-[var(--color-component-input-border-focus)] focus-within:border-2";
-const inputFieldDefault =
-  "border-[var(--color-component-input-border-default)]";
-const inputFieldError = "border-[var(--color-component-input-border-error)]";
+  "flex h-(--spacing-component-input-height) w-full items-center gap-3 rounded-(--radius-component-input-card) border bg-(--color-component-input-card-background) px-4 transition-colors focus-within:border-(--color-component-input-border-focus) focus-within:border-2";
+const inputFieldDefault = "border-(--color-component-input-border-default)";
+const inputFieldError = "border-(--color-component-input-border-error)";
+const inputLabel =
+  "text-(--color-semantic-text-neutral-primary) [font-family:var(--font-input-label)] [font-weight:var(--font-weight-input-label)] text-(length:--text-input-label) leading-(--leading-input-label)";
 const inputElementBase =
-  "w-full border-0 bg-transparent outline-none placeholder:text-[var(--color-component-input-placeholder)]";
-const inputMessageDefault = "text-[var(--color-component-input-helper)]";
-const inputMessageError = "text-[var(--color-component-input-error)]";
+  "w-full border-0 bg-transparent text-(--color-component-input-text) [font-family:var(--font-input-label)] [font-weight:var(--font-weight-regular)] text-(length:--text-md) leading-(--leading-md) outline-none placeholder:text-(--color-component-input-placeholder)";
+const inputAlign = {
+  end: "text-right",
+  start: "",
+} as const;
+const inputMessageDefault = "text-(--color-component-input-helper)";
+const inputMessageError = "text-(--color-component-input-error)";
+const inputMessage =
+  "[font-family:var(--font-input-helper)] [font-weight:var(--font-weight-input-helper)] text-(length:--text-input-helper) leading-(--leading-input-helper)";
 
 export interface InputProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
@@ -21,6 +28,7 @@ export interface InputProps extends Omit<
   label?: string;
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
+  textAlign?: keyof typeof inputAlign;
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
@@ -32,6 +40,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       id,
       label,
       leading,
+      textAlign = "start",
       trailing,
       type = "text",
       ...props
@@ -43,16 +52,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="flex w-full flex-col gap-1.5">
         {label ? (
-          <label
-            className="text-(--color-semantic-text-neutral-primary)"
-            htmlFor={id}
-            style={{
-              fontFamily: "var(--font-input-label)",
-              fontSize: "var(--text-input-label)",
-              fontWeight: "var(--font-weight-input-label)",
-              lineHeight: "var(--leading-input-label)",
-            }}
-          >
+          <label className={inputLabel} htmlFor={id}>
             {label}
           </label>
         ) : null}
@@ -69,15 +69,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           ) : null}
           <input
             ref={ref}
-            className={cn(inputElementBase, className)}
+            className={cn(inputElementBase, inputAlign[textAlign], className)}
             id={id}
-            style={{
-              color: "var(--color-component-input-text)",
-              fontFamily: "var(--font-input-label)",
-              fontSize: "var(--text-md)",
-              fontWeight: "var(--font-weight-regular)",
-              lineHeight: "var(--leading-md)",
-            }}
             type={type}
             {...props}
           />
@@ -89,13 +82,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         </div>
         {message ? (
           <p
-            className={cn(error ? inputMessageError : inputMessageDefault)}
-            style={{
-              fontFamily: "var(--font-input-helper)",
-              fontSize: "var(--text-input-helper)",
-              fontWeight: "var(--font-weight-input-helper)",
-              lineHeight: "var(--leading-input-helper)",
-            }}
+            className={cn(
+              inputMessage,
+              error ? inputMessageError : inputMessageDefault,
+            )}
           >
             {message}
           </p>

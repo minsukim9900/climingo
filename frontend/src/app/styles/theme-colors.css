@@ -191,28 +191,49 @@
     --color-semantic-icon-neutral-primary
   );
   --color-component-bottom-nav-icon-inactive: var(
-    --color-semantic-icon-neutral-tertiary
+    --color-semantic-icon-neutral-secondary
   );
   --color-component-bottom-nav-text-active: var(
     --color-semantic-icon-neutral-primary
   );
   --color-component-bottom-nav-text-inactive: var(
-    --color-semantic-text-neutral-tertiary
+    --color-semantic-text-neutral-secondary
   );
-  --color-component-calendar-day-background: var(
-    --color-semantic-surface-container-default
+  --color-component-calendar-day-activity0-background: var(
+    --color-primitive-gray-50
   );
-  --color-component-calendar-day-activity1: var(--color-primitive-orange-100);
-  --color-component-calendar-day-activity2: var(--color-primitive-orange-200);
-  --color-component-calendar-day-activity3: var(--color-primitive-orange-300);
-  --color-component-calendar-day-activity4: var(--color-primitive-orange-400);
-  --color-component-calendar-day-activity5: var(--color-primitive-orange-500);
-  --color-component-calendar-day-selected-border: var(
-    --color-semantic-brand-primary
+  --color-component-calendar-day-activity0-text: var(--color-primitive-black);
+  --color-component-calendar-day-activity1-background: var(
+    --color-primitive-orange-100
   );
-  --color-component-calendar-day-selected-text: var(
-    --color-semantic-brand-primary
+  --color-component-calendar-day-activity1-text: var(
+    --color-semantic-text-neutral-primary
   );
+  --color-component-calendar-day-activity2-background: var(
+    --color-primitive-orange-200
+  );
+  --color-component-calendar-day-activity2-text: var(
+    --color-semantic-text-neutral-primary
+  );
+  --color-component-calendar-day-activity3-background: var(
+    --color-primitive-orange-300
+  );
+  --color-component-calendar-day-activity3-text: var(
+    --color-semantic-text-on-brand-primary
+  );
+  --color-component-calendar-day-activity4-background: var(
+    --color-primitive-orange-400
+  );
+  --color-component-calendar-day-activity4-text: var(
+    --color-semantic-text-on-brand-primary
+  );
+  --color-component-calendar-day-activity5-background: var(
+    --color-primitive-orange-500
+  );
+  --color-component-calendar-day-activity5-text: var(
+    --color-semantic-text-on-brand-primary
+  );
+  --color-component-calendar-day-today-dot: var(--color-primitive-white);
   --color-component-tag-default-background: var(
     --color-semantic-surface-container-subtle
   );
@@ -273,6 +294,18 @@
   --color-component-select-helper: var(--color-semantic-text-neutral-secondary);
   --color-component-select-card-background: var(
     --color-semantic-surface-container-default
+  );
+  --color-component-select-disabled-background: var(
+    --color-semantic-surface-container-muted
+  );
+  --color-component-select-disabled-border: var(
+    --color-semantic-border-neutral-subtle
+  );
+  --color-component-select-disabled-icon: var(
+    --color-semantic-text-neutral-disabled
+  );
+  --color-component-select-disabled-text: var(
+    --color-semantic-text-neutral-disabled
   );
   --color-component-select-border-default: var(
     --color-semantic-border-neutral-default
