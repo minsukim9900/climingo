@@ -8,16 +8,31 @@ export const backendEndpoints = {
     survey: "/onboarding/survey",
   },
   usersMe: {
+    profile: "/users/me",
     nickname: "/users/me/nickname",
     height: "/users/me/height",
     weight: "/users/me/weight",
     reach: "/users/me/reach",
+    statistics: "/users/me/statistics",
+    bodyImagePresignedUrl: "/users/me/body-image/presigned-url",
+    bodyImageComplete: "/users/me/body-image/complete",
+    recordsMonthly: "/users/me/records/monthly",
+    recordsDaily: "/users/me/records/daily",
+  },
+  users: {
+    aiChatStream: "/users/ai-chat/stream",
+  },
+  walls: {
+    presignedUrl: "/walls/presigned-url",
+    searchImagePresignedUrl: "/walls/search-image/presigned-url",
+  },
+  wallProblems: {
+    presignedUrl: "/walls/problems/presigned-url",
   },
   test: "/test",
 } as const;
 
 export const backendErrorCodes = {
-  DEMO_ERROR: 9999,
   REFRESH_TOKEN_EXPIRED: 1000,
   USER_NOT_FOUND: 1001,
   USER_NOT_AUTHENTICATED: 1002,
@@ -25,7 +40,24 @@ export const backendErrorCodes = {
   ACCESS_TOKEN_INVALID: 1004,
   DUPLICATE_NICKNAME: 1005,
   NICKNAME_NOT_RESERVED: 1006,
+  FILE_SIZE_EXCEEDED: 2000,
+  UNSUPPORTED_MEDIA_TYPE: 2001,
+  INVALID_REQUEST: 2002,
+  CLIMBING_CENTER_NOT_FOUND: 3000,
+  WALL_IMAGE_REQUIRED: 3001,
+  WALL_IMAGE_COUNT_EXCEEDED: 3002,
+  INVALID_DEFAULT_WALL_IMAGE_COUNT: 3003,
+  CLIMBING_CENTER_WALL_NOT_FOUND: 3004,
+  PROBLEM_IMAGE_REQUIRED: 3005,
+  PROBLEM_IMAGE_COUNT_EXCEEDED: 3006,
+  PROBLEM_TYPE_REQUIRED: 3007,
+  PROBLEM_TYPE_NOT_FOUND: 3008,
+  DUPLICATE_PROBLEM_TYPE: 3009,
+  INVALID_DEFAULT_PROBLEM_IMAGE_COUNT: 3010,
+  DEMO_ERROR: 9999,
 } as const;
+
+export type BackendErrorName = keyof typeof backendErrorCodes;
 
 export type BackendErrorCode =
   (typeof backendErrorCodes)[keyof typeof backendErrorCodes];
