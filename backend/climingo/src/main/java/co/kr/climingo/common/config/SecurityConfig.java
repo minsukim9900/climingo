@@ -1,5 +1,6 @@
 package co.kr.climingo.common.config;
 
+import co.kr.climingo.auth.CustomAuthorizationRequestResolver;
 import co.kr.climingo.auth.CustomOAuth2UserService;
 import co.kr.climingo.auth.OAuth2SuccessHandler;
 import co.kr.climingo.auth.jwt.JwtAuthFilter;
@@ -28,6 +29,7 @@ public class SecurityConfig {
     private final JwtProvider jwtProvider;
     private final CookieUtil cookieUtil;
     private final CorsConfigurationSource corsConfigurationSource;
+    private final CustomAuthorizationRequestResolver customAuthorizationRequestResolver;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -53,6 +55,9 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .oauth2Login(oauth -> oauth
+                        .authorizationEndpoint(auth -> auth
+                                .authorizationRequestResolver(customAuthorizationRequestResolver)
+                        )
                         .userInfoEndpoint(u -> u.userService(customOAuth2UserService))
                         .successHandler(oAuth2SuccessHandler)
                 )

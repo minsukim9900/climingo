@@ -16,6 +16,7 @@ import org.springframework.security.web.authentication.SimpleUrlAuthenticationSu
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.util.Base64;
 
 @Component
 @RequiredArgsConstructor
@@ -45,6 +46,28 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         cookieUtil.addRefreshTokenCookie(response, refreshToken);
         cookieUtil.addAccessTokenCookie(response, accessToken);
 
-        response.sendRedirect(baseUrl + "/swagger-ui.html");
+        String redirectUrl = resolveRedirectUrl(request);
+        log.info("OAuth2 로그인 성공 → 리다이렉트: {}", redirectUrl);
+
+        response.sendRedirect(redirectUrl);
+    }
+
+    private String resolveRedirectUrl(HttpServletRequest request) {
+        try {
+            String state = request.getParameter("state");
+            log.info("state: {}", state);
+
+            if (state != null && state.contains("|")) {
+                String encoded = state.substring(state.indexOf("|") + 1);
+                String redirectUri = new String(Base64.getUrlDecoder().decode(encoded));
+                if (!redirectUri.isBlank()) {
+                    return redirectUri;
+                }
+            }
+        } catch (Exception e) {
+            log.warn("redirect_uri 파싱 실패: {}", e.getMessage());
+        }
+
+        return baseUrl + "/swagger-ui.html";
     }
 }
