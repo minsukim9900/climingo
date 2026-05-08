@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { ChevronLeft } from "lucide-react";
 
-import { OnboardingSurveyForm } from "@/features/onboarding";
+import { SurveyForm } from "@/features/survey";
 import { AppBar } from "@/shared/ui";
 
 function BackToStartLink() {
@@ -13,7 +13,7 @@ function BackToStartLink() {
   );
 }
 
-function OnboardingIntro() {
+function SurveyIntro() {
   return (
     <p className="text-sm leading-5 font-medium text-(--color-semantic-text-neutral-secondary)">
       추천에 필요한 기본 정보만 입력하세요.
@@ -21,7 +21,7 @@ function OnboardingIntro() {
   );
 }
 
-export function OnboardingPage() {
+export function SurveyPage() {
   return (
     <main className="flex min-h-dvh justify-center bg-(--color-semantic-surface-canvas)">
       <div className="min-h-dvh w-full max-w-97.5 bg-white">
@@ -32,9 +32,9 @@ export function OnboardingPage() {
         />
 
         <div className="px-5 pt-8 pb-16">
-          <OnboardingIntro />
+          <SurveyIntro />
           <div className="mt-8">
-            <OnboardingSurveyForm />
+            <SurveyForm />
           </div>
         </div>
       </div>
