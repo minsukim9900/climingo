@@ -1,7 +1,13 @@
 "use client";
 
 import { ChevronDown, MapPin } from "lucide-react";
-import { type KeyboardEvent, useId, useState } from "react";
+import {
+  type ChangeEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  useId,
+  useState,
+} from "react";
 
 import { cn } from "@/shared/lib/cn";
 import { Input } from "@/shared/ui";
@@ -112,6 +118,26 @@ export function ClimbingGymSelectInput({
     }
   };
 
+  const handleSearchBlur = () => {
+    selectExactMatchedGym();
+    setIsOpen(false);
+  };
+
+  const handleSearchChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setSearchText(event.target.value);
+    onGymSelect(null);
+    setActiveGymIndex(0);
+    setIsOpen(true);
+  };
+
+  const handleSearchFocus = () => {
+    setIsOpen(true);
+  };
+
+  const handleOptionMouseDown = (event: MouseEvent) => {
+    event.preventDefault();
+  };
+
   return (
     <div className="relative text-left">
       <input
@@ -127,17 +153,9 @@ export function ClimbingGymSelectInput({
         label="암장"
         leading={<MapPin className="size-5" />}
         name="climbingGymSearch"
-        onBlur={() => {
-          selectExactMatchedGym();
-          setIsOpen(false);
-        }}
-        onChange={(event) => {
-          setSearchText(event.target.value);
-          onGymSelect(null);
-          setActiveGymIndex(0);
-          setIsOpen(true);
-        }}
-        onFocus={() => setIsOpen(true)}
+        onBlur={handleSearchBlur}
+        onChange={handleSearchChange}
+        onFocus={handleSearchFocus}
         onKeyDown={handleSearchKeyDown}
         placeholder="암장 이름을 검색하세요"
         role="combobox"
@@ -168,7 +186,7 @@ export function ClimbingGymSelectInput({
                 )}
                 id={`${listboxId}-option-${gym.value}`}
                 onClick={() => selectGym(gym)}
-                onMouseDown={(event) => event.preventDefault()}
+                onMouseDown={handleOptionMouseDown}
                 onMouseEnter={() => setActiveGymIndex(index)}
                 role="option"
               >

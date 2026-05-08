@@ -59,11 +59,10 @@ public class User extends BaseEntity {
     private Role role = Role.GUEST;
 
     @Builder(access = PRIVATE)
-    private User(String providerId, String email, String profileImageUrl, Role role) {
+    private User(String providerId, String email, String profileImageUrl) {
         this.providerId = providerId;
         this.email = email;
         this.profileImageUrl = profileImageUrl;
-        this.role = role;
     }
 
     public static User of(String providerId, String email, String profileImageUrl) {
@@ -71,7 +70,6 @@ public class User extends BaseEntity {
                 .providerId(providerId)
                 .email(email)
                 .profileImageUrl(profileImageUrl)
-                .role(Role.USER)
                 .build();
     }
 

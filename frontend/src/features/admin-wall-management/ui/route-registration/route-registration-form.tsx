@@ -1,11 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 
 import {
   RouteLevelField,
   RouteRegistrationHeader,
-  RouteUploadMessage,
   SubmitRouteButton,
   TopAngleImagesField,
   TopRepresentativeImageField,
@@ -15,39 +14,54 @@ interface RouteUploadPayload {
   imageCount: number;
   level: number;
   thumbnailUrl: string;
+  x: number;
+  y: number;
 }
 
 interface RouteRegistrationFormProps {
+  onUploadComplete?: () => void;
   onUpload: (payload: RouteUploadPayload) => void;
+  selectedPoint: {
+    x: number;
+    y: number;
+  } | null;
 }
 
-export function RouteRegistrationForm({ onUpload }: RouteRegistrationFormProps) {
+export function RouteRegistrationForm({
+  onUpload,
+  onUploadComplete,
+  selectedPoint,
+}: RouteRegistrationFormProps) {
   const [representativeImages, setRepresentativeImages] = useState<File[]>([]);
   const [angleImages, setAngleImages] = useState<File[]>([]);
   const [level, setLevel] = useState("");
-  const [isUploadComplete, setIsUploadComplete] = useState(false);
   const hasRepresentativeImage = representativeImages.length > 0;
   const hasAngleImages = angleImages.length > 0;
   const canSelectLevel = hasRepresentativeImage && hasAngleImages;
-  const canSubmit = canSelectLevel && level.length > 0;
+  const canSubmit =
+    selectedPoint !== null && canSelectLevel && level.length > 0;
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!canSubmit || selectedPoint === null) return;
+
+    onUpload({
+      imageCount: representativeImages.length + angleImages.length,
+      level: Number(level),
+      thumbnailUrl: URL.createObjectURL(representativeImages[0]),
+      x: selectedPoint.x,
+      y: selectedPoint.y,
+    });
+    setRepresentativeImages([]);
+    setAngleImages([]);
+    setLevel("");
+    onUploadComplete?.();
+  };
 
   return (
     <form
-      className="space-y-5 rounded-[32px] bg-white p-5 shadow-[0_12px_32px_rgba(0,0,0,0.06)]"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!canSubmit) return;
-
-        onUpload({
-          imageCount: representativeImages.length + angleImages.length,
-          level: Number(level),
-          thumbnailUrl: URL.createObjectURL(representativeImages[0]),
-        });
-        setIsUploadComplete(true);
-        setRepresentativeImages([]);
-        setAngleImages([]);
-        setLevel("");
-      }}
+      className="space-y-5 rounded-[32px] bg-white p-5"
+      onSubmit={handleSubmit}
     >
       <RouteRegistrationHeader />
       <TopRepresentativeImageField
@@ -64,7 +78,6 @@ export function RouteRegistrationForm({ onUpload }: RouteRegistrationFormProps) 
         onValueChange={setLevel}
         value={level}
       />
-      <RouteUploadMessage show={isUploadComplete} />
       <SubmitRouteButton disabled={!canSubmit} />
     </form>
   );
