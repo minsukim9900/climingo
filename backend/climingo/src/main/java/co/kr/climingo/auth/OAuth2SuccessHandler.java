@@ -3,6 +3,7 @@ package co.kr.climingo.auth;
 import co.kr.climingo.auth.jwt.JwtProvider;
 import co.kr.climingo.auth.service.RefreshTokenService;
 import co.kr.climingo.common.util.CookieUtil;
+import co.kr.climingo.domain.user.entity.Role;
 import co.kr.climingo.domain.user.entity.User;
 import co.kr.climingo.domain.user.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,7 +17,6 @@ import org.springframework.security.web.authentication.SimpleUrlAuthenticationSu
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.util.Base64;
 
 @Component
 @RequiredArgsConstructor
@@ -28,8 +28,8 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
     private final UserRepository userRepository;
     private final RefreshTokenService refreshTokenService;
 
-    @Value("${app.base-url}")
-    private String baseUrl;
+    @Value("${app.client-base-url}")
+    private String clientUrl;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
@@ -46,28 +46,17 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         cookieUtil.addRefreshTokenCookie(response, refreshToken);
         cookieUtil.addAccessTokenCookie(response, accessToken);
 
-        String redirectUrl = resolveRedirectUrl(request);
-        log.info("OAuth2 로그인 성공 → 리다이렉트: {}", redirectUrl);
+        String redirectUrl = resolveRedirectUrl(user.getRole());
+        log.info("OAuth2 로그인 성공 → role: {}, 리다이렉트: {}", user.getRole(), redirectUrl);
 
         response.sendRedirect(redirectUrl);
     }
 
-    private String resolveRedirectUrl(HttpServletRequest request) {
-        try {
-            String state = request.getParameter("state");
-            log.info("state: {}", state);
-
-            if (state != null && state.contains("|")) {
-                String encoded = state.substring(state.indexOf("|") + 1);
-                String redirectUri = new String(Base64.getUrlDecoder().decode(encoded));
-                if (!redirectUri.isBlank()) {
-                    return redirectUri;
-                }
-            }
-        } catch (Exception e) {
-            log.warn("redirect_uri 파싱 실패: {}", e.getMessage());
-        }
-
-        return baseUrl + "/swagger-ui.html";
+    private String resolveRedirectUrl(Role role) {
+        return switch (role) {
+            case USER -> clientUrl + "/";
+            case GUEST -> clientUrl + "/survey";
+            case ADMIN -> clientUrl + "/admin";
+        };
     }
 }
