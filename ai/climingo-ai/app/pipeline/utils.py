@@ -48,7 +48,7 @@ def extract_frames(video_path: Path, out_dir: Path, fps: float = 2.0) -> list[Pa
     res = subprocess.run(cmd, capture_output=True, text=True)
     if res.returncode != 0:
         raise RuntimeError(f"ffmpeg failed:\n{res.stderr[-500:]}")
-    return sorted(out_dir.glob("frame_*.jpg"))
+    return sorted(out_dir.glob("frame_*.jpg"), key=lambda p: int(p.stem.split("_")[-1]))
 
 
 def video_meta(video_path: Path) -> dict:
