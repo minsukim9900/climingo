@@ -30,17 +30,36 @@ public class Problem extends BaseEntity {
     @Column(name = "level", nullable = false)
     private Integer level;
 
+    @Column(name = "top_x", nullable = false)
+    private Integer topX;
+
+    @Column(name = "top_y", nullable = false)
+    private Integer topY;
+
     @Builder(access = PRIVATE)
-    private Problem(ClimbingCenterWall wall, Integer level) {
+    private Problem(
+            ClimbingCenterWall wall,
+            Integer level,
+            Integer topX,
+            Integer topY
+    ) {
         this.wall = wall;
         this.level = level;
+        this.topX = topX;
+        this.topY = topY;
     }
 
-    public static Problem create(ClimbingCenterWall wall, Integer level) {
-
+    public static Problem create(
+            ClimbingCenterWall wall,
+            Integer level,
+            Integer topX,
+            Integer topY
+    ) {
         return Problem.builder()
                 .wall(wall)
                 .level(level)
+                .topX(topX)
+                .topY(topY)
                 .build();
     }
 }
