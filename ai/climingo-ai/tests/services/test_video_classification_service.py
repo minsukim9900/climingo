@@ -48,7 +48,7 @@ def _isolate_io(monkeypatch, tmp_path):
 
     fake_session = MagicMock()
     fake_up = MagicMock(
-        user_problem_id=999, user_id=1, problem_id=1,
+        user_problem_id=999, user_id=1,
         status="IN_PROGRESS", video_object_key="videos/test/v1.mp4",
     )
     fake_problem_db = MagicMock(problems={"11": MagicMock()})
