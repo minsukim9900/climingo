@@ -34,6 +34,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    networks:
+      - climingo-network
 
   minio-init:
     image: minio/mc:latest
@@ -49,6 +51,8 @@ services:
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - until (mc alias set local http://minio:9000 "$S3_ACCESS_KEY" "$S3_SECRET_KEY" && mc ls local >/dev/null 2>&1); do echo "waiting for minio..."; sleep 2; done; mc mb -p "local/$S3_BUCKET" || true; mc anonymous set none "local/$S3_BUCKET" || true; mc ls "local/$S3_BUCKET"
+    networks:
+      - climingo-network
 
   climingo-ai:
     build:
@@ -57,6 +61,9 @@ services:
     image: climingo-ai:latest
     container_name: climingo-ai
     restart: unless-stopped
+    depends_on:
+      minio:
+        condition: service_started
     env_file:
       - .env
     environment:
@@ -85,6 +92,7 @@ services:
       NLF_MODEL_PATH: ${NLF_MODEL_PATH:-/models/nlf_l_multi.torchscript}
       NLF_DEVICE: ${NLF_DEVICE:-cuda}
       PRESIGNED_URL_EXPIRE_SECONDS: ${PRESIGNED_URL_EXPIRE_SECONDS:-300}
+      PIPELINE_WARMUP_ON_STARTUP: ${PIPELINE_WARMUP_ON_STARTUP:-true}
     depends_on:
       postgres:
         condition: service_healthy
@@ -102,8 +110,15 @@ services:
       interval: 30s
       timeout: 5s
       retries: 5
-      start_period: 20s
+      start_period: 60s
+    networks:
+      - climingo-network
 
 volumes:
   postgres-data:
   minio-data:
+
+networks:
+  climingo-network:
+    external: true
+    name: climingo-network

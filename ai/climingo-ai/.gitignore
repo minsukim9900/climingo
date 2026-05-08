@@ -28,5 +28,10 @@ storage/
 tmp/
 models/
 
+# Model weights (lazy downloaded by ultralytics/transformers)
+*.pt
+*.onnx
+*.safetensors
+
 # Tooling
 .python-version

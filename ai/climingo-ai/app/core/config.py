@@ -98,6 +98,12 @@ class Settings(BaseSettings):
         default=300, validation_alias="PRESIGNED_URL_EXPIRE_SECONDS"
     )
 
+    pipeline_warmup_on_startup: bool = Field(
+        default=False, validation_alias="PIPELINE_WARMUP_ON_STARTUP"
+    )
+    pipeline_sample_fps: float = Field(default=2.0, validation_alias="PIPELINE_SAMPLE_FPS")
+    pipeline_min_video_sec: float = Field(default=5.0, validation_alias="PIPELINE_MIN_VIDEO_SEC")
+
 
 @lru_cache
 def get_settings() -> Settings:
