@@ -190,7 +190,7 @@ pipeline {
 
                             echo "Build args: $BUILD_ARGS"
 
-                            docker build $BUILD_ARGS \
+                            docker build --no-cache $BUILD_ARGS \
                                 -t ${DOCKER_HUB_ID}/${IMAGE_NAME}:${IMAGE_TAG} \
                                 -t ${DOCKER_HUB_ID}/${IMAGE_NAME}:latest \
                                 .
