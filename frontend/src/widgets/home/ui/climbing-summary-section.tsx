@@ -1,4 +1,9 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Trophy, type LucideIcon } from "lucide-react";
+
+import { userQueries } from "@/entities/user";
 
 interface ClimbingSummary {
   icon: LucideIcon;
@@ -6,11 +11,6 @@ interface ClimbingSummary {
   unit: string;
   value: number;
 }
-
-const climbingSummaries: ClimbingSummary[] = [
-  { icon: CalendarDays, label: "이번 달 운동일", unit: "일", value: 6 },
-  { icon: Trophy, label: "총 완등", unit: "회", value: 45 },
-];
 
 function ClimbingSummaryCard({ summary }: { summary: ClimbingSummary }) {
   const SummaryIcon = summary.icon;
@@ -36,6 +36,23 @@ function ClimbingSummaryCard({ summary }: { summary: ClimbingSummary }) {
 }
 
 export function ClimbingSummarySection() {
+  const { data: statistics } = useQuery(userQueries.statistics());
+
+  const climbingSummaries: ClimbingSummary[] = [
+    {
+      icon: CalendarDays,
+      label: "이번 달 운동일",
+      unit: "일",
+      value: statistics?.monthlyCount ?? 0,
+    },
+    {
+      icon: Trophy,
+      label: "총 완등",
+      unit: "회",
+      value: statistics?.totalCount ?? 0,
+    },
+  ];
+
   return (
     <section className="grid grid-cols-2 gap-4">
       {climbingSummaries.map((summary) => (
