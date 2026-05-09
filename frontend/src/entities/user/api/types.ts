@@ -1,3 +1,12 @@
+export type UserProfileResponse = {
+  nickname: string;
+  gender: "M" | "F" | null;
+  height: number | null;
+  weight: number | null;
+  reach: number | null;
+  role: "GUEST" | "USER" | "ADMIN";
+};
+
 export type UpdateNicknameRequest = {
   nickname: string;
 };
