@@ -1,10 +1,12 @@
+import type { UserGender, UserRole } from "../model/types";
+
 export type UserProfileResponse = {
   nickname: string;
-  gender: "M" | "F" | null;
+  gender: UserGender | null;
   height: number | null;
   weight: number | null;
   reach: number | null;
-  role: "GUEST" | "USER" | "ADMIN";
+  role: UserRole;
 };
 
 export type UpdateNicknameRequest = {
