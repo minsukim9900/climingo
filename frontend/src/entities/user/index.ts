@@ -1,9 +1,11 @@
 export type {
+  ProblemTypeItem,
   UpdateHeightRequest,
   UpdateNicknameRequest,
   UpdateReachRequest,
   UpdateWeightRequest,
   UserProfileResponse,
+  UserStatisticsResponse,
 } from "./api/types";
 export { userQueryKeys } from "./api/query-keys";
 export { userQueries } from "./api/user.queries";

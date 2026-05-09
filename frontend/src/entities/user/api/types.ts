@@ -1,5 +1,22 @@
 import type { UserGender, UserRole } from "../model/types";
 
+export type ProblemTypeItem = {
+  problemTypeId: number;
+  name: string;
+};
+
+export type UserStatisticsResponse = {
+  nickname: string;
+  monthlyCount: number;
+  totalCount: number;
+  completedProblems: Record<string, number>;
+  strength: ProblemTypeItem[];
+  focus: ProblemTypeItem[];
+  aiChat: string;
+  aiChatStatus: string;
+  shouldConnectSse: boolean;
+};
+
 export type UserProfileResponse = {
   nickname: string;
   gender: UserGender | null;
