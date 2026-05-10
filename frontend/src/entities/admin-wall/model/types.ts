@@ -14,4 +14,6 @@ export interface AdminRoute {
   level: number;
   thumbnailClassName?: string;
   thumbnailUrl?: string;
+  x: number;
+  y: number;
 }

@@ -5,7 +5,7 @@ import { BodyProfileSection } from "./body-profile-section";
 import { GenderSection } from "./gender-section";
 import { NicknameSection } from "./nickname-section";
 
-export function OnboardingSurveyForm() {
+export function SurveyForm() {
   return (
     <div className="space-y-8">
       <NicknameSection />

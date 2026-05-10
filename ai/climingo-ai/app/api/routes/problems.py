@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends
 
-from app.schemas.common import ErrorResponse
-from app.schemas.problems import ProblemEmbeddingRequest, ProblemEmbeddingResponse
-from app.services.problem_embedding_service import create_problem_embeddings
+from app.schemas.common import ErrorResponse, OkResponse
+from app.schemas.problems import ProblemEmbeddingRequest
+from app.services.problem_embedding_service import update_problem_embeddings
 from app.services.storage_service import StorageService, get_storage_service
 
 router = APIRouter(prefix="/ai/problems", tags=["AI - Problems"])
@@ -16,13 +16,14 @@ error_responses = {
 
 @router.post(
     "/embeddings",
-    response_model=ProblemEmbeddingResponse,
+    response_model=OkResponse,
     responses=error_responses,
-    summary="Create problem top-hold embeddings",
+    status_code=200,
+    summary="Update problem top-hold multi-view embeddings",
 )
-def create_embeddings(
+def update_embeddings(
     request: ProblemEmbeddingRequest,
     storage: StorageService = Depends(get_storage_service),
-) -> ProblemEmbeddingResponse:
-    create_problem_embeddings(request.problemTopImages, storage)
-    return ProblemEmbeddingResponse()
+) -> OkResponse:
+    update_problem_embeddings(request.problemTopImages, storage)
+    return OkResponse()

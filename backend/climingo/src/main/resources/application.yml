@@ -81,6 +81,8 @@ app:
   ai:
     base-url: ${AI_BASE_URL}
 
+  client-base-url: ${CLIENT_BASE_URL}
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html

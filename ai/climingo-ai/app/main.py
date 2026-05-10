@@ -10,11 +10,14 @@ from app.api.routes.users import router as users_router
 from app.api.routes.walls import router as walls_router
 from app.core.config import get_settings
 from app.core.exceptions import AiServiceException, ai_service_exception_handler
+from app.core.pipeline_runtime import warmup_pipeline_models
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.started_at = datetime.now(UTC)
+    if get_settings().pipeline_warmup_on_startup:
+        warmup_pipeline_models()
     yield
 
 

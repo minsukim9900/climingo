@@ -1,7 +1,5 @@
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.common import OkResponse
-
 
 class ProblemTopImageInput(BaseModel):
     problemTopEmbeddingId: int = Field(..., ge=1)
@@ -15,12 +13,12 @@ class ProblemEmbeddingRequest(BaseModel):
                 {
                     "problemTopImages": [
                         {
-                            "problemTopEmbeddingId": 201,
-                            "objectKey": "images/problems/1/201/front-uuid.png",
+                            "problemTopEmbeddingId": 1,
+                            "objectKey": "images/board/1/uuid.png",
                         },
                         {
-                            "problemTopEmbeddingId": 202,
-                            "objectKey": "images/problems/1/202/left-uuid.png",
+                            "problemTopEmbeddingId": 2,
+                            "objectKey": "images/board/1/uuid2.png",
                         },
                     ]
                 }
@@ -29,7 +27,3 @@ class ProblemEmbeddingRequest(BaseModel):
     )
 
     problemTopImages: list[ProblemTopImageInput] = Field(..., min_length=1)
-
-
-class ProblemEmbeddingResponse(OkResponse):
-    pass
