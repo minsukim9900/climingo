@@ -101,6 +101,10 @@ public class User extends BaseEntity {
         this.reach = reach;
     }
 
+    public void updateBodyObjectKey(String bodyObjectKey) {
+        this.bodyObjectKey = bodyObjectKey;
+    }
+
     public void updateRole(Role role) {
         this.role = role;
     }

@@ -52,3 +52,5 @@ src/
 에이전트 작업 체크포인트 규칙은 `./docs/agent-driven-engineering.md`를 기준으로 따릅니다.
 
 Git 브랜치와 커밋 규칙은 `./docs/git-convention.md`를 기준으로 따릅니다.
+
+<!-- test -->
