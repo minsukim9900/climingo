@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
@@ -8,11 +9,17 @@ import { userQueries } from "@/entities/user";
 import { ProfileBodyAnalysisSection } from "./profile-body-analysis-section";
 import { ProfileHeader } from "./profile-header";
 import { ProfileMenu } from "./profile-menu";
+import { ProfileNicknameEditSheet } from "./profile-nickname-edit-sheet";
 import { ProfileShell } from "./profile-shell";
+import { ProfileStatEditSheet, type StatField } from "./profile-stat-edit-sheet";
 
 export function ProfilePage() {
   const router = useRouter();
   const { data: user } = useQuery(userQueries.me());
+
+  const [openSheet, setOpenSheet] = useState<
+    "nickname" | StatField | null
+  >(null);
 
   return (
     <ProfileShell>
@@ -24,10 +31,30 @@ export function ProfilePage() {
           height={user?.height}
           weight={user?.weight}
           reach={user?.reach}
+          onNicknameEdit={() => setOpenSheet("nickname")}
+          onHeightEdit={() => setOpenSheet("height")}
+          onWeightEdit={() => setOpenSheet("weight")}
+          onReachEdit={() => setOpenSheet("reach")}
         />
         <ProfileBodyAnalysisSection />
         <ProfileMenu onAdminClick={() => router.push("/admin/centers")} />
       </div>
+
+      <ProfileNicknameEditSheet
+        open={openSheet === "nickname"}
+        onOpenChange={(open) => setOpenSheet(open ? "nickname" : null)}
+        currentNickname={user?.nickname}
+      />
+
+      {(["height", "weight", "reach"] as const).map((field) => (
+        <ProfileStatEditSheet
+          key={field}
+          field={field}
+          open={openSheet === field}
+          onOpenChange={(open) => setOpenSheet(open ? field : null)}
+          currentValue={user?.[field]}
+        />
+      ))}
     </ProfileShell>
   );
 }
