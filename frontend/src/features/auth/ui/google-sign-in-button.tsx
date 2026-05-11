@@ -12,11 +12,14 @@ interface GoogleSignInButtonProps {
 function startGoogleSignIn() {
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-  window.location.assign(
-    baseUrl
-      ? new URL("/oauth2/authorization/google", baseUrl).toString()
-      : "/oauth2/authorization/google",
-  );
+  if (!baseUrl) {
+    console.error("API base URL is not defined");
+    return;
+  }
+
+  const authUrl = new URL("/oauth2/authorization/google", baseUrl);
+
+  window.location.assign(authUrl.toString());
 }
 
 export function GoogleSignInButton({

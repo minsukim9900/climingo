@@ -3,6 +3,30 @@ import type { AxiosRequestConfig } from "axios";
 import { axiosInstance } from "./axios-instance";
 import type { BackendResponse } from "./backend-contract";
 
+export type HttpClient = {
+  get: <TData>(url: string, config?: AxiosRequestConfig) => Promise<TData>;
+
+  post: <TData, TBody = unknown>(
+    url: string,
+    body?: TBody,
+    config?: AxiosRequestConfig,
+  ) => Promise<TData>;
+
+  put: <TData, TBody = unknown>(
+    url: string,
+    body?: TBody,
+    config?: AxiosRequestConfig,
+  ) => Promise<TData>;
+
+  patch: <TData, TBody = unknown>(
+    url: string,
+    body?: TBody,
+    config?: AxiosRequestConfig,
+  ) => Promise<TData>;
+
+  delete: <TData>(url: string, config?: AxiosRequestConfig) => Promise<TData>;
+};
+
 async function unwrapBackendResponse<TData>(
   request: Promise<{ data: BackendResponse<TData> }>,
 ): Promise<TData> {
@@ -11,7 +35,7 @@ async function unwrapBackendResponse<TData>(
   return response.data.data as TData;
 }
 
-export const http = {
+export const http: HttpClient = {
   get: <TData>(url: string, config?: AxiosRequestConfig) =>
     unwrapBackendResponse<TData>(axiosInstance.get(url, config)),
 
