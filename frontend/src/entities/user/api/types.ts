@@ -19,6 +19,8 @@ export type UserStatisticsResponse = {
 
 export type UserProfileResponse = {
   nickname: string;
+  email: string;
+  profileImageUrl: string | null;
   gender: UserGender | null;
   height: number | null;
   weight: number | null;
