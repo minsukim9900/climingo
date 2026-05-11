@@ -1,0 +1,6 @@
+﻿API PATH,METHOD,구현여부,기능,담당자,도메인,액세스 토큰 필요,요약
+/ai/body-embedding,POST,Yes,체형 임베딩 추출,,user,X,Spring이 호출. 사용자 체형 사진 URL → FastAPI가 직접 fetch → NLF로 7-dim 체형 벡터 추출 → users.vector UPDATE. 사진은 처리 후 즉시 폐기
+/ai/problems/embeddings,POST,Yes,문제 임베딩 생성,,problem,X,Spring이 호출. 특정 problem의 다양한 각도에서 찍은 TOP 위치 이미지들을 embedding
+/ai/user-problems/classify,POST,Yes,영상 자동 분류,,userproblem,X,자동 분류 핵심. Spring이 영상 업로드 완료 후 호출. 즉시 202 반환하고 백그라운드에서 영상 분석 → wall + problem + success 자동 식별 → user_problem UPDATE.
+/ai/walls/embeddings,POST,Yes,벽 임베딩 생성,,wall,X,Spring이 호출. 특정 wall의 다각도 사진 S3 key들 받아 visual embedding 추출 + wall_embedding row INSERT
+/ai/walls/search,POST,Yes,벽 인식(검색),,wall,X,Spring이 호출. 사진 URL(클라이언트가 미리 S3에 업로드한 임시 객체)을 받아 FastAPI가 직접 fetch → 모든 wall_embedding과 cosine 유사도 → 후보 반환. 사진은 처리 후 즉시 폐기

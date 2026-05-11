@@ -1,0 +1,4 @@
+﻿API PATH,METHOD,구현여부,기능,담당자,도메인,액세스 토큰 필요,요약
+/auth/logout,POST,Yes,로그아웃,이다빈,auth,O,로그아웃
+/auth/reissue,POST,Yes,토큰 재발급,이다빈,auth,O,access token 만료 시 refresh token으로 access token 재발급
+/oauth2/authorization/google,GET,Yes,로그인,이다빈,auth,X,구글 소셜 로그인

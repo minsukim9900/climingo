@@ -1,0 +1,13 @@
+﻿API PATH,Error,METHOD,request,response,구현여부,기능,담당자,도메인,액세스 토큰 필요,요약
+{uploadUrl},,PUT,,,Yes,검색할 벽 사진 업로드,,wall,O,검색할 벽 사진 S3 업로드
+/walls/search-image/complete,,POST,,,No,검색한 벽 사진 업로드 완료,김민수,wall,O,검색한 벽 사진 업로드 완료
+/user-problems/analysis?date=2026-04-30,,GET,,,No,영상/분류 결과 조회 (polling 방식),김민수,userProblem,O,자동 분류 진행 상태 + 결과 조회. 분류 완료 후 영상 상세 페이지에서도 동일 endpoint 사용
+/walls,,,,,No,,,,,
+/walls/presigned-url,,POST,,,Yes,벽 등록 1단계 presigned url 발급,김민수,wall,O," 다각도 사진 수만큼 presigned upload url 발급"
+{uploadUrl},,PUT,,,Yes,벽 이미지 업로드,,wall,O,서버에 발급받은 PUT URL로 이미지 업로드
+/walls/images/complete,,POST,,,No,벽 이미지 업로드 완료,김민수,wall,O,벽 이미지 업로드 완료 시 서버에 알려준다. Spring은  각 이미지 임베딩 추출하는 FAST API 호출
+/walls/problems/presigned-url,,POST,,,Yes,문제 등록 1단계 presigned url 발급,김민수,problem,O,problem row 생성 후 top hold 다각도 사진 수만큼 presigned URL 발급
+{uploadUrl},,PUT,,,Yes,문제 TOP 이미지 업로드,,problem,,서버에 발급받은 PUT URL로 이미지 업로드
+/walls/problems/complete,,POST,,,No,문제 TOP 위치 업로드 완료,김민수,problem,O,문제 TOP 이미지 업로드 완료 시 서버에 알려준다. Spring은  각 이미지 임베딩 추출하는 FAST API 호출
+/problems/{problemId}/similar-videos ,,GET,,,No,유사 체형 영상 추천,김민수,problem,O,특정 문제를 푼 user_problem 중 요청 사용자와 체형 유사도(users.body_embedding) 가까운 Top 3. status=SUCCESS만. CDN signed URL 포함
+/walls/search-image/presigned-url,,POST,,,Yes,검색할 벽 사진 등록 presigned url 발급,김민수,wall,O,검색할 벽 사진에 대한 presigned url 발급
