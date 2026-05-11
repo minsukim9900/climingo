@@ -9,6 +9,7 @@ import type { ClimbingCenter } from "@/entities/climbing-center";
 import { climbingCenterQueries } from "@/entities/climbing-center";
 import { Button } from "@/shared/ui";
 
+import { useUploadAndAnalyze } from "../model/use-upload-and-analyze";
 import { ClimbingGymSelectInput } from "./climbing-gym-select-input";
 import {
   type SelectedWallImage,
@@ -18,6 +19,7 @@ import {
 export function RouteImageUploadForm() {
   const router = useRouter();
   const { data: climbingCenters } = useQuery(climbingCenterQueries.list());
+  const { mutate: uploadAndAnalyze, isPending } = useUploadAndAnalyze();
   const [selectedGym, setSelectedGym] = useState<ClimbingCenter | null>(null);
   const [selectedWallImage, setSelectedWallImage] =
     useState<SelectedWallImage | null>(null);
@@ -37,12 +39,17 @@ export function RouteImageUploadForm() {
     );
   };
 
-  const openTopSelectionPage = () => {
-    if (!selectedGym || !selectedWallImage) {
-      return;
-    }
+  const handleFindTop = () => {
+    if (!selectedGym || !selectedWallImage) return;
 
-    router.push(`/route-finding/walls/${selectedGym.climbingCenterId}`);
+    uploadAndAnalyze(
+      { file: selectedWallImage.file },
+      {
+        onSuccess: () => {
+          router.push(`/route-finding/walls/${selectedGym.climbingCenterId}`);
+        },
+      },
+    );
   };
 
   return (
@@ -61,14 +68,14 @@ export function RouteImageUploadForm() {
         />
       </div>
       <Button
-        disabled={!canFindTop}
-        onClick={openTopSelectionPage}
+        disabled={!canFindTop || isPending}
+        onClick={handleFindTop}
         shape="pill"
         size="lg"
         type="button"
         width="full"
       >
-        TOP 선택하기
+        {isPending ? "분석 중..." : "TOP 선택하기"}
       </Button>
     </div>
   );
