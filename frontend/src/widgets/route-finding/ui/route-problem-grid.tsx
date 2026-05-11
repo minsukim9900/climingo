@@ -1,63 +1,47 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 
-import { cn } from "@/shared/lib/cn";
-
-import { saveRouteAnalysis } from "../lib/recent-route-analyses-storage";
-import {
-  createRouteAnalysis,
-  type RouteProblem,
-  type RouteProblemGroup,
-} from "../model/route-problems";
+import type { ProblemResult } from "@/features/route-image-upload";
 
 interface RouteProblemGridProps {
-  groups: RouteProblemGroup[];
+  problems: ProblemResult[];
 }
 
-function RouteProblemCard({ problem }: { problem: RouteProblem }) {
+function RouteProblemCard({ problem }: { problem: ProblemResult }) {
   const router = useRouter();
 
   const openRouteVideos = () => {
-    saveRouteAnalysis(createRouteAnalysis(problem));
-    router.replace(`/route-finding/videos/${problem.id}`);
+    router.replace(`/route-finding/videos/${problem.problemId}`);
   };
 
   return (
     <button
-      aria-label={`${problem.grade} ${problem.title} 선택`}
+      aria-label={`문제 ${problem.problemId} 선택`}
       className="block"
       onClick={openRouteVideos}
       type="button"
     >
-      <div
-        className={cn(
-          "relative aspect-square overflow-hidden",
-          problem.imageClassName,
-        )}
-      >
-        <span className="absolute top-2 right-2 rounded-full bg-white px-2 py-0.5 text-xs font-bold text-(--color-semantic-brand-primary)">
-          {problem.grade}
-        </span>
+      <div className="relative aspect-square overflow-hidden">
+        <Image
+          alt={`문제 ${problem.problemId} TOP 홀드`}
+          className="object-cover"
+          fill
+          sizes="(max-width: 480px) 33vw, 160px"
+          src={problem.topImageUrl}
+          unoptimized
+        />
       </div>
     </button>
   );
 }
 
-export function RouteProblemGrid({ groups }: RouteProblemGridProps) {
+export function RouteProblemGrid({ problems }: RouteProblemGridProps) {
   return (
-    <div className="space-y-8">
-      {groups.map((group) => (
-        <section key={group.grade} className="space-y-3">
-          <h2 className="text-lg leading-7 font-medium text-(--color-semantic-text-neutral-primary)">
-            {group.grade}
-          </h2>
-          <div className="grid grid-cols-3 bg-white">
-            {group.problems.map((problem) => (
-              <RouteProblemCard key={problem.id} problem={problem} />
-            ))}
-          </div>
-        </section>
+    <div className="grid grid-cols-3 bg-white">
+      {problems.map((problem) => (
+        <RouteProblemCard key={problem.problemId} problem={problem} />
       ))}
     </div>
   );
