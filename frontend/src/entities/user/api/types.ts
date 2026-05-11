@@ -33,13 +33,13 @@ export type UpdateNicknameRequest = {
 };
 
 export type UpdateHeightRequest = {
-  height: string;
+  height: number;
 };
 
 export type UpdateWeightRequest = {
-  weight: string;
+  weight: number;
 };
 
 export type UpdateReachRequest = {
-  reach: string;
+  reach: number;
 };
