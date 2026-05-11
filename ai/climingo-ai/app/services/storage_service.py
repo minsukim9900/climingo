@@ -48,6 +48,60 @@ class StorageService:
 
         return self._load_s3_object(normalized_key)
 
+    def download_to_path(self, object_key: str, dest_path: Path) -> None:
+        """전체 객체를 dest_path 로 다운로드. 영상 / 큰 사진 처리."""
+        normalized_key = self._normalize_object_key(object_key)
+        dest_path = Path(dest_path)
+        dest_path.parent.mkdir(parents=True, exist_ok=True)
+
+        if self._settings.storage_backend == "local":
+            src = (self._local_root / normalized_key).resolve()
+            try:
+                src.relative_to(self._local_root)
+            except ValueError as exc:
+                raise AiServiceException(
+                    status_code=400,
+                    code="OBJECT_KEY_INVALID",
+                    message="objectKey points outside MEDIA_LOCAL_ROOT.",
+                ) from exc
+            if not src.exists():
+                raise AiServiceException(
+                    status_code=404,
+                    code="MEDIA_OBJECT_NOT_FOUND",
+                    message="Media object was not found for the given objectKey.",
+                )
+            shutil.copyfile(src, dest_path)
+            return
+
+        if not self._settings.s3_bucket:
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_NOT_CONFIGURED",
+                message="S3_BUCKET must be set when STORAGE_BACKEND=s3.",
+            )
+        if self._s3_client is None:
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_NOT_CONFIGURED",
+                message="S3 client is not configured.",
+            )
+        try:
+            self._s3_client.download_file(
+                self._settings.s3_bucket, normalized_key, str(dest_path)
+            )
+        except ClientError as exc:
+            if self._is_not_found(exc):
+                raise AiServiceException(
+                    status_code=404,
+                    code="MEDIA_OBJECT_NOT_FOUND",
+                    message="Media object was not found for the given objectKey.",
+                ) from exc
+            raise AiServiceException(
+                status_code=500,
+                code="STORAGE_READ_FAILED",
+                message=f"Failed to download media object: {self._client_error_message(exc)}",
+            ) from exc
+
     def load_object_bytes(self, object_key: str) -> tuple[MediaObject, bytes]:
         normalized_key = self._normalize_object_key(object_key)
 

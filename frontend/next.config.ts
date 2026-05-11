@@ -6,11 +6,11 @@ import type { NextConfig } from "next";
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
 const nextConfig: NextConfig = {
-  output: 'standalone',
+  output: "standalone",
   turbopack: {
     root: projectRoot,
   },
-  allowedDevOrigins: ["local.climbingo.co.kr"],
+  allowedDevOrigins: ["local.climingo.co.kr"],
 };
 
 export default nextConfig;

@@ -17,7 +17,7 @@ const inputAlign = {
 const inputMessageDefault = "text-(--color-component-input-helper)";
 const inputMessageError = "text-(--color-component-input-error)";
 const inputMessage =
-  "[font-family:var(--font-input-helper)] [font-weight:var(--font-weight-input-helper)] text-(length:--text-input-helper) leading-(--leading-input-helper)";
+  "absolute top-full left-0 mt-1.5 [font-family:var(--font-input-helper)] [font-weight:var(--font-weight-input-helper)] text-(length:--text-input-helper) leading-(--leading-input-helper)";
 
 export interface InputProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
@@ -50,7 +50,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const message = error ?? helperText;
 
     return (
-      <div className="flex w-full flex-col gap-1.5">
+      <div className="relative flex w-full flex-col gap-1.5">
         {label ? (
           <label className={inputLabel} htmlFor={id}>
             {label}

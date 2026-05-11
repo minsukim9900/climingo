@@ -11,10 +11,14 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
       interval: 5s
       timeout: 3s
       retries: 20
+    networks:
+      climingo-network:
+        aliases:
+          - postgres
 
   redis:
     image: redis:7-alpine
@@ -22,10 +26,14 @@ services:
       - "127.0.0.1:6379:6379"
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: [ "CMD", "redis-cli", "ping" ]
       interval: 5s
       timeout: 3s
       retries: 20
+    networks:
+      climingo-network:
+        aliases:
+          - redis
 
   backend:
     build:
@@ -46,3 +54,11 @@ services:
       - .env
     environment:
       SPRING_CONFIG_ADDITIONAL_LOCATION: file:/config/
+    networks:
+      climingo-network:
+        aliases:
+          - backend
+
+networks:
+  climingo-network:
+    external: true
