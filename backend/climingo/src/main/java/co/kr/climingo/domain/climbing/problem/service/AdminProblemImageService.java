@@ -2,8 +2,12 @@ package co.kr.climingo.domain.climbing.problem.service;
 
 import co.kr.climingo.common.exception.ErrorCode;
 import co.kr.climingo.common.exception.GlobalException;
+import co.kr.climingo.domain.ai.client.AiServerClient;
+import co.kr.climingo.domain.ai.dto.request.ProblemEmbeddingRequest;
 import co.kr.climingo.domain.climbing.center.entity.ClimbingCenterWall;
 import co.kr.climingo.domain.climbing.center.repository.ClimbingCenterWallRepository;
+import co.kr.climingo.domain.climbing.problem.dto.request.CompleteProblemImageRequest;
+import co.kr.climingo.domain.climbing.problem.dto.request.CompleteProblemImageUploadRequest;
 import co.kr.climingo.domain.climbing.problem.dto.request.IssueProblemImagePresignedUrlsRequest;
 import co.kr.climingo.domain.climbing.problem.dto.request.ProblemImageUploadRequest;
 import co.kr.climingo.domain.climbing.problem.dto.response.IssueProblemImagePresignedUrlsResponse;
@@ -22,6 +26,9 @@ import co.kr.climingo.s3.util.CdnUrlGenerator;
 import co.kr.climingo.s3.util.S3ObjectKeyGenerator;
 import co.kr.climingo.s3.util.S3PutObjectPresignRequestFactory;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
@@ -29,9 +36,13 @@ import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequ
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static co.kr.climingo.s3.util.ImageFileValidator.validateFileSize;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AdminProblemImageService {
@@ -49,6 +60,11 @@ public class AdminProblemImageService {
     private final ProblemTopEmbeddingRepository problemTopEmbeddingRepository;
     private final ProblemTypeRepository problemTypeRepository;
     private final ProblemTypeMappingRepository problemTypeMappingRepository;
+
+    private final AiServerClient aiServerClient;
+
+    @Qualifier("applicationTaskExecutor")
+    private final TaskExecutor taskExecutor;
 
     @Transactional
     public IssueProblemImagePresignedUrlsResponse createProblemImagePresignedUrls(
@@ -80,6 +96,54 @@ public class AdminProblemImageService {
                 problem.getId(),
                 images
         );
+    }
+
+    @Transactional(readOnly = true)
+    public void completeProblemImageUpload(CompleteProblemImageUploadRequest request) {
+        Problem problem = problemRepository.findById(request.problemId())
+                .orElseThrow(() -> new GlobalException(ErrorCode.INVALID_REQUEST));
+
+        List<Long> embeddingIds = request.images().stream()
+                .map(CompleteProblemImageRequest::problemTopEmbeddingId)
+                .toList();
+
+        List<ProblemTopEmbedding> embeddings = problemTopEmbeddingRepository.findAllById(embeddingIds);
+
+        if (embeddings.size() != embeddingIds.size()) {
+            throw new GlobalException(ErrorCode.INVALID_REQUEST);
+        }
+
+        Map<Long, ProblemTopEmbedding> embeddingMap = embeddings.stream()
+                .collect(Collectors.toMap(ProblemTopEmbedding::getId, Function.identity()));
+
+        for (CompleteProblemImageRequest imageRequest : request.images()) {
+            ProblemTopEmbedding embedding = embeddingMap.get(imageRequest.problemTopEmbeddingId());
+
+            if (!embedding.getProblem().getId().equals(problem.getId())) {
+                throw new GlobalException(ErrorCode.INVALID_REQUEST);
+            }
+
+            if (!embedding.getTopImageObjectKey().equals(imageRequest.objectKey())) {
+                throw new GlobalException(ErrorCode.INVALID_REQUEST);
+            }
+        }
+
+        ProblemEmbeddingRequest aiRequest = ProblemEmbeddingRequest.of(
+                request.images().stream()
+                        .map(image -> ProblemEmbeddingRequest.ProblemTopImage.of(
+                                image.problemTopEmbeddingId(),
+                                image.objectKey()
+                        ))
+                        .toList()
+        );
+
+        taskExecutor.execute(() -> {
+            try {
+                aiServerClient.requestProblemEmbedding(aiRequest);
+            } catch (Exception e) {
+                log.warn("문제 Top 이미지 임베딩 AI 서버 요청 실패. problemId={}", request.problemId(), e);
+            }
+        });
     }
 
     private void saveProblemTypeMappings(Problem problem, List<Long> problemTypeIds) {

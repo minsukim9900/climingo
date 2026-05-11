@@ -3,54 +3,38 @@ pipeline {
 
     options {
         gitLabConnection('gitlab_connection_test')
-        disableConcurrentBuilds()
     }
 
     environment {
-        PROJECT_DIR            = 'frontend'
+        PROJECT_DIR              = 'frontend'
 
         DOCKER_HUB_CREDENTIAL_ID = 'dockerhub_rafaelmindesu'
-        DOCKER_HUB_ID          = 'rafaelmindesu'
-        IMAGE_NAME             = 'climingo-frontend'
+        DOCKER_HUB_ID            = 'rafaelmindesu'
+        IMAGE_NAME               = 'climingo-frontend'
+        IMAGE_TAG                = "${env.BUILD_NUMBER}"
 
-        ENV_CREDENTIAL_ID      = 'climingo-frontend-prod-env'
-        NETWORK_NAME           = 'climingo-network'
-
-        GITLAB_STATUS_NAME     = 'frontend-cd'
-        SHOULD_RUN_FRONTEND_CD = 'true'
+        ENV_CREDENTIAL_ID        = 'climingo-frontend-prod-env'
+        NETWORK_NAME             = 'climingo-network'
+        JENKINS_HOST_HOME        = '/var/lib/docker/volumes/infra_jenkins_home/_data'
     }
 
     stages {
+
         // ===== 1. 코드 체크아웃 =====
+        // release 브랜치 최신 코드를 가져옴
         stage('Checkout') {
             steps {
-                script {
-                    updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'running'
-                }
                 checkout scm
             }
         }
 
-        // ===== 2. release 브랜치 확인 =====
-        stage('Check Branch') {
-            steps {
-                script {
-                    def branch = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '').replaceFirst(/^origin\//, '').trim()
-                    if (branch != 'release') {
-                        env.SHOULD_RUN_FRONTEND_CD = 'false'
-                    }
-                }
-            }
-        }
-
-        // ===== 3. .env 파일 준비 (런타임 환경변수용) =====
+        // ===== 2. 환경 변수 파일 준비 =====
+        // Jenkins Credentials에서 .env 파일을 가져와 frontend 디렉토리에 복사
+        // CRLF 제거 및 권한 설정 후 사용, post에서 반드시 삭제됨
         stage('Prepare Config') {
-            when { expression { env.SHOULD_RUN_FRONTEND_CD == 'true' } }
             steps {
-                dir("${PROJECT_DIR}") {
-                    withCredentials([
-                        file(credentialsId: ENV_CREDENTIAL_ID, variable: 'ENV_FILE')
-                    ]) {
+                dir(PROJECT_DIR) {
+                    withCredentials([file(credentialsId: ENV_CREDENTIAL_ID, variable: 'ENV_FILE')]) {
                         sh '''
                             cp "$ENV_FILE" .env
                             sed -i 's/\\r$//' .env
@@ -61,13 +45,51 @@ pipeline {
             }
         }
 
-        // ===== 4. 배포 (빌드 없이 pull만) =====
-        // 이미지는 CI(develop push)에서 이미 빌드+push 완료됨
-        // CD에서는 Docker Hub에서 pull → 컨테이너 교체만 수행
-        stage('Deploy') {
-            when { expression { env.SHOULD_RUN_FRONTEND_CD == 'true' } }
+        // ===== 3. Docker 이미지 빌드 & Push =====
+        // .env에서 NEXT_PUBLIC_* 변수만 추출해 --build-arg로 주입 후 이미지 빌드
+        // BUILD_NUMBER 태그와 latest 태그 두 개를 Docker Hub에 Push
+        stage('Docker Build & Push') {
             steps {
-                dir("${PROJECT_DIR}") {
+                dir(PROJECT_DIR) {
+                    withCredentials([
+                        usernamePassword(
+                            credentialsId: DOCKER_HUB_CREDENTIAL_ID,
+                            usernameVariable: 'DOCKER_USERNAME',
+                            passwordVariable: 'DOCKER_PASSWORD'
+                        )
+                    ]) {
+                        sh '''#!/bin/bash
+                            echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
+
+                            BUILD_ARGS=""
+                            if [ -f .env ]; then
+                                while IFS='=' read -r key value; do
+                                    if echo "$key" | grep -q "^NEXT_PUBLIC_"; then
+                                        clean_val=$(echo "$value" | sed -e "s/^'//" -e "s/'$//" -e 's/^"//' -e 's/"$//')
+                                        BUILD_ARGS="$BUILD_ARGS --build-arg $key=$clean_val"
+                                    fi
+                                done < <(grep -v '^#' .env | grep -v '^$')
+                            fi
+
+                            docker build --no-cache $BUILD_ARGS \
+                                -t ${DOCKER_HUB_ID}/${IMAGE_NAME}:${IMAGE_TAG} \
+                                -t ${DOCKER_HUB_ID}/${IMAGE_NAME}:latest \
+                                .
+
+                            docker push ${DOCKER_HUB_ID}/${IMAGE_NAME}:${IMAGE_TAG}
+                            docker push ${DOCKER_HUB_ID}/${IMAGE_NAME}:latest
+                            docker logout
+                        '''
+                    }
+                }
+            }
+        }
+
+        // ===== 4. 컨테이너 배포 =====
+        // climingo-network 존재 확인 후 최신 이미지를 pull하여 컨테이너 재생성
+        stage('Deploy') {
+            steps {
+                dir(PROJECT_DIR) {
                     withCredentials([
                         usernamePassword(
                             credentialsId: DOCKER_HUB_CREDENTIAL_ID,
@@ -77,13 +99,9 @@ pipeline {
                     ]) {
                         sh '''
                             echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
-
-                            docker network inspect ${NETWORK_NAME} >/dev/null 2>&1 \
-                                || docker network create ${NETWORK_NAME}
-
+                            docker network inspect ${NETWORK_NAME}
                             docker compose --env-file .env -f compose-prod.yml pull frontend
                             docker compose --env-file .env -f compose-prod.yml up -d --force-recreate frontend
-
                             docker logout
                         '''
                     }
@@ -91,9 +109,10 @@ pipeline {
             }
         }
 
-        // ===== 5. 헬스체크 =====
+        // ===== 5. 헬스 체크 =====
+        // 컨테이너 기동 후 최대 20회(3초 간격) HTTP 200 응답 여부 확인
+        // 60초 내 응답 없으면 파이프라인 실패 처리
         stage('Health Check') {
-            when { expression { env.SHOULD_RUN_FRONTEND_CD == 'true' } }
             steps {
                 sh '''
                     for i in $(seq 1 20); do
@@ -106,16 +125,14 @@ pipeline {
                             req.on('error', e => { process.stdout.write('ERR:' + e.code); process.exit(1); });
                             req.setTimeout(3000, () => { req.destroy(); process.stdout.write('TIMEOUT'); process.exit(1); });
                         " 2>/dev/null || echo "EXEC_FAILED")
-                        echo "시도 $i/20: $STATUS"
-                        case "$STATUS" in
-                            2*|3*) echo "✅ Health Check 성공 (HTTP $STATUS)"; exit 0 ;;
-                        esac
+                        echo "시도 ${i}/20: ${STATUS}"
+                        if [ "$STATUS" = "200" ]; then
+                            echo "✅ Health Check 성공 (HTTP 200)"
+                            exit 0
+                        fi
                         sleep 3
                     done
-
                     echo "❌ Health Check 실패"
-                    docker inspect frontend --format="컨테이너 상태: {{.State.Status}} / 재시작: {{.RestartCount}}회" || true
-                    docker logs --tail=50 frontend || true
                     exit 1
                 '''
             }
@@ -123,26 +140,22 @@ pipeline {
     }
 
     post {
+        // 성공/실패 무관하게 .env 파일 및 로컬 Docker 이미지 항상 정리
+        // 빌드 캐시가 디스크를 점유하지 않도록 latest, BUILD_NUMBER 태그 모두 삭제
+        always {
+            script {
+                if (fileExists("${PROJECT_DIR}/.env")) {
+                    dir(PROJECT_DIR) { sh 'rm -f .env' }
+                }
+                sh "docker rmi ${DOCKER_HUB_ID}/${IMAGE_NAME}:${IMAGE_TAG} || true"
+                sh "docker rmi ${DOCKER_HUB_ID}/${IMAGE_NAME}:latest || true"
+            }
+        }
         success {
-            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'success'
             echo '✅ Frontend CD SUCCESS'
         }
         failure {
-            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'failed'
             echo '❌ Frontend CD FAILED'
-        }
-        aborted {
-            updateGitlabCommitStatus name: env.GITLAB_STATUS_NAME, state: 'canceled'
-            echo '⚠️ Frontend CD CANCELED'
-        }
-        cleanup {
-            script {
-                if (fileExists("${PROJECT_DIR}/.env")) {
-                    dir("${PROJECT_DIR}") {
-                        sh 'rm -f .env'
-                    }
-                }
-            }
         }
     }
 }

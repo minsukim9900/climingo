@@ -6,28 +6,16 @@ pipeline {
     }
 
     environment {
-        PROJECT_DIR              = 'frontend'
-
-        DOCKER_HUB_CREDENTIAL_ID = 'dockerhub_rafaelmindesu'
-        DOCKER_HUB_ID            = 'rafaelmindesu'
-        IMAGE_NAME               = 'climingo-frontend'
-        IMAGE_TAG                = "${env.BUILD_NUMBER}"
-
-        ENV_CREDENTIAL_ID        = 'climingo-frontend-env'
-        NETWORK_NAME             = 'climingo-network'
-
-        SHOULD_RUN_FRONTEND_CI   = 'true'
-        GITLAB_STATUS_NAME       = 'frontend-ci'
-
-        // MR인지 develop push인지 구분
-        IS_MR                    = 'false'
-        IS_DEVELOP_PUSH          = 'false'
-
-        JENKINS_HOST_HOME = '/var/lib/docker/volumes/infra_jenkins_home/_data'
+        PROJECT_DIR           = 'frontend'
+        ENV_CREDENTIAL_ID     = 'climingo-frontend-env'
+        GITLAB_STATUS_NAME    = 'frontend-ci'
+        JENKINS_HOST_HOME     = '/var/lib/docker/volumes/infra_jenkins_home/_data'
     }
 
     stages {
+
         // ===== 1. 코드 체크아웃 =====
+        // SCM에서 최신 코드를 가져오고 GitLab 커밋 상태를 running으로 업데이트
         stage('Checkout') {
             steps {
                 script {
@@ -37,90 +25,13 @@ pipeline {
             }
         }
 
-        // ===== 2. 브랜치/MR 판단 =====
-        // MR이면 → lint + typecheck만 (빠른 피드백)
-        // develop push면 → lint + typecheck + docker build + push (이미지 준비)
-        stage('Check Branch / MR') {
-            steps {
-                script {
-                    def branch       = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '').replaceFirst(/^origin\//, '').trim()
-                    def changeId     = env.CHANGE_ID ?: env.gitlabMergeRequestId
-                    def changeBranch = env.CHANGE_BRANCH ?: env.gitlabSourceBranch
-                    def changeTarget = env.CHANGE_TARGET ?: env.gitlabTargetBranch
-
-                    echo "branch: '${branch}', changeId: '${changeId}'"
-
-                    def isDevelop     = branch == 'develop'
-                    def isMRToDevelop = changeId && changeTarget == 'develop'
-
-                    // develop 브랜치도 아니고 MR도 아니면 스킵
-                    if (!isDevelop && !isMRToDevelop) {
-                        env.SHOULD_RUN_FRONTEND_CI = 'false'
-                        return
-                    }
-
-                    // MR인데 fe/ 접두사 아니면 스킵
-                    if (isMRToDevelop && !(changeBranch ==~ /^fe\/.+$/)) {
-                        env.SHOULD_RUN_FRONTEND_CI = 'false'
-                        return
-                    }
-
-                    // ===== 핵심 변경 =====
-                    // changeId 유무가 아니라 브랜치 이름으로 판단
-                    if (isDevelop) {
-                        // develop에 push된 것 (MR 머지 포함)
-                        // → 항상 Docker Build + Push 실행
-                        env.IS_DEVELOP_PUSH = 'true'
-                        echo "→ develop push (MR 머지 포함) → Docker Build 실행"
-                    } else if (isMRToDevelop) {
-                        // 아직 머지 안 된 MR → lint + typecheck만
-                        env.IS_MR = 'true'
-                        echo "→ MR → lint + typecheck만"
-                    }
-                }
-            }
-        }
-
-        // ===== 3. frontend 변경 감지 =====
-        stage('Check Frontend Changes') {
-            when { expression { env.SHOULD_RUN_FRONTEND_CI == 'true' } }
-            steps {
-                script {
-                    def changedFiles = sh(
-                        script: '''
-                            set +e
-                            if [ -n "$CHANGE_ID" ] || [ -n "$gitlabMergeRequestId" ]; then
-                                TARGET="${CHANGE_TARGET:-$gitlabTargetBranch}"
-                                git fetch origin "$TARGET" || true
-                                git diff --name-only origin/$TARGET...HEAD
-                            elif [ -n "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" ]; then
-                                git diff --name-only "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" "$GIT_COMMIT"
-                            else
-                                git ls-tree --name-only -r HEAD
-                            fi
-                        ''',
-                        returnStdout: true
-                    ).trim()
-
-                    def hasFrontendChanges = changedFiles?.split('\n').any {
-                        it.startsWith('frontend/') || it == 'infra/cicd/Jenkinsfile-frontend-ci'
-                    }
-
-                    if (!hasFrontendChanges) {
-                        env.SHOULD_RUN_FRONTEND_CI = 'false'
-                    }
-                }
-            }
-        }
-
-        // ===== 4. .env 파일 준비 =====
+        // ===== 2. 환경 변수 파일 준비 =====
+        // Jenkins Credentials에서 .env 파일을 가져와 frontend 디렉토리에 복사
+        // CRLF 제거 및 권한 설정 후 사용, post에서 반드시 삭제됨
         stage('Prepare Config') {
-            when { expression { env.SHOULD_RUN_FRONTEND_CI == 'true' } }
             steps {
-                dir("${PROJECT_DIR}") {
-                    withCredentials([
-                        file(credentialsId: ENV_CREDENTIAL_ID, variable: 'ENV_FILE')
-                    ]) {
+                dir(PROJECT_DIR) {
+                    withCredentials([file(credentialsId: ENV_CREDENTIAL_ID, variable: 'ENV_FILE')]) {
                         sh '''
                             cp "$ENV_FILE" .env
                             sed -i 's/\\r$//' .env
@@ -131,14 +42,14 @@ pipeline {
             }
         }
 
-        // ===== 5. Lint + Typecheck (MR, develop push 모두 실행) =====
+        // ===== 3. Lint + Typecheck =====
+        // node:20-alpine 컨테이너에서 pnpm install 후 ESLint, TypeScript 검사 실행
+        // MR 오픈/업데이트 시 빠른 피드백을 위해 빌드 없이 정적 검사만 수행
         stage('Lint & Typecheck') {
-            when { expression { env.SHOULD_RUN_FRONTEND_CI == 'true' } }
             steps {
-                dir("${PROJECT_DIR}") {
+                dir(PROJECT_DIR) {
                     sh '''
                         HOST_PATH=$(pwd | sed "s|/var/jenkins_home|${JENKINS_HOST_HOME}|")
-
                         docker run --rm \
                             -v "${HOST_PATH}:/app" \
                             -w /app \
@@ -146,76 +57,21 @@ pipeline {
                                 apk add --no-cache libc6-compat &&
                                 corepack enable &&
                                 pnpm install &&
-                                pnpm run lint &&
-                                pnpm run typecheck
+                                pnpm run verify
                             "
                     '''
-                }
-            }
-        }
-
-        // ===== 6. Docker Build + Push (develop push 시에만 실행) =====
-        // MR 단계에서는 실행하지 않음 → 불필요한 이미지가 Docker Hub에 안 쌓임
-        // develop에 머지된 코드만 이미지로 만듦 → CD에서 pull만 하면 됨
-        stage('Docker Build & Push') {
-            when {
-                expression {
-                    if (env.SHOULD_RUN_FRONTEND_CI != 'true') return false
-                    def branch   = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '').replaceFirst(/^origin\//, '').trim()
-                    def changeId = env.CHANGE_ID ?: env.gitlabMergeRequestId
-                    return branch == 'develop' && !changeId
-                }
-            }
-            steps {
-                dir("${PROJECT_DIR}") {
-                    withCredentials([
-                        usernamePassword(
-                            credentialsId: DOCKER_HUB_CREDENTIAL_ID,
-                            usernameVariable: 'DOCKER_USERNAME',
-                            passwordVariable: 'DOCKER_PASSWORD'
-                        )
-                    ]) {
-                        sh '''#!/bin/bash
-                            echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
-
-                            BUILD_ARGS=""
-                            if [ -f .env ]; then
-                                while IFS='=' read -r key value; do
-                                    if echo "$key" | grep -q "^NEXT_PUBLIC_"; then
-                                        clean_val=$(echo "$value" | sed -e "s/^'//" -e "s/'$//" -e 's/^"//' -e 's/"$//')
-                                        BUILD_ARGS="$BUILD_ARGS --build-arg $key=\"$clean_val\""
-                                    fi
-                                done < <(grep -v '^#' .env | grep -v '^$')
-                            fi
-
-                            echo "Build args: $BUILD_ARGS"
-
-                            docker build --no-cache $BUILD_ARGS \
-                                -t ${DOCKER_HUB_ID}/${IMAGE_NAME}:${IMAGE_TAG} \
-                                -t ${DOCKER_HUB_ID}/${IMAGE_NAME}:latest \
-                                .
-
-                            docker push ${DOCKER_HUB_ID}/${IMAGE_NAME}:${IMAGE_TAG}
-                            docker push ${DOCKER_HUB_ID}/${IMAGE_NAME}:latest
-                            docker logout
-                        '''
-                    }
                 }
             }
         }
     }
 
     post {
+        // 성공/실패 무관하게 .env 파일 항상 삭제
         always {
             script {
                 if (fileExists("${PROJECT_DIR}/.env")) {
-                    dir("${PROJECT_DIR}") {
-                        sh 'rm -f .env'
-                    }
+                    dir(PROJECT_DIR) { sh 'rm -f .env' }
                 }
-                // develop push 실패 시 남은 이미지 정리
-                sh "docker rmi ${DOCKER_HUB_ID}/${IMAGE_NAME}:${IMAGE_TAG} || true"
-                sh "docker rmi ${DOCKER_HUB_ID}/${IMAGE_NAME}:latest || true"
             }
         }
         success {
