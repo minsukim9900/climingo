@@ -1,11 +1,18 @@
 import { FileVideo, X } from "lucide-react";
 
+import { cn } from "@/shared/lib/cn";
+
 interface SelectedVideoFileProps {
+  disabled?: boolean;
   file: File;
   onRemove: () => void;
 }
 
-export function SelectedVideoFile({ file, onRemove }: SelectedVideoFileProps) {
+export function SelectedVideoFile({
+  disabled = false,
+  file,
+  onRemove,
+}: SelectedVideoFileProps) {
   return (
     <div className="rounded-2xl bg-(--color-semantic-surface-container-muted) p-3">
       <p className="text-xs leading-4 font-semibold text-(--color-semantic-text-neutral-secondary)">
@@ -25,7 +32,13 @@ export function SelectedVideoFile({ file, onRemove }: SelectedVideoFileProps) {
         </div>
         <button
           aria-label={`${file.name} 영상 제거`}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full text-(--color-semantic-text-neutral-secondary) transition-colors active:bg-(--color-primitive-gray-100) active:text-(--color-semantic-text-neutral-primary)"
+          className={cn(
+            "flex size-9 shrink-0 items-center justify-center rounded-full text-(--color-semantic-text-neutral-secondary) transition-colors",
+            disabled
+              ? "cursor-not-allowed opacity-60"
+              : "active:bg-(--color-primitive-gray-100) active:text-(--color-semantic-text-neutral-primary)",
+          )}
+          disabled={disabled}
           onClick={onRemove}
           type="button"
         >

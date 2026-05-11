@@ -2,30 +2,15 @@
 
 import Link from "next/link";
 
-import { useState } from "react";
-
 import { ArrowLeft } from "lucide-react";
 
-import {
-  AppBar,
-  Button,
-  Select,
-  SelectContent,
-  SelectField,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui";
+import { AppBar, Button } from "@/shared/ui";
 
 import { formatKoreanDate, parseDateParamOrToday } from "../lib/log-date";
+import { useLogbookCreateForm } from "../model/use-logbook-create-form";
+import { ClimbingCenterSelectInput } from "./create/climbing-center-select-input";
 import { SelectedVideoFile } from "./create/selected-video-file";
 import { VideoUploadField } from "./create/video-upload-field";
-
-const gymOptions = [
-  { value: "theclimb-gangnam", label: "더클라임 강남점" },
-  { value: "theclimb-sinnonhyeon", label: "더클라임 신논현점" },
-  { value: "boulder-friends", label: "볼더프렌즈" },
-];
 
 function BackToLogbookLink() {
   return (
@@ -51,42 +36,43 @@ function LogbookCreateIntro({ selectedLogDate }: { selectedLogDate: Date }) {
   );
 }
 
-function ClimbingGymSelectField() {
-  return (
-    <SelectField label="암장">
-      <Select defaultValue={gymOptions[0].value}>
-        <SelectTrigger aria-label="암장 선택">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {gymOptions.map((gym) => (
-            <SelectItem key={gym.value} value={gym.value}>
-              {gym.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </SelectField>
-  );
-}
-
-function LogbookCreateForm() {
-  const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
+function LogbookCreateForm({ selectedLogDate }: { selectedLogDate: Date }) {
+  const { climbingCenterField, formError, submit, videoField } =
+    useLogbookCreateForm({ selectedLogDate });
 
   return (
-    <section className="mt-8 flex flex-col gap-5">
-      <ClimbingGymSelectField />
-      <VideoUploadField onVideoSelect={setSelectedVideo} />
-      {selectedVideo ? (
+    <form className="mt-8 flex flex-col gap-5" onSubmit={submit.onSubmit}>
+      <ClimbingCenterSelectInput {...climbingCenterField} />
+      <VideoUploadField
+        disabled={videoField.disabled}
+        onVideoSelect={videoField.onSelect}
+      />
+      {videoField.file ? (
         <SelectedVideoFile
-          file={selectedVideo}
-          onRemove={() => setSelectedVideo(null)}
+          disabled={videoField.disabled}
+          file={videoField.file}
+          onRemove={videoField.onRemove}
         />
       ) : null}
-      <Button raised shape="pill" size="lg" type="button" width="full">
-        저장하기
+      {formError ? (
+        <p
+          className="text-sm leading-5 font-medium text-(--color-semantic-status-error-fg)"
+          role="alert"
+        >
+          {formError}
+        </p>
+      ) : null}
+      <Button
+        disabled={!submit.canSubmit}
+        raised
+        shape="pill"
+        size="lg"
+        type="submit"
+        width="full"
+      >
+        {submit.isSubmitting ? "저장 중" : "저장하기"}
       </Button>
-    </section>
+    </form>
   );
 }
 
@@ -111,7 +97,7 @@ export function LogbookCreatePage({
         </div>
         <div className="mx-auto min-h-0 w-full max-w-120 flex-1 overflow-y-auto px-4 pt-8 pb-10">
           <LogbookCreateIntro selectedLogDate={selectedLogDate} />
-          <LogbookCreateForm />
+          <LogbookCreateForm selectedLogDate={selectedLogDate} />
         </div>
       </div>
     </main>
