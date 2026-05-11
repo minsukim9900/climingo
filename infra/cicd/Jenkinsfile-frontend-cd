@@ -13,7 +13,7 @@ pipeline {
         IMAGE_NAME               = 'climingo-frontend'
         IMAGE_TAG                = "${env.BUILD_NUMBER}"
 
-        ENV_CREDENTIAL_ID        = 'climingo-frontend-env'
+        ENV_CREDENTIAL_ID        = 'climingo-frontend-prod-env'
         NETWORK_NAME             = 'climingo-network'
         JENKINS_HOST_HOME        = '/var/lib/docker/volumes/infra_jenkins_home/_data'
     }
