@@ -64,6 +64,8 @@ services:
     depends_on:
       minio:
         condition: service_started
+      postgres:
+        condition: service_healthy
     env_file:
       - .env
     environment:
@@ -93,9 +95,6 @@ services:
       NLF_DEVICE: ${NLF_DEVICE:-cuda}
       PRESIGNED_URL_EXPIRE_SECONDS: ${PRESIGNED_URL_EXPIRE_SECONDS:-300}
       PIPELINE_WARMUP_ON_STARTUP: ${PIPELINE_WARMUP_ON_STARTUP:-true}
-    depends_on:
-      postgres:
-        condition: service_healthy
     ports:
       - "${HOST_PORT:-8000}:8000"
     volumes:
