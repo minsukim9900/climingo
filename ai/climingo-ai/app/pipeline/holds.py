@@ -11,7 +11,7 @@ from PIL import Image
 
 _YOLO = None
 _EMBEDDER = None
-EMBEDDING_DIM = 768
+EMBEDDING_DIM = 2048
 
 
 def _load_yolo():
@@ -33,10 +33,13 @@ def _load_embedder():
     global _EMBEDDER
     if _EMBEDDER is not None:
         return _EMBEDDER
-    from transformers import AutoModel, AutoProcessor
-    proc = AutoProcessor.from_pretrained("google/siglip-base-patch16-224")
-    model = AutoModel.from_pretrained("google/siglip-base-patch16-224").eval()
-    _EMBEDDER = (proc, model)
+    from torchvision.models import resnet50, ResNet50_Weights
+    weights = ResNet50_Weights.DEFAULT
+    model = resnet50(weights=weights)
+    model.fc = torch.nn.Identity()
+    model.eval()
+    preprocess = weights.transforms()
+    _EMBEDDER = (preprocess, model)
     return _EMBEDDER
 
 
@@ -63,9 +66,9 @@ def embed_holds(image_bgr: np.ndarray, holds: list[dict]) -> np.ndarray:
     if not holds:
         return np.zeros((0, EMBEDDING_DIM), dtype=np.float32)
 
-    proc, model = _load_embedder()
+    preprocess, model = _load_embedder()
     h, w = image_bgr.shape[:2]
-    crops_pil: list[Image.Image] = []
+    tensors: list = []
     for rec in holds:
         x1, y1, x2, y2 = [int(v) for v in rec["bbox"]]
         x1 = max(0, x1); y1 = max(0, y1); x2 = min(w, x2); y2 = min(h, y2)
@@ -74,14 +77,13 @@ def embed_holds(image_bgr: np.ndarray, holds: list[dict]) -> np.ndarray:
         else:
             crop = image_bgr[y1:y2, x1:x2]
         rgb = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)
-        crops_pil.append(Image.fromarray(rgb))
+        tensors.append(preprocess(Image.fromarray(rgb)))
 
     embs = []
     BATCH = 16
-    for i in range(0, len(crops_pil), BATCH):
-        batch = crops_pil[i:i + BATCH]
-        inputs = proc(images=batch, return_tensors="pt")
-        feats = model.get_image_features(**inputs)
+    for i in range(0, len(tensors), BATCH):
+        batch = torch.stack(tensors[i:i + BATCH])
+        feats = model(batch)
         feats = F.normalize(feats, dim=-1)
         embs.append(feats.cpu().numpy().astype(np.float32))
     return np.vstack(embs)
