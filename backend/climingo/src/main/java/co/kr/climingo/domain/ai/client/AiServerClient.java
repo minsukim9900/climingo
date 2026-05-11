@@ -2,6 +2,7 @@ package co.kr.climingo.domain.ai.client;
 
 import co.kr.climingo.domain.ai.constants.AiApiEndpoint;
 import co.kr.climingo.domain.ai.dto.request.BodyEmbeddingRequest;
+import co.kr.climingo.domain.ai.dto.request.ProblemEmbeddingRequest;
 import co.kr.climingo.domain.ai.dto.request.WallEmbeddingRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +52,22 @@ public class AiServerClient {
 
         log.info("AI wall embedding request url={}", url);
         log.info("AI wall embedding request body={}", body);
+
+        restClient.post()
+                .uri(url)
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    public void requestProblemEmbedding(ProblemEmbeddingRequest request) {
+        String url = AiApiEndpoint.PROBLEM_EMBEDDING.getUrl(aiBaseUrl);
+        String body = toJson(request);
+
+        log.info("AI problem embedding request url={}", url);
+        log.info("AI problem embedding request body={}", body);
 
         restClient.post()
                 .uri(url)
