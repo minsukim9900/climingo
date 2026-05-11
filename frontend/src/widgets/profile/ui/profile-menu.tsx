@@ -1,26 +1,46 @@
-import { ShieldCheck } from "lucide-react";
+import { Headphones, LogOut, ShieldCheck } from "lucide-react";
 
 import { ListItem } from "@/shared/ui";
 
 interface ProfileMenuProps {
-  onAdminClick: () => void;
+  onLogout?: () => void;
+  onContactClick?: () => void;
+  onAdminClick?: () => void;
 }
 
-export function ProfileMenu({ onAdminClick }: ProfileMenuProps) {
+export function ProfileMenu({
+  onLogout,
+  onContactClick,
+  onAdminClick,
+}: ProfileMenuProps) {
   return (
-    <section className="mt-8 space-y-3">
-      <AdminPageListItem onClick={onAdminClick} />
+    <section className="space-y-3">
+      <h2 className="px-2 text-xl leading-7 font-medium text-[#191c1d]">
+        계정 설정
+      </h2>
+      <div className="space-y-4">
+        <ListItem
+          leading={<LogOut className="size-[18px] text-[#dc2626]" />}
+          title="로그아웃"
+          className="text-[#dc2626]"
+          withChevron={false}
+          onClick={onLogout}
+        />
+        <ListItem
+          leading={<Headphones className="size-[18px]" />}
+          title="문의하기"
+          withChevron={false}
+          onClick={onContactClick}
+        />
+        {onAdminClick && (
+          <ListItem
+            leading={<ShieldCheck className="size-[18px]" />}
+            title="관리자 페이지"
+            description="암장, 벽 사진, 루트 TOP 이미지를 등록합니다"
+            onClick={onAdminClick}
+          />
+        )}
+      </div>
     </section>
-  );
-}
-
-function AdminPageListItem({ onClick }: { onClick: () => void }) {
-  return (
-    <ListItem
-      description="암장, 벽 사진, 루트 TOP 이미지를 등록합니다"
-      leading={<ShieldCheck className="size-5" />}
-      onClick={onClick}
-      title="관리자 페이지"
-    />
   );
 }
