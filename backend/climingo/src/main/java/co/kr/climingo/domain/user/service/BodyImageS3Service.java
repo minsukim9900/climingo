@@ -14,6 +14,9 @@ import co.kr.climingo.s3.util.CdnUrlGenerator;
 import co.kr.climingo.s3.util.S3ObjectKeyGenerator;
 import co.kr.climingo.s3.util.S3PutObjectPresignRequestFactory;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
@@ -21,6 +24,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
 
 import static co.kr.climingo.s3.util.ImageFileValidator.validateFileSize;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BodyImageS3Service {
@@ -33,10 +37,16 @@ public class BodyImageS3Service {
     private final S3ObjectKeyGenerator objectKeyGenerator;
     private final CdnUrlGenerator cdnUrlGenerator;
 
+    @Qualifier("applicationTaskExecutor")
+    private final TaskExecutor taskExecutor;
+
     public void completeBodyImageUpload(Long userId, CompleteBodyImageUploadRequest request) {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new GlobalException(ErrorCode.USER_NOT_FOUND));
+
+        user.updateBodyObjectKey(request.objectKey());
+        userRepository.flush();
 
         BodyEmbeddingRequest embeddingRequest = BodyEmbeddingRequest.of(
                 userId,
@@ -46,8 +56,13 @@ public class BodyImageS3Service {
                 request.objectKey()
         );
 
-//        aiServerClient.requestBodyEmbedding(embeddingRequest); // TODO: 체형 임베딩 추출 api 구현 후 활성화
-        aiServerClient.requestHealthCheck(); // TODO: 체형 임베딩 추출 api 구현 후 제거
+        taskExecutor.execute(() -> {
+            try {
+                aiServerClient.requestBodyEmbedding(embeddingRequest);
+            } catch (Exception e) {
+                log.warn("사용자 바디 이미지 임베딩 AI 서버 요청 실패. userId={}", userId, e);
+            }
+        });
     }
 
     public IssueBodyImagePresignedUrlResponse createPresignedUrl(Long userId, IssueBodyImagePresignedUrlRequest request) {
