@@ -11,10 +11,10 @@ from app.core.config import get_settings
 
 
 def _require_url() -> str:
-    url = get_settings().pgvector_url
+    url = get_settings().database_url
     if not url:
         raise RuntimeError(
-            "PGVECTOR_URL is empty. Set the environment variable to "
+            "DATABASE_URL is empty. Set the environment variable to "
             "postgresql+psycopg://user:password@host:5432/database"
         )
     return url
