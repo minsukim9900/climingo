@@ -15,14 +15,16 @@ export function ProfileMenu({
 }: ProfileMenuProps) {
   return (
     <section className="space-y-3">
-      <h2 className="px-2 text-xl leading-7 font-medium text-[#191c1d]">
+      <h2 className="px-2 text-xl leading-7 font-medium text-(--color-semantic-text-neutral-primary)">
         계정 설정
       </h2>
       <div className="space-y-4">
         <ListItem
-          leading={<LogOut className="size-[18px] text-[#dc2626]" />}
+          leading={
+            <LogOut className="size-[18px] text-(--color-semantic-status-error-base)" />
+          }
           title="로그아웃"
-          className="text-[#dc2626]"
+          className="text-(--color-semantic-status-error-base)"
           withChevron={false}
           onClick={onLogout}
         />

@@ -21,24 +21,24 @@ export function ProfileBodyAnalysisSection({
 }: ProfileBodyAnalysisSectionProps) {
   return (
     <section className="space-y-3">
-      <h2 className="text-lg leading-7 font-medium text-[#191c1d]">
+      <h2 className="text-lg leading-7 font-medium text-(--color-semantic-text-neutral-primary)">
         체형 분석 다시하기
       </h2>
 
       {hasAnalysis && (
         <div className="flex items-center gap-1">
-          <CircleCheck className="size-[15px] text-[#88ab58]" />
-          <span className="text-xs leading-4 font-medium text-[#88ab58]">
+          <CircleCheck className="size-[15px] text-(--color-semantic-icon-status-success)" />
+          <span className="text-xs leading-4 font-medium text-(--color-semantic-icon-status-success)">
             체형 분석 이 존재해요!
           </span>
         </div>
       )}
 
-      <p className="text-base leading-6 font-medium whitespace-pre-line text-[#5b5e66]">
+      <p className="text-base leading-6 font-medium whitespace-pre-line text-(--color-semantic-text-neutral-secondary)">
         {bodyAnalysisInstructions}
       </p>
 
-      <div className="relative flex h-[293px] w-full items-center justify-center overflow-hidden rounded-[32px] border-2 border-dashed border-[#bdc9d7] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+      <div className="relative flex h-[293px] w-full items-center justify-center overflow-hidden rounded-[32px] border-2 border-dashed border-(--color-semantic-border-neutral-strong) bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
         <Image
           alt=""
           aria-hidden="true"
