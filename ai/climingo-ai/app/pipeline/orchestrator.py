@@ -117,7 +117,7 @@ def run_pipeline_v3(
     min_dwell_frames = max(1, int(round(dwell_sec / sec_per_frame)))
     fids_sorted = sorted(hand_per_fid.keys())
     smoothed_hands = _smooth_hand_occlusion(hand_per_fid, fids_sorted,
-                                              max_smooth_frames=3)
+                                              max_smooth_frames=1)
 
     dwell_results: list[dict] = []
     for c in candidates:
@@ -348,7 +348,7 @@ def _bbox_center(bbox):
     return ((x1 + x2) * 0.5, (y1 + y2) * 0.5)
 
 
-def _in_bbox(xy, bbox, margin: float = 50.0):
+def _in_bbox(xy, bbox, margin: float = 20.0):
     x, y = xy[0], xy[1]
     x1, y1, x2, y2 = bbox
     return (x1 - margin) <= x <= (x2 + margin) and (y1 - margin) <= y <= (y2 + margin)

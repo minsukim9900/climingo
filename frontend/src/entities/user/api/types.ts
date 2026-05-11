@@ -19,6 +19,8 @@ export type UserStatisticsResponse = {
 
 export type UserProfileResponse = {
   nickname: string;
+  email: string;
+  profileImageUrl: string | null;
   gender: UserGender | null;
   height: number | null;
   weight: number | null;
@@ -31,13 +33,13 @@ export type UpdateNicknameRequest = {
 };
 
 export type UpdateHeightRequest = {
-  height: string;
+  height: number;
 };
 
 export type UpdateWeightRequest = {
-  weight: string;
+  weight: number;
 };
 
 export type UpdateReachRequest = {
-  reach: string;
+  reach: number;
 };
