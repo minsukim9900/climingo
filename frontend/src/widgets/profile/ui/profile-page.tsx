@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
+import { useLogout } from "@/features/auth";
 import { userQueries } from "@/entities/user";
 
 import { ProfileBodyAnalysisSection } from "./profile-body-analysis-section";
@@ -16,6 +17,7 @@ import { ProfileStatEditSheet, type StatField } from "./profile-stat-edit-sheet"
 export function ProfilePage() {
   const router = useRouter();
   const { data: user } = useQuery(userQueries.me());
+  const { mutate: logout } = useLogout();
 
   const [openSheet, setOpenSheet] = useState<
     "nickname" | StatField | null
@@ -37,7 +39,10 @@ export function ProfilePage() {
           onReachEdit={() => setOpenSheet("reach")}
         />
         <ProfileBodyAnalysisSection />
-        <ProfileMenu onAdminClick={() => router.push("/admin/centers")} />
+        <ProfileMenu
+          onLogout={() => logout()}
+          onAdminClick={() => router.push("/admin/centers")}
+        />
       </div>
 
       <ProfileNicknameEditSheet
