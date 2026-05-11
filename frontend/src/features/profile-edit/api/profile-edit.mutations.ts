@@ -1,3 +1,5 @@
+import { mutationOptions } from "@tanstack/react-query";
+
 import {
   updateHeight,
   updateNickname,
@@ -6,8 +8,8 @@ import {
 } from "./update-profile-fields";
 
 export const profileEditMutations = {
-  updateNickname: () => ({ mutationFn: updateNickname }),
-  updateHeight: () => ({ mutationFn: updateHeight }),
-  updateWeight: () => ({ mutationFn: updateWeight }),
-  updateReach: () => ({ mutationFn: updateReach }),
+  updateNickname: () => mutationOptions({ mutationFn: updateNickname }),
+  updateHeight: () => mutationOptions({ mutationFn: updateHeight }),
+  updateWeight: () => mutationOptions({ mutationFn: updateWeight }),
+  updateReach: () => mutationOptions({ mutationFn: updateReach }),
 };

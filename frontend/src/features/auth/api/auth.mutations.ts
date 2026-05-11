@@ -1,5 +1,7 @@
+import { mutationOptions } from "@tanstack/react-query";
+
 import { logout } from "./logout";
 
 export const authMutations = {
-  logout: () => ({ mutationFn: logout }),
+  logout: () => mutationOptions({ mutationFn: logout }),
 };
