@@ -8,7 +8,6 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
       <div className="flex h-full w-full max-w-172.5 flex-col overflow-hidden bg-(--color-semantic-surface-container-subtle)">
         <div className="mx-auto w-full max-w-120 shrink-0">
           <AppBar
-            leading={<Avatar size="sm" />}
             title={<Logo height={28} width={71} />}
           />
         </div>
