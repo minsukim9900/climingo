@@ -1,12 +1,14 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { useEffect, useState } from "react";
 
+import type { ClimbingCenter } from "@/entities/climbing-center";
+import { climbingCenterQueries } from "@/entities/climbing-center";
 import { Button } from "@/shared/ui";
 
-import type { ClimbingGymOption } from "../model/climbing-gyms";
 import { ClimbingGymSelectInput } from "./climbing-gym-select-input";
 import {
   type SelectedWallImage,
@@ -15,9 +17,8 @@ import {
 
 export function RouteImageUploadForm() {
   const router = useRouter();
-  const [selectedGym, setSelectedGym] = useState<ClimbingGymOption | null>(
-    null,
-  );
+  const { data: climbingCenters } = useQuery(climbingCenterQueries.list());
+  const [selectedGym, setSelectedGym] = useState<ClimbingCenter | null>(null);
   const [selectedWallImage, setSelectedWallImage] =
     useState<SelectedWallImage | null>(null);
   const canFindTop = selectedGym !== null && selectedWallImage !== null;
@@ -41,13 +42,14 @@ export function RouteImageUploadForm() {
       return;
     }
 
-    router.push(`/route-finding/walls/${selectedGym.wallId}`);
+    router.push(`/route-finding/walls/${selectedGym.climbingCenterId}`);
   };
 
   return (
     <div className="mt-8 space-y-4">
       <div className="w-full rounded-3xl bg-(--color-semantic-surface-container-muted) p-4">
         <ClimbingGymSelectInput
+          options={climbingCenters ?? []}
           selectedGym={selectedGym}
           onGymSelect={setSelectedGym}
         />

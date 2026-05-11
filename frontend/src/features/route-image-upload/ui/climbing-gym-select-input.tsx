@@ -9,39 +9,36 @@ import {
   useState,
 } from "react";
 
+import type { ClimbingCenter } from "@/entities/climbing-center";
 import { cn } from "@/shared/lib/cn";
 import { Input } from "@/shared/ui";
 
 import { matchKoreanSearch } from "../lib/match-korean-search";
-import {
-  climbingGymOptions,
-  type ClimbingGymOption,
-} from "../model/climbing-gyms";
 
 interface ClimbingGymSelectInputProps {
-  onGymSelect: (gym: ClimbingGymOption | null) => void;
-  selectedGym: ClimbingGymOption | null;
+  options: ClimbingCenter[];
+  onGymSelect: (gym: ClimbingCenter | null) => void;
+  selectedGym: ClimbingCenter | null;
 }
 
-function getFilteredGyms(searchText: string) {
-  return climbingGymOptions.filter((gym) =>
-    matchKoreanSearch(gym.label, searchText),
-  );
+function getFilteredGyms(options: ClimbingCenter[], searchText: string) {
+  return options.filter((gym) => matchKoreanSearch(gym.name, searchText));
 }
 
-function normalizeGymLabel(label: string) {
-  return label.toLowerCase().replace(/\s+/g, "");
+function normalizeGymName(name: string) {
+  return name.toLowerCase().replace(/\s+/g, "");
 }
 
-function findExactMatchedGym(searchText: string) {
-  const normalizedSearchText = normalizeGymLabel(searchText);
+function findExactMatchedGym(options: ClimbingCenter[], searchText: string) {
+  const normalizedSearchText = normalizeGymName(searchText);
 
-  return climbingGymOptions.find(
-    (gym) => normalizeGymLabel(gym.label) === normalizedSearchText,
+  return options.find(
+    (gym) => normalizeGymName(gym.name) === normalizedSearchText,
   );
 }
 
 export function ClimbingGymSelectInput({
+  options,
   onGymSelect,
   selectedGym,
 }: ClimbingGymSelectInputProps) {
@@ -49,24 +46,24 @@ export function ClimbingGymSelectInput({
   const [searchText, setSearchText] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [activeGymIndex, setActiveGymIndex] = useState(0);
-  const filteredGyms = getFilteredGyms(searchText);
+  const filteredGyms = getFilteredGyms(options, searchText);
   const hasNoResult = isOpen && filteredGyms.length === 0;
   const shouldShowOptions = isOpen && filteredGyms.length > 0;
   const activeGym = filteredGyms[activeGymIndex] ?? filteredGyms[0];
   const activeGymOptionId =
     shouldShowOptions && activeGym
-      ? `${listboxId}-option-${activeGym.value}`
+      ? `${listboxId}-option-${activeGym.climbingCenterId}`
       : undefined;
 
-  const selectGym = (gym: ClimbingGymOption) => {
+  const selectGym = (gym: ClimbingCenter) => {
     onGymSelect(gym);
-    setSearchText(gym.label);
+    setSearchText(gym.name);
     setIsOpen(false);
     setActiveGymIndex(0);
   };
 
   const selectExactMatchedGym = () => {
-    const exactMatchedGym = findExactMatchedGym(searchText);
+    const exactMatchedGym = findExactMatchedGym(options, searchText);
 
     if (exactMatchedGym) {
       selectGym(exactMatchedGym);
@@ -141,9 +138,9 @@ export function ClimbingGymSelectInput({
   return (
     <div className="relative text-left">
       <input
-        name="climbingGymId"
+        name="climbingCenterId"
         type="hidden"
-        value={selectedGym?.value ?? ""}
+        value={selectedGym?.climbingCenterId ?? ""}
       />
       <Input
         aria-activedescendant={activeGymOptionId}
@@ -171,12 +168,13 @@ export function ClimbingGymSelectInput({
           role="listbox"
         >
           {filteredGyms.map((gym, index) => {
-            const isSelected = gym.value === selectedGym?.value;
+            const isSelected =
+              gym.climbingCenterId === selectedGym?.climbingCenterId;
             const isActive = index === activeGymIndex;
 
             return (
               <li
-                key={gym.value}
+                key={gym.climbingCenterId}
                 aria-selected={isSelected}
                 className={cn(
                   "w-full cursor-pointer rounded-xl px-4 py-3 text-base leading-6 text-(--color-semantic-text-neutral-primary)",
@@ -184,13 +182,13 @@ export function ClimbingGymSelectInput({
                     ? "bg-(--color-component-select-content-background-selected)"
                     : "active:bg-(--color-component-select-content-background-pressed)",
                 )}
-                id={`${listboxId}-option-${gym.value}`}
+                id={`${listboxId}-option-${gym.climbingCenterId}`}
                 onClick={() => selectGym(gym)}
                 onMouseDown={handleOptionMouseDown}
                 onMouseEnter={() => setActiveGymIndex(index)}
                 role="option"
               >
-                {gym.label}
+                {gym.name}
               </li>
             );
           })}
