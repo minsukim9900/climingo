@@ -29,6 +29,7 @@ export const backendEndpoints = {
   wallProblems: {
     presignedUrl: "/walls/problems/presigned-url",
   },
+  climbingCenters: "/climbing-center",
   test: "/test",
 } as const;
 
