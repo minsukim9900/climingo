@@ -233,6 +233,9 @@
   --color-component-calendar-day-activity5-text: var(
     --color-semantic-text-on-brand-primary
   );
+  --color-component-calendar-day-disabled-background: var(
+    --color-semantic-surface-container-muted
+  );
   --color-component-calendar-day-today-dot: var(--color-primitive-white);
   --color-component-tag-default-background: var(
     --color-semantic-surface-container-subtle
