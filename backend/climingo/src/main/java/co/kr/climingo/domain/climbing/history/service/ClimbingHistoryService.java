@@ -37,12 +37,15 @@ public class ClimbingHistoryService {
     ) {
         LocalDate requestDate = createDate(year, month, day);
 
-        validateToday(requestDate);
+        validateNotFutureDate(requestDate);
 
         List<UserProblem> dailyUserProblems = userProblemRepository
                 .findByUserIdAndCompletedDateOrderByIdAsc(userId, requestDate);
 
-        int monthlyTotalCount = calculateCurrentMonthlyVideoTotalCount(userId);
+        int monthlyTotalCount = calculateMonthlyVideoTotalCount(
+                userId,
+                requestDate
+        );
 
         Map<Long, List<ProblemTypeMapping>> mappingsByProblemId =
                 fetchMappingsByProblemId(dailyUserProblems);
@@ -111,13 +114,16 @@ public class ClimbingHistoryService {
                 .toList();
     }
 
-    private int calculateCurrentMonthlyVideoTotalCount(Long userId) {
-        YearMonth currentMonth = YearMonth.now();
+    private int calculateMonthlyVideoTotalCount(
+            Long userId,
+            LocalDate requestDate
+    ) {
+        YearMonth requestMonth = YearMonth.from(requestDate);
 
         return (int) userProblemRepository.countByUserIdAndCompletedDateBetween(
                 userId,
-                currentMonth.atDay(1),
-                currentMonth.atEndOfMonth()
+                requestMonth.atDay(1),
+                requestMonth.atEndOfMonth()
         );
     }
 
@@ -179,10 +185,10 @@ public class ClimbingHistoryService {
         }
     }
 
-    private void validateToday(LocalDate requestDate) {
+    private void validateNotFutureDate(LocalDate requestDate) {
         LocalDate today = LocalDate.now();
 
-        if (!requestDate.equals(today)) {
+        if (requestDate.isAfter(today)) {
             throw new GlobalException(ErrorCode.INVALID_REQUEST);
         }
     }
