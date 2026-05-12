@@ -2,25 +2,25 @@
 
 import { useRouter } from "next/navigation";
 
+import { useQuery } from "@tanstack/react-query";
 import { startTransition, useState } from "react";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+import {
+  logbookQueries,
+  type MonthlyLogbookActivity,
+} from "@/entities/logbook";
 import { cn } from "@/shared/lib/cn";
 import { CalendarDay, IconButton } from "@/shared/ui";
 
 import {
-  emptyMonthlyActivity,
-  initialVisibleMonth,
-  monthlyActivities,
-  weekdays,
-} from "../model/activity-history";
-import {
   getCalendarCells,
-  getMonthKey,
   getShiftedMonth,
   isSameMonth,
 } from "../lib/calendar";
+import { getDateParam } from "../lib/log-date";
+import { initialVisibleMonth, weekdays } from "../model/activity-history";
 
 const activityLegendColors = [
   "bg-(--color-component-calendar-day-activity0-background)",
@@ -31,16 +31,22 @@ const activityLegendColors = [
   "bg-(--color-component-calendar-day-activity5-background)",
 ];
 
-function getDateParam(month: Date, day: number) {
-  return `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-}
+const emptyMonthlyActivity: MonthlyLogbookActivity = {
+  byDay: {},
+  totalDays: 0,
+};
 
 export function ActivityHeatmapCard() {
   const router = useRouter();
   const [visibleMonth, setVisibleMonth] = useState(initialVisibleMonth);
   const today = new Date();
-  const monthlyActivity =
-    monthlyActivities[getMonthKey(visibleMonth)] ?? emptyMonthlyActivity;
+  const monthQuery = {
+    month: visibleMonth.getMonth() + 1,
+    year: visibleMonth.getFullYear(),
+  };
+  const { data: monthlyActivity = emptyMonthlyActivity } = useQuery(
+    logbookQueries.monthly(monthQuery),
+  );
   const calendarCells = getCalendarCells(visibleMonth);
 
   const moveMonth = (offset: number) => {
@@ -51,8 +57,13 @@ export function ActivityHeatmapCard() {
     });
   };
 
-  const openLogCreatePage = (day: number) => {
+  const openLogbookDatePage = (day: number, activityLevel: number) => {
     const dateParam = getDateParam(visibleMonth, day);
+
+    if (activityLevel >= 1) {
+      router.push(`/logbook/${dateParam}`);
+      return;
+    }
 
     router.push(`/logbook/new?date=${dateParam}`);
   };
@@ -97,13 +108,16 @@ export function ActivityHeatmapCard() {
           }
 
           const activityLevel = monthlyActivity.byDay[day] ?? 0;
+          const dateActionLabel =
+            activityLevel >= 1 ? "일지 조회하기" : "일지 등록하기";
+
           return (
             <div key={day} className="flex justify-center">
               <CalendarDay
                 activityLevel={activityLevel}
-                aria-label={`${visibleMonth.getFullYear()}년 ${visibleMonth.getMonth() + 1}월 ${day}일 일지 등록하기`}
+                aria-label={`${visibleMonth.getFullYear()}년 ${visibleMonth.getMonth() + 1}월 ${day}일 ${dateActionLabel}`}
                 day={day}
-                onClick={() => openLogCreatePage(day)}
+                onClick={() => openLogbookDatePage(day, activityLevel)}
                 today={
                   isSameMonth(visibleMonth, today) && day === today.getDate()
                 }
