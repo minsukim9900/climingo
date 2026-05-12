@@ -35,4 +35,21 @@ public interface UserProblemRepository extends JpaRepository<UserProblem, Long>,
             LocalDate from,
             LocalDate to
     );
+
+    List<UserProblem> findByUserIdAndCompletedDateOrderByIdAsc(
+            Long userId,
+            LocalDate completedDate
+    );
+
+    List<UserProblem> findByUserIdAndCompletedDateBetweenOrderByCompletedDateAscIdAsc(
+            Long userId,
+            LocalDate from,
+            LocalDate to
+    );
+
+    long countByUserIdAndCompletedDateBetween(
+            Long userId,
+            LocalDate from,
+            LocalDate to
+    );
 }

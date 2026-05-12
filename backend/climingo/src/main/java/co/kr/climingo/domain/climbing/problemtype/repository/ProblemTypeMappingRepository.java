@@ -8,4 +8,6 @@ import java.util.List;
 public interface ProblemTypeMappingRepository extends JpaRepository<ProblemTypeMapping, Long> {
 
     List<ProblemTypeMapping> findByProblemId(Long problemId);
+
+    List<ProblemTypeMapping> findByProblemIdIn(List<Long> problemIds);
 }

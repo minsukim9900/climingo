@@ -96,12 +96,13 @@ class UserStatisticsControllerTest {
         }
 
         @Test
-        @DisplayName("미인증 요청이면 OAuth2 로그인 페이지로 리다이렉트된다 (302)")
-        void givenUnauthenticatedRequest_whenGetStatistics_thenReturns302() throws Exception {
+        @DisplayName("미인증 요청이면 401 Unauthorized와 에러 응답을 반환한다")
+        void givenUnauthenticatedRequest_whenGetStatistics_thenReturns401() throws Exception {
 
             // when & then
             mockMvc.perform(get("/users/me/statistics"))
-                    .andExpect(status().is3xxRedirection());
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.statusCode").value(401));
         }
     }
 }
