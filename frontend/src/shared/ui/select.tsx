@@ -20,7 +20,7 @@ const selectFieldMessageError = "text-(--color-component-input-error)";
 const selectFieldLabel =
   "text-(--color-semantic-text-neutral-primary) [font-family:var(--font-select-label)] [font-weight:var(--font-weight-select-label)] text-(length:--text-select-label) leading-(--leading-select-label)";
 const selectFieldMessage =
-  "[font-family:var(--font-select-helper)] [font-weight:var(--font-weight-select-helper)] text-(length:--text-select-helper) leading-(--leading-select-helper)";
+  "absolute top-full left-0 mt-1.5 [font-family:var(--font-select-helper)] [font-weight:var(--font-weight-select-helper)] text-(length:--text-select-helper) leading-(--leading-select-helper)";
 
 export function Select({
   ...props
@@ -111,7 +111,10 @@ export function SelectField({
   const message = error ?? helperText;
 
   return (
-    <div className={cn("flex w-full flex-col gap-1.5", className)} {...props}>
+    <div
+      className={cn("relative flex w-full flex-col gap-1.5", className)}
+      {...props}
+    >
       {label ? <div className={selectFieldLabel}>{label}</div> : null}
       {children}
       {message ? (

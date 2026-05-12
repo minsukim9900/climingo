@@ -29,10 +29,22 @@ const bottomNavStates = [
   { path: "/profile", activeKey: "profile", appBarTitle: "내 정보" },
 ];
 
+function isLogbookDatePath(pathname: string) {
+  return /^\/logbook\/\d{4}-\d{2}-\d{2}$/.test(pathname);
+}
+
 function getBottomNavState(pathname: string) {
   if (pathname === "/") {
     return {
       activeKey: "home",
+      appBarTitle: <Logo height={57} preload width={90} />,
+      titleAlign: "center" as const,
+    };
+  }
+
+  if (isLogbookDatePath(pathname)) {
+    return {
+      activeKey: "logbook",
       appBarTitle: <Logo height={57} preload width={90} />,
       titleAlign: "center" as const,
     };
@@ -50,6 +62,14 @@ function getBottomNavState(pathname: string) {
 }
 
 function getAppBarLeading(pathname: string) {
+  if (isLogbookDatePath(pathname)) {
+    return (
+      <Link aria-label="등반 일지로 돌아가기" href="/logbook">
+        <ArrowLeft className="size-5" />
+      </Link>
+    );
+  }
+
   if (
     pathname.startsWith("/route-finding/walls") ||
     pathname.startsWith("/route-finding/videos")

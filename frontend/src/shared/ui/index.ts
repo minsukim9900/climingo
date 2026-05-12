@@ -26,6 +26,11 @@ export { Input, type InputProps } from "./input";
 export { ListItem, type ListItemProps } from "./list-item";
 export { Logo, type LogoProps } from "./logo";
 export {
+  SearchSelect,
+  type SearchSelectOption,
+  type SearchSelectProps,
+} from "./search-select";
+export {
   Select,
   SelectContent,
   SelectField,

@@ -22,6 +22,13 @@ export const backendEndpoints = {
   users: {
     aiChatStream: "/users/ai-chat/stream",
   },
+  climbingCenter: {
+    list: "/climbing-center",
+  },
+  videos: {
+    presignedUrl: "/videos/presigned-url",
+    uploadsComplete: "/videos/uploads/complete",
+  },
   walls: {
     presignedUrl: "/walls/presigned-url",
     searchImagePresignedUrl: "/walls/search-image/presigned-url",
