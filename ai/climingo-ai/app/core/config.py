@@ -104,6 +104,14 @@ class Settings(BaseSettings):
     pipeline_sample_fps: float = Field(default=2.0, validation_alias="PIPELINE_SAMPLE_FPS")
     pipeline_min_video_sec: float = Field(default=5.0, validation_alias="PIPELINE_MIN_VIDEO_SEC")
 
+    @property
+    def psycopg_database_url(self) -> str:
+        return (
+            self.database_url
+            .replace("postgresql+psycopg://", "postgresql://", 1)
+            .replace("postgresql+psycopg2://", "postgresql://", 1)
+        )
+
 
 @lru_cache
 def get_settings() -> Settings:
