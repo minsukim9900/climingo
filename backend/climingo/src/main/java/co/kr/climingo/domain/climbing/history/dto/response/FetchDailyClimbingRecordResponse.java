@@ -4,14 +4,12 @@ import java.util.List;
 
 public record FetchDailyClimbingRecordResponse(
         int monthlyTotalCount,
-        List<UserVideoResponse> videos,
-        List<ProblemResponse> problems
+        List<UserVideoResponse> videos
 ) {
     public static FetchDailyClimbingRecordResponse of(
             int monthlyTotalCount,
-            List<UserVideoResponse> videos,
-            List<ProblemResponse> problems
+            List<UserVideoResponse> videos
     ) {
-        return new FetchDailyClimbingRecordResponse(monthlyTotalCount, videos, problems);
+        return new FetchDailyClimbingRecordResponse(monthlyTotalCount, videos);
     }
 }
