@@ -1,22 +1,24 @@
 package co.kr.climingo.domain.climbing.history.service;
 
-import co.kr.climingo.domain.climbing.history.dto.response.*;
-import co.kr.climingo.domain.climbing.history.entity.ProblemStatus;
+import co.kr.climingo.common.exception.ErrorCode;
+import co.kr.climingo.common.exception.GlobalException;
+import co.kr.climingo.domain.climbing.history.dto.response.DailyCountResponse;
+import co.kr.climingo.domain.climbing.history.dto.response.FetchDailyClimbingRecordResponse;
+import co.kr.climingo.domain.climbing.history.dto.response.FetchMonthlyClimbingRecordResponse;
+import co.kr.climingo.domain.climbing.history.dto.response.UserVideoResponse;
 import co.kr.climingo.domain.climbing.history.entity.UserProblem;
-import co.kr.climingo.domain.climbing.history.repository.UserProblemCountRepository;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemRepository;
+import co.kr.climingo.domain.climbing.problemtype.entity.ProblemTypeMapping;
 import co.kr.climingo.domain.climbing.problemtype.repository.ProblemTypeMappingRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DateTimeException;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.YearMonth;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -24,10 +26,7 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class ClimbingHistoryService {
 
-    private final Integer BATCH_START_HOUR = 2;
-
     private final UserProblemRepository userProblemRepository;
-    private final UserProblemCountRepository userProblemCountRepository;
     private final ProblemTypeMappingRepository problemTypeMappingRepository;
 
     public FetchDailyClimbingRecordResponse fetchDailyClimbingRecord(
@@ -36,109 +35,155 @@ public class ClimbingHistoryService {
             int month,
             int day
     ) {
-        LocalDate date = LocalDate.of(year, month, day);
+        LocalDate requestDate = createDate(year, month, day);
+
+        validateToday(requestDate);
 
         List<UserProblem> dailyUserProblems = userProblemRepository
-                .findByUserIdAndStatusAndCompletedDate(
-                        userId,
-                        ProblemStatus.SUCCESS,
-                        date
-                );
+                .findByUserIdAndCompletedDateOrderByIdAsc(userId, requestDate);
 
-        int monthlyTotalCount = calculateMonthlyTotalCount(userId, year, month);
+        int monthlyTotalCount = calculateCurrentMonthlyVideoTotalCount(userId);
+
+        Map<Long, List<ProblemTypeMapping>> mappingsByProblemId =
+                fetchMappingsByProblemId(dailyUserProblems);
 
         List<UserVideoResponse> videos = dailyUserProblems.stream()
-                .map(UserVideoResponse::of)
-                .toList();
-
-        List<ProblemResponse> problems = dailyUserProblems.stream()
-                .map(UserProblem::getProblem)
-                .filter(problem -> problem != null)
-                .distinct()
-                .map(problem -> ProblemResponse.of(
-                        problem,
-                        problemTypeMappingRepository.findByProblemId(problem.getId())
+                .map(userProblem -> UserVideoResponse.of(
+                        userProblem,
+                        getMappings(userProblem, mappingsByProblemId)
                 ))
                 .toList();
 
-        return FetchDailyClimbingRecordResponse.of(monthlyTotalCount, videos, problems);
+        return FetchDailyClimbingRecordResponse.of(
+                monthlyTotalCount,
+                videos
+        );
     }
 
-    public FetchMonthlyClimbingRecordResponse fetchMonthlyClimbingRecord(Long userId, int year, int month) {
-        YearMonth yearMonth = YearMonth.of(year, month);
+    public FetchMonthlyClimbingRecordResponse fetchMonthlyClimbingRecord(
+            Long userId,
+            int year,
+            int month
+    ) {
+        YearMonth yearMonth = createYearMonth(year, month);
 
         if (yearMonth.isAfter(YearMonth.now())) {
             return FetchMonthlyClimbingRecordResponse.of(0, List.of());
         }
 
-        List<DailyCountResponse> dailyCounts = fetchDailyCounts(userId, year, month);
+        List<DailyCountResponse> dailyCounts = fetchDailyCounts(userId, yearMonth);
 
         int monthlyTotalCount = dailyCounts.stream()
                 .mapToInt(DailyCountResponse::count)
                 .sum();
 
-        return FetchMonthlyClimbingRecordResponse.of(monthlyTotalCount, dailyCounts);
+        return FetchMonthlyClimbingRecordResponse.of(
+                monthlyTotalCount,
+                dailyCounts
+        );
     }
 
-    private int calculateMonthlyTotalCount(Long userId, int year, int month) {
-        return fetchDailyCounts(userId, year, month).stream()
-                .mapToInt(DailyCountResponse::count)
-                .sum();
-    }
-
-    private List<DailyCountResponse> fetchDailyCounts(Long userId, int year, int month) {
-        YearMonth yearMonth = YearMonth.of(year, month);
-
+    private List<DailyCountResponse> fetchDailyCounts(
+            Long userId,
+            YearMonth yearMonth
+    ) {
         LocalDate startDate = yearMonth.atDay(1);
-        LocalDate endDate = yearMonth.plusMonths(1).atDay(1);
-        LocalDate today = LocalDate.now();
-        LocalDate batchCutoff = getBatchCutoffDate();
+        LocalDate endDate = yearMonth.atEndOfMonth();
 
-        List<DailyCountResponse> dailyCounts = new ArrayList<>();
-
-        if (!batchCutoff.isBefore(startDate)) {
-            LocalDate batchRangeEnd = batchCutoff.isAfter(endDate) ? endDate : batchCutoff;
-
-            userProblemCountRepository
-                    .findByUserIdAndSolvedDateBetween(userId, startDate, batchRangeEnd)
-                    .stream()
-                    .filter(c -> c.getSolvedCount() >= 1)
-                    .map(c -> DailyCountResponse.of(c.getSolvedDate(), c.getSolvedCount()))
-                    .forEach(dailyCounts::add);
-        }
-
-        LocalDate directStart = batchCutoff.plusDays(1);
-        if (!directStart.isAfter(today) && !directStart.isAfter(endDate)) {
-            LocalDate directEnd = today.isAfter(endDate) ? endDate : today;
-
-            userProblemRepository
-                    .findByUserIdAndStatusAndCompletedDateBetween(
-                            userId,
-                            ProblemStatus.SUCCESS,
-                            directStart,
-                            directEnd
-                    )
-                    .stream()
-                    .collect(Collectors.groupingBy(UserProblem::getCompletedDate, Collectors.counting()))
-                    .entrySet().stream()
-                    .filter(e -> e.getValue() >= 1)
-                    .map(e -> DailyCountResponse.of(e.getKey(), e.getValue().intValue()))
-                    .forEach(dailyCounts::add);
-        }
-
-        dailyCounts.sort(Comparator.comparing(DailyCountResponse::date));
-
-        return dailyCounts;
+        return userProblemRepository
+                .findByUserIdAndCompletedDateBetweenOrderByCompletedDateAscIdAsc(
+                        userId,
+                        startDate,
+                        endDate
+                )
+                .stream()
+                .collect(Collectors.groupingBy(
+                        UserProblem::getCompletedDate,
+                        Collectors.counting()
+                ))
+                .entrySet()
+                .stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(entry -> DailyCountResponse.of(
+                        entry.getKey(),
+                        entry.getValue().intValue()
+                ))
+                .toList();
     }
 
-    private LocalDate getBatchCutoffDate() {
-        LocalDateTime now = LocalDateTime.now();
-        LocalTime batchTime = LocalTime.of(BATCH_START_HOUR, 0);
+    private int calculateCurrentMonthlyVideoTotalCount(Long userId) {
+        YearMonth currentMonth = YearMonth.now();
 
-        if (now.toLocalTime().isBefore(batchTime)) {
-            return now.toLocalDate().minusDays(2);
-        } else {
-            return now.toLocalDate().minusDays(1);
+        return (int) userProblemRepository.countByUserIdAndCompletedDateBetween(
+                userId,
+                currentMonth.atDay(1),
+                currentMonth.atEndOfMonth()
+        );
+    }
+
+    private Map<Long, List<ProblemTypeMapping>> fetchMappingsByProblemId(
+            List<UserProblem> userProblems
+    ) {
+        List<Long> problemIds = userProblems.stream()
+                .map(UserProblem::getProblem)
+                .filter(problem -> problem != null)
+                .map(problem -> problem.getId())
+                .distinct()
+                .toList();
+
+        if (problemIds.isEmpty()) {
+            return Map.of();
+        }
+
+        return problemTypeMappingRepository.findByProblemIdIn(problemIds)
+                .stream()
+                .collect(Collectors.groupingBy(
+                        mapping -> mapping.getProblem().getId()
+                ));
+    }
+
+    private List<ProblemTypeMapping> getMappings(
+            UserProblem userProblem,
+            Map<Long, List<ProblemTypeMapping>> mappingsByProblemId
+    ) {
+        if (userProblem.getProblem() == null) {
+            return List.of();
+        }
+
+        return mappingsByProblemId.getOrDefault(
+                userProblem.getProblem().getId(),
+                List.of()
+        );
+    }
+
+    private LocalDate createDate(
+            int year,
+            int month,
+            int day
+    ) {
+        try {
+            return LocalDate.of(year, month, day);
+        } catch (DateTimeException e) {
+            throw new GlobalException(ErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    private YearMonth createYearMonth(
+            int year,
+            int month
+    ) {
+        try {
+            return YearMonth.of(year, month);
+        } catch (DateTimeException e) {
+            throw new GlobalException(ErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    private void validateToday(LocalDate requestDate) {
+        LocalDate today = LocalDate.now();
+
+        if (!requestDate.equals(today)) {
+            throw new GlobalException(ErrorCode.INVALID_REQUEST);
         }
     }
 }
