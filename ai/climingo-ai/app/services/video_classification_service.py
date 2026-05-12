@@ -116,10 +116,9 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
                     f"videoS3Key mismatch up_id={user_problem_id} "
                     f"db={up.video_object_key} req={video_s3_key}"
                 )
+            user_id = up.user_id
+            fallback_problem_id = up.problem_id
             problem_db = load_problems_for_wall(session, wall_match.wall_id)
-
-        user_id = up.user_id
-        fallback_problem_id = up.problem_id
 
         if not problem_db.problems:
             log.warning(f"no problems for wall_id={wall_match.wall_id}")
