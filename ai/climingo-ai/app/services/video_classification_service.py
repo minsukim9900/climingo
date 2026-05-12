@@ -27,6 +27,7 @@ from app.repositories.user_problem_repo import (
     update_success_with_ai_inference,
 )
 from app.services.image_embedding_provider import get_image_embedding_provider
+from app.services.result_notify import notify_classify_result
 from app.services.storage_service import MediaObject, get_storage_service
 
 log = logging.getLogger(__name__)
@@ -115,6 +116,8 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
                     f"videoS3Key mismatch up_id={user_problem_id} "
                     f"db={up.video_object_key} req={video_s3_key}"
                 )
+            user_id = up.user_id
+            fallback_problem_id = up.problem_id
             problem_db = load_problems_for_wall(session, wall_match.wall_id)
 
         if not problem_db.problems:
@@ -151,6 +154,9 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
             else:
                 mark_fail(session, user_problem_id, completed_on=today)
 
+        notify_problem_id = ai_problem_id if ai_problem_id is not None else fallback_problem_id
+        notify_classify_result(user_id, notify_problem_id or 0, external)
+
         log.info(
             f"classify done up_id={user_problem_id} wallId={wall_match.wall_id} "
             f"problemId={ai_problem_id} level={final.get('problemLevel')} status={external}"
@@ -178,8 +184,17 @@ def _read_first_frame(video_path: Path):
 
 
 def _mark_fail_safe(user_problem_id: int, completed_on: date) -> None:
+    user_id: int | None = None
+    fallback_problem_id: int | None = None
     try:
         with session_scope() as session:
+            up = fetch_user_problem_for_classify(session, user_problem_id)
+            if up is not None:
+                user_id = up.user_id
+                fallback_problem_id = up.problem_id
             mark_fail(session, user_problem_id, completed_on)
     except Exception:
         log.exception("Failed to mark user_problem as FAIL")
+        return
+    if user_id is not None:
+        notify_classify_result(user_id, fallback_problem_id or 0, "FAIL")
