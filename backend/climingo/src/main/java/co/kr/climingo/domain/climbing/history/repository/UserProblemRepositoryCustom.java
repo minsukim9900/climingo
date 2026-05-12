@@ -1,5 +1,6 @@
 package co.kr.climingo.domain.climbing.history.repository;
 
+import co.kr.climingo.domain.climbing.history.dto.SimilarProblemVideoDto;
 import co.kr.climingo.domain.climbing.history.entity.ProblemStatus;
 import co.kr.climingo.domain.user.entity.User;
 
@@ -12,5 +13,12 @@ public interface UserProblemRepositoryCustom {
             User user,
             ProblemStatus status,
             LocalDate completedDate
+    );
+
+    List<SimilarProblemVideoDto> findSimilarProblemVideos(
+            Long userId,
+            Long problemId,
+            float[] bodyEmbedding,
+            int limit
     );
 }
