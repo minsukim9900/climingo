@@ -10,14 +10,22 @@ export interface LogbookProblemType {
   name: string;
 }
 
+export type LogbookRecordState =
+  | "SUCCESS"
+  | "FAIL"
+  | "PENDING_UPLOAD"
+  | "IN_PROGRESS";
+
 export interface LogbookRecord {
-  id: string;
+  id: number;
   level: number | null;
-  problemId: number;
+  problemId: number | null;
+  state: LogbookRecordState;
   types: LogbookProblemType[];
   videoUrl: string;
 }
 
 export interface DailyLogbookRecords {
+  monthlyTotalCount: number;
   records: LogbookRecord[];
 }
