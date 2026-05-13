@@ -1,13 +1,3 @@
-export interface UploadLogbookVideoRequest {
-  climbingCenterId: number;
-  climbingDate: string;
-  file: File;
-}
-
-export interface UploadLogbookVideoResponse {
-  userProblemId: number;
-}
-
 export interface VideoUploadFileRequestDto {
   contentType: string;
   durationSec: number | null;

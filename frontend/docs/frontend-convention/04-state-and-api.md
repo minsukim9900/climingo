@@ -85,6 +85,8 @@ import { userQueries } from "@/entities/user";
 
 사용자 행동으로 발생하는 변경 요청은 `features/*/api`에 둔다. mutation 후처리, invalidate, optimistic update가 필요하면 `features/*/model`에 hook을 둔다.
 
+`features/*/api/*.mutations.ts`는 `queryOptions`와 같은 이유로 `mutationOptions`를 사용해 mutation options factory만 공개한다. 요청 함수 자체는 slice 내부 `api`에 private으로 두고, 외부에서는 mutation options 또는 이를 감싼 hook을 사용한다.
+
 ```text
 features/onboarding/
   api/
@@ -93,6 +95,20 @@ features/onboarding/
     types.ts
   model/
     use-submit-survey.ts
+```
+
+```ts
+// features/onboarding/api/onboarding.mutations.ts
+import { mutationOptions } from "@tanstack/react-query";
+
+import { submitSurvey } from "./submit-survey";
+
+export const onboardingMutations = {
+  submitSurvey: () =>
+    mutationOptions({
+      mutationFn: submitSurvey,
+    }),
+};
 ```
 
 ```ts
@@ -114,6 +130,9 @@ export function useSubmitSurvey() {
   });
 }
 ```
+
+- `mutationFn`만 담는 단순 객체를 직접 반환하지 않는다.
+- mutation 후 invalidate, optimistic update, 화면 이동 등 사용자 행동에 따른 후처리는 `features/*/model` hook에서 합성한다.
 
 ## 타입 위치
 

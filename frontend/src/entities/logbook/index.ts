@@ -3,6 +3,7 @@ export type {
   DailyLogbookRecords,
   LogbookProblemType,
   LogbookRecord,
+  LogbookRecordState,
   MonthlyLogbookActivity,
 } from "./model/types";
 export { logbookQueryKeys } from "./api/query-keys";
