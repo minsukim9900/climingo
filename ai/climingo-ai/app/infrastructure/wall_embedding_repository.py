@@ -14,6 +14,7 @@ class WallEmbeddingMatch:
     wall_id: int
     wall_image_object_key: str
     match_score: float
+    sift_inliers: int | None = None
 
 
 class WallEmbeddingRepository:
@@ -83,6 +84,56 @@ class WallEmbeddingRepository:
                 code="DATABASE_QUERY_FAILED",
                 message=f"Failed to update wall image embedding: {exc}",
             ) from exc
+
+    def find_nearest_walls_topk(
+        self, embedding: list[float], k: int
+    ) -> list[WallEmbeddingMatch]:
+        """Top-K matches deduplicated by wall_id (best image per wall)."""
+        if k < 1:
+            return []
+        self._validate_embedding(embedding)
+        vector = self._vector_literal(embedding)
+        fetch = k * 4
+
+        try:
+            with self._connect() as connection:
+                rows = connection.execute(
+                    """
+                    SELECT
+                        climbing_center_wall_id,
+                        wall_image_object_key,
+                        1 - (image_embedding <=> %s::vector) AS match_score
+                    FROM climbing_center_wall_image
+                    WHERE image_embedding IS NOT NULL
+                    ORDER BY image_embedding <=> %s::vector
+                    LIMIT %s
+                    """,
+                    (vector, vector, fetch),
+                ).fetchall()
+        except psycopg.Error as exc:
+            raise AiServiceException(
+                status_code=500,
+                code="DATABASE_QUERY_FAILED",
+                message=f"Failed to search wall image embeddings: {exc}",
+            ) from exc
+
+        seen: set[int] = set()
+        result: list[WallEmbeddingMatch] = []
+        for row in rows:
+            wid = int(row["climbing_center_wall_id"])
+            if wid in seen:
+                continue
+            seen.add(wid)
+            result.append(
+                WallEmbeddingMatch(
+                    wall_id=wid,
+                    wall_image_object_key=str(row["wall_image_object_key"]),
+                    match_score=float(row["match_score"]),
+                )
+            )
+            if len(result) >= k:
+                break
+        return result
 
     def find_nearest_wall(self, embedding: list[float]) -> WallEmbeddingMatch | None:
         self._validate_embedding(embedding)

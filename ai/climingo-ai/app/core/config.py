@@ -39,7 +39,7 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("DATABASE_URL", "PGVECTOR_URL"),
     )
-    embedding_backend: Literal["grid"] = Field(
+    embedding_backend: Literal["grid", "dinov2"] = Field(
         default="grid", validation_alias="EMBEDDING_BACKEND"
     )
     embedding_dimensions: int = Field(
@@ -50,6 +50,12 @@ class Settings(BaseSettings):
     )
     wall_search_min_score: float = Field(
         default=0.7, validation_alias="WALL_SEARCH_MIN_SCORE"
+    )
+    wall_sift_top_k: int = Field(
+        default=5, validation_alias="WALL_SIFT_TOP_K"
+    )
+    wall_sift_min_inliers: int = Field(
+        default=30, validation_alias="WALL_SIFT_MIN_INLIERS"
     )
     storage_backend: Literal["local", "s3"] = Field(
         default="s3", validation_alias="STORAGE_BACKEND"

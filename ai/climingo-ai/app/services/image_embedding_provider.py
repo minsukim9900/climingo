@@ -74,10 +74,63 @@ class GridImageEmbeddingProvider:
         return [round(value / norm, 8) for value in values]
 
 
+class Dinov2ImageEmbeddingProvider:
+    """DINOv2-base CLS token (768-dim, L2-normalized).
+
+    First call loads weights (~330MB). Cached as class attr afterwards.
+    """
+
+    dimensions = 768
+    _processor = None
+    _model = None
+
+    def __init__(self, *, expected_dimensions: int) -> None:
+        if expected_dimensions != self.dimensions:
+            raise AiServiceException(
+                status_code=500,
+                code="EMBEDDING_DIMENSION_MISMATCH",
+                message="DINOv2 image embedding provider requires EMBEDDING_DIMENSIONS=768.",
+            )
+
+    @classmethod
+    def _load(cls) -> None:
+        if cls._model is not None:
+            return
+        from transformers import AutoImageProcessor, AutoModel
+        cls._processor = AutoImageProcessor.from_pretrained("facebook/dinov2-base")
+        cls._model = AutoModel.from_pretrained("facebook/dinov2-base").eval()
+
+    def embed(self, media: MediaObject, content: bytes) -> list[float]:
+        import torch
+        import torch.nn.functional as F
+
+        try:
+            image = Image.open(BytesIO(content))
+            image = ImageOps.exif_transpose(image).convert("RGB")
+        except UnidentifiedImageError as exc:
+            raise AiServiceException(
+                status_code=422,
+                code="IMAGE_DECODE_FAILED",
+                message="Media object is not a readable image.",
+            ) from exc
+
+        self._load()
+        with torch.inference_mode():
+            inputs = self._processor(images=image, return_tensors="pt")
+            outputs = self._model(**inputs)
+            cls = outputs.last_hidden_state[:, 0, :]
+            cls = F.normalize(cls, dim=-1)
+        return cls.cpu().numpy().reshape(-1).tolist()
+
+
 def get_image_embedding_provider() -> ImageEmbeddingProvider:
     settings = get_settings()
     if settings.embedding_backend == "grid":
         return GridImageEmbeddingProvider(
+            expected_dimensions=settings.embedding_dimensions
+        )
+    if settings.embedding_backend == "dinov2":
+        return Dinov2ImageEmbeddingProvider(
             expected_dimensions=settings.embedding_dimensions
         )
 
