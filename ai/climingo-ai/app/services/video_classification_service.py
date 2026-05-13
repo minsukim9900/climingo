@@ -29,6 +29,7 @@ from app.repositories.user_problem_repo import (
 from app.services.image_embedding_provider import get_image_embedding_provider
 from app.services.result_notify import notify_classify_result
 from app.services.storage_service import MediaObject, get_storage_service
+from app.services.wall_embedding_service import find_wall_for_query
 
 log = logging.getLogger(__name__)
 
@@ -77,22 +78,21 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
         )
         try:
             embedding = embedding_provider.embed(media_stub, ref_frame_bytes)
-            wall_match = repo.find_nearest_wall(embedding)
+            wall_match = find_wall_for_query(
+                ref_frame_bytes, embedding, storage, repo, settings,
+            )
         except Exception as exc:
             log.exception(f"wall identification failed up_id={user_problem_id}: {exc}")
             _mark_fail_safe(user_problem_id, today)
             return
 
-        if wall_match is None or wall_match.match_score < settings.wall_search_min_score:
-            log.warning(
-                f"NO_WALL_MATCH up_id={user_problem_id} "
-                f"score={wall_match.match_score if wall_match else None}"
-            )
+        if wall_match is None:
+            log.warning(f"NO_WALL_MATCH up_id={user_problem_id}")
             _mark_fail_safe(user_problem_id, today)
             return
         log.info(
             f"wall matched up_id={user_problem_id} wall_id={wall_match.wall_id} "
-            f"score={wall_match.match_score:.3f}"
+            f"cosine={wall_match.match_score:.3f} inliers={wall_match.sift_inliers}"
         )
 
         wall_image_path = work_dir / "wall.jpg"

@@ -15,6 +15,7 @@ class FakeWallMatch:
     wall_id: int = 1
     wall_image_object_key: str = "walls/1/main.jpg"
     match_score: float = 0.9
+    sift_inliers: int | None = 100
 
 
 @pytest.fixture(autouse=True)
@@ -34,8 +35,12 @@ def _isolate_io(monkeypatch, tmp_path):
     monkeypatch.setattr(svc, "get_image_embedding_provider", lambda: fake_embedder)
 
     fake_repo = MagicMock()
-    fake_repo.find_nearest_wall = lambda emb: FakeWallMatch()
+    fake_repo.find_nearest_walls_topk = lambda emb, k: [FakeWallMatch()]
     monkeypatch.setattr(svc, "WallEmbeddingRepository", lambda settings: fake_repo)
+    monkeypatch.setattr(
+        svc, "find_wall_for_query",
+        lambda content, emb, storage, repo, settings: FakeWallMatch(),
+    )
 
     monkeypatch.setattr(
         "app.pipeline.utils.video_meta",
@@ -152,9 +157,10 @@ def test_user_problem_not_found_returns_silently(_isolate_io, monkeypatch):
 
 def test_no_wall_match_marks_fail(_isolate_io, monkeypatch):
     """wall search 가 None → fail."""
-    fake_repo = MagicMock()
-    fake_repo.find_nearest_wall = lambda emb: None
-    monkeypatch.setattr(svc, "WallEmbeddingRepository", lambda settings: fake_repo)
+    monkeypatch.setattr(
+        svc, "find_wall_for_query",
+        lambda content, emb, storage, repo, settings: None,
+    )
     pipeline_called = {"flag": False}
     monkeypatch.setattr(
         "app.pipeline.run_pipeline_v3",
@@ -166,10 +172,11 @@ def test_no_wall_match_marks_fail(_isolate_io, monkeypatch):
 
 
 def test_wall_score_below_threshold_marks_fail(_isolate_io, monkeypatch):
-    """wall match score < settings.wall_search_min_score → fail."""
-    fake_repo = MagicMock()
-    fake_repo.find_nearest_wall = lambda emb: FakeWallMatch(match_score=0.0)
-    monkeypatch.setattr(svc, "WallEmbeddingRepository", lambda settings: fake_repo)
+    """cascade gate (cosine threshold or SIFT inliers) 미달 → find_wall_for_query None."""
+    monkeypatch.setattr(
+        svc, "find_wall_for_query",
+        lambda content, emb, storage, repo, settings: None,
+    )
     pipeline_called = {"flag": False}
     monkeypatch.setattr(
         "app.pipeline.run_pipeline_v3",
