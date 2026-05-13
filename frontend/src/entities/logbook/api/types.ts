@@ -8,8 +8,18 @@ export interface FetchMonthlyClimbingRecordResponseDto {
   monthlyTotalCount: number;
 }
 
+export type UserVideoStateDto =
+  | "SUCCESS"
+  | "FAIL"
+  | "PENDING_UPLOAD"
+  | "IN_PROGRESS";
+
 export interface UserVideoResponseDto {
-  problemId: number;
+  level?: number;
+  problemId?: number;
+  state: UserVideoStateDto;
+  types?: ProblemTypeResponseDto[];
+  userProblemId: number;
   videoUrl: string;
 }
 
@@ -18,14 +28,7 @@ export interface ProblemTypeResponseDto {
   name: string;
 }
 
-export interface ProblemResponseDto {
-  level: number;
-  problemId: number;
-  types: ProblemTypeResponseDto[];
-}
-
 export interface FetchDailyClimbingRecordResponseDto {
   monthlyTotalCount: number;
-  problems: ProblemResponseDto[];
   videos: UserVideoResponseDto[];
 }
