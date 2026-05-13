@@ -39,8 +39,8 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("DATABASE_URL", "PGVECTOR_URL"),
     )
-    embedding_backend: Literal["grid", "dinov2"] = Field(
-        default="grid", validation_alias="EMBEDDING_BACKEND"
+    embedding_backend: Literal["dinov2"] = Field(
+        default="dinov2", validation_alias="EMBEDDING_BACKEND"
     )
     embedding_dimensions: int = Field(
         default=768, validation_alias="EMBEDDING_DIMENSIONS"
