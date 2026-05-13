@@ -59,6 +59,36 @@ public class UserProblemRepositoryImpl implements UserProblemRepositoryCustom {
     }
 
     @Override
+    public List<TypeCountDto> findTypeCountsByUserAndStatus(
+            User user,
+            ProblemStatus status
+    ) {
+        List<Tuple> tuples = queryFactory
+                .select(
+                        problemTypeMapping.problemType.id,
+                        problemTypeMapping.problemType.name,
+                        userProblem.count()
+                )
+                .from(userProblem)
+                .join(problemTypeMapping).on(problemTypeMapping.problem.eq(userProblem.problem))
+                .where(
+                        userProblem.user.eq(user),
+                        userProblem.status.eq(status),
+                        userProblem.problem.isNotNull()
+                )
+                .groupBy(problemTypeMapping.problemType.id, problemTypeMapping.problemType.name)
+                .fetch();
+
+        return tuples.stream()
+                .map(t -> new TypeCountDto(
+                        t.get(problemTypeMapping.problemType.id),
+                        t.get(problemTypeMapping.problemType.name),
+                        t.get(userProblem.count())
+                ))
+                .toList();
+    }
+
+    @Override
     public List<SimilarProblemVideoDto> findSimilarProblemVideos(
             Long userId,
             Long problemId,
