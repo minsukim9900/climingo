@@ -84,6 +84,7 @@ app:
   client-base-url: ${CLIENT_BASE_URL}
 
   firebase:
+    enabled: ${FIREBASE_ENABLED}
     service-account-base64: ${FIREBASE_SERVICE_ACCOUNT_BASE64}
 
 springdoc:

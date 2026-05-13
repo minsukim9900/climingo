@@ -9,6 +9,7 @@ import com.google.firebase.messaging.Message;
 import com.google.firebase.messaging.Notification;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -20,10 +21,17 @@ public class FcmNotificationService {
 
     private static final String NOTIFICATION_TYPE = "USER_PROBLEM_RESULT";
 
-    private final FirebaseMessaging firebaseMessaging;
+    private final ObjectProvider<FirebaseMessaging> firebaseMessagingProvider;
     private final UserDeviceRepository userDeviceRepository;
 
     public void sendUserProblemResultNotification(UserProblemResultRequest request) {
+        FirebaseMessaging firebaseMessaging = firebaseMessagingProvider.getIfAvailable();
+
+        if (firebaseMessaging == null) {
+            log.info("FirebaseMessaging bean not found. Skip FCM notification. userId={}", request.userId());
+            return;
+        }
+
         List<UserDevice> devices = userDeviceRepository.findAllByUserId(request.userId());
 
         if (devices.isEmpty()) {
@@ -35,18 +43,19 @@ public class FcmNotificationService {
         String body = createBody(request.state());
 
         for (UserDevice device : devices) {
-            send(device.getFcmToken(), title, body, request);
+            send(firebaseMessaging, device.getFcmToken(), title, body, request);
         }
     }
 
     private void send(
+            FirebaseMessaging firebaseMessaging,
             String token,
             String title,
             String body,
             UserProblemResultRequest request
     ) {
         try {
-            Message message = Message.builder()
+            Message.Builder messageBuilder = Message.builder()
                     .setToken(token)
                     .setNotification(Notification.builder()
                             .setTitle(title)
@@ -54,11 +63,13 @@ public class FcmNotificationService {
                             .build())
                     .putData("type", NOTIFICATION_TYPE)
                     .putData("userId", String.valueOf(request.userId()))
-                    .putData("problemId", String.valueOf(request.problemId()))
-                    .putData("state", request.state().name())
-                    .build();
+                    .putData("state", request.state().name());
 
-            String response = firebaseMessaging.send(message);
+            if (request.state() == UserProblemResultState.SUCCESS) {
+                messageBuilder.putData("problemId", String.valueOf(request.problemId()));
+            }
+
+            String response = firebaseMessaging.send(messageBuilder.build());
 
             log.info(
                     "FCM send success. userId={}, problemId={}, state={}, response={}",
