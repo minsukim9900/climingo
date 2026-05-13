@@ -3,12 +3,9 @@
 import Link from "next/link";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-
-import { ChevronDown } from "lucide-react";
 
 import { logbookQueries, type LogbookRecord } from "@/entities/logbook";
-import { Button, Tag } from "@/shared/ui";
+import { Button } from "@/shared/ui";
 
 import {
   formatDateParam,
@@ -16,11 +13,8 @@ import {
   getDateQuery,
   parseDateParamOrNull,
 } from "../lib/log-date";
-import {
-  getRecordDescription,
-  getRecordTitle,
-  getRecordTypeLabel,
-} from "../lib/logbook-record-display";
+import { LogbookDaySummary } from "./logbook-day-summary";
+import { LogbookRecordCard } from "./logbook-record-card";
 
 function AddRecordLink({ dateParam }: { dateParam: string }) {
   return (
@@ -30,116 +24,27 @@ function AddRecordLink({ dateParam }: { dateParam: string }) {
   );
 }
 
-function LogbookRecordVideo({ record }: { record: LogbookRecord }) {
-  if (!record.videoUrl) {
-    return (
-      <div className="mx-[-1rem] flex aspect-[390/277] items-center justify-center bg-(--color-primitive-gray-200) text-base font-medium text-(--color-semantic-text-neutral-secondary)">
-        영상을 준비 중입니다.
-      </div>
-    );
-  }
-
-  return (
-    <div className="mx-[-1rem] aspect-[390/277] overflow-hidden bg-(--color-primitive-gray-200)">
-      <video
-        className="h-full w-full object-cover"
-        controls
-        playsInline
-        preload="metadata"
-        src={record.videoUrl}
-      />
-    </div>
-  );
-}
-
-interface RecordToggleButtonProps {
-  index: number;
-  isOpen: boolean;
-  onSelect: () => void;
-  record: LogbookRecord;
-}
-
-function RecordToggleButton({
-  index,
-  isOpen,
-  onSelect,
-  record,
-}: RecordToggleButtonProps) {
-  const recordTitle = getRecordTitle(record, index);
-
-  if (isOpen) {
-    return (
-      <button
-        aria-expanded="true"
-        className="flex min-h-8 w-full items-center justify-between rounded-full bg-white px-6 py-1.5 text-left text-base leading-6 font-medium text-(--color-semantic-text-neutral-primary) shadow-[0_8px_24px_rgba(0,0,0,0.08)]"
-        onClick={onSelect}
-        type="button"
-      >
-        <span>{recordTitle}</span>
-        <span
-          aria-hidden="true"
-          className="size-4 rounded-full bg-(--color-semantic-status-error-base)"
-        />
-      </button>
-    );
-  }
-
-  return (
-    <button
-      aria-expanded="false"
-      className="flex min-h-22 w-full flex-col rounded-3xl bg-white px-5 py-4 text-left shadow-[0_8px_24px_rgba(0,0,0,0.06)]"
-      onClick={onSelect}
-      type="button"
-    >
-      <span className="text-xs leading-4 font-medium text-(--color-semantic-text-neutral-secondary)">
-        섹터
-      </span>
-      <span className="mt-2 flex items-center gap-3 text-base leading-6 font-medium text-(--color-semantic-text-neutral-primary)">
-        <span className="min-w-0 flex-1 truncate">
-          {recordTitle} · {getRecordDescription(record)}
-        </span>
-        <ChevronDown className="size-4 shrink-0 text-(--color-semantic-text-neutral-secondary)" />
-      </span>
-    </button>
-  );
-}
-
-function LogbookRecordAccordion({
+function LogbookRecordList({
   dateParam,
+  monthlyTotalCount,
   records,
 }: {
   dateParam: string;
+  monthlyTotalCount: number;
   records: LogbookRecord[];
 }) {
-  const [selectedRecordId, setSelectedRecordId] = useState(records[0]?.id);
-  const selectedRecord = records.find(
-    (record) => record.id === selectedRecordId,
-  );
-  const openRecordId = selectedRecord?.id ?? records[0]?.id;
-
   return (
     <section className="space-y-5">
-      {records.map((record, index) => {
-        const isOpen = record.id === openRecordId;
-
-        return (
-          <article key={record.id} className="space-y-5">
-            {isOpen ? (
-              <Tag className="min-h-0 px-2 py-0.5 text-[10px]" tone="success">
-                {getRecordTypeLabel(record)}
-              </Tag>
-            ) : null}
-            {isOpen ? <LogbookRecordVideo record={record} /> : null}
-            <RecordToggleButton
-              index={index}
-              isOpen={isOpen}
-              onSelect={() => setSelectedRecordId(record.id)}
-              record={record}
-            />
-            {isOpen ? <AddRecordLink dateParam={dateParam} /> : null}
-          </article>
-        );
-      })}
+      <LogbookDaySummary
+        dailyCount={records.length}
+        monthlyTotalCount={monthlyTotalCount}
+      />
+      <div className="space-y-4">
+        {records.map((record, index) => (
+          <LogbookRecordCard key={record.id} index={index} record={record} />
+        ))}
+      </div>
+      <AddRecordLink dateParam={dateParam} />
     </section>
   );
 }
@@ -184,11 +89,13 @@ function LogbookDayContent({
   dateParam,
   isError,
   isPending,
+  monthlyTotalCount,
   records,
 }: {
   dateParam: string;
   isError: boolean;
   isPending: boolean;
+  monthlyTotalCount: number;
   records: LogbookRecord[];
 }) {
   if (isPending) {
@@ -215,7 +122,13 @@ function LogbookDayContent({
     );
   }
 
-  return <LogbookRecordAccordion dateParam={dateParam} records={records} />;
+  return (
+    <LogbookRecordList
+      dateParam={dateParam}
+      monthlyTotalCount={monthlyTotalCount}
+      records={records}
+    />
+  );
 }
 
 export interface LogbookDayPageProps {
@@ -229,6 +142,7 @@ function ValidLogbookDayPage({ selectedLogDate }: { selectedLogDate: Date }) {
     logbookQueries.daily(dateQuery),
   );
   const records = data?.records ?? [];
+  const monthlyTotalCount = data?.monthlyTotalCount ?? 0;
 
   return (
     <LogbookDayLayout title={formatLogbookDateTitle(selectedLogDate)}>
@@ -236,6 +150,7 @@ function ValidLogbookDayPage({ selectedLogDate }: { selectedLogDate: Date }) {
         dateParam={dateParam}
         isError={isError}
         isPending={isPending}
+        monthlyTotalCount={monthlyTotalCount}
         records={records}
       />
     </LogbookDayLayout>
