@@ -4,6 +4,7 @@ import com.google.auth.oauth2.GoogleCredentials;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.messaging.FirebaseMessaging;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,6 +14,11 @@ import java.util.Base64;
 
 @Configuration
 @EnableConfigurationProperties(FirebaseProps.class)
+@ConditionalOnProperty(
+        prefix = "app.firebase",
+        name = "enabled",
+        havingValue = "true"
+)
 public class FirebaseConfig {
 
     @Bean
@@ -21,8 +27,11 @@ public class FirebaseConfig {
             return FirebaseApp.getInstance();
         }
 
+        String serviceAccountBase64 = firebaseProps.serviceAccountBase64()
+                .replaceAll("\\s", "");
+
         byte[] decoded = Base64.getDecoder()
-                .decode(firebaseProps.serviceAccountBase64());
+                .decode(serviceAccountBase64);
 
         GoogleCredentials credentials = GoogleCredentials.fromStream(
                 new ByteArrayInputStream(decoded)
