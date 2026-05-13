@@ -12,16 +12,20 @@ import { ProfileHeader } from "./profile-header";
 import { ProfileMenu } from "./profile-menu";
 import { ProfileNicknameEditSheet } from "./profile-nickname-edit-sheet";
 import { ProfileShell } from "./profile-shell";
-import { ProfileStatEditSheet, type StatField } from "./profile-stat-edit-sheet";
+import {
+  ProfileStatEditSheet,
+  type StatField,
+} from "./profile-stat-edit-sheet";
 
 export function ProfilePage() {
   const router = useRouter();
   const { data: user } = useQuery(userQueries.me());
   const { mutate: logout } = useLogout();
+  const canAccessAdminPage = user?.role === "ADMIN";
 
-  const [openSheet, setOpenSheet] = useState<
-    "nickname" | StatField | null
-  >(null);
+  const [openSheet, setOpenSheet] = useState<"nickname" | StatField | null>(
+    null,
+  );
 
   return (
     <ProfileShell>
@@ -41,7 +45,9 @@ export function ProfilePage() {
         <ProfileBodyAnalysisSection />
         <ProfileMenu
           onLogout={() => logout()}
-          onAdminClick={() => router.push("/admin/centers")}
+          onAdminClick={
+            canAccessAdminPage ? () => router.push("/admin/centers") : undefined
+          }
         />
       </div>
 
