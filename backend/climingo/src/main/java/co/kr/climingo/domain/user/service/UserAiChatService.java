@@ -109,7 +109,7 @@ public class UserAiChatService {
                             .data(Map.of("message", e.getMessage() != null ? e.getMessage() : "서버 오류가 발생했습니다.")));
                 } catch (Exception ignored) {
                 }
-                emitter.completeWithError(e);
+                emitter.complete();
             }
         });
 
