@@ -10,6 +10,11 @@ import java.util.List;
 
 public interface UserProblemRepository extends JpaRepository<UserProblem, Long>, UserProblemRepositoryCustom {
 
+    long countByUserAndStatus(
+            User user,
+            ProblemStatus status
+    );
+
     long countByUserAndStatusAndCompletedDate(
             User user,
             ProblemStatus status,
