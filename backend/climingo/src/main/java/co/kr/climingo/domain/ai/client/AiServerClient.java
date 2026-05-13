@@ -1,10 +1,7 @@
 package co.kr.climingo.domain.ai.client;
 
 import co.kr.climingo.domain.ai.constants.AiApiEndpoint;
-import co.kr.climingo.domain.ai.dto.request.BodyEmbeddingRequest;
-import co.kr.climingo.domain.ai.dto.request.ProblemEmbeddingRequest;
-import co.kr.climingo.domain.ai.dto.request.WallEmbeddingRequest;
-import co.kr.climingo.domain.ai.dto.request.WallSearchRequest;
+import co.kr.climingo.domain.ai.dto.request.*;
 import co.kr.climingo.domain.ai.dto.response.WallSearchResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -94,6 +91,22 @@ public class AiServerClient {
                 .body(body)
                 .retrieve()
                 .body(WallSearchResponse.class);
+    }
+
+    public void requestUserProblemClassification(UserProblemClassificationRequest request) {
+        String url = AiApiEndpoint.CLASSIFY_USER_PROBLEMS.getUrl(aiBaseUrl);
+        String body = toJson(request);
+
+        log.info("AI user problem classification request url={}", url);
+        log.info("AI user problem classification request body={}", body);
+
+        restClient.post()
+                .uri(url)
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
     }
 
     private String toJson(Object request) {

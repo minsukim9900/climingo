@@ -57,7 +57,8 @@ public class SecurityConfig {
                                 "/oauth2/**",
                                 "/auth/logout",
                                 "/auth/reissue",
-                                "/actuator/**"
+                                "/actuator/**",
+                                "/ai/user-problem/result"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
