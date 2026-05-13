@@ -15,6 +15,11 @@ public interface UserProblemRepositoryCustom {
             LocalDate completedDate
     );
 
+    List<TypeCountDto> findTypeCountsByUserAndStatus(
+            User user,
+            ProblemStatus status
+    );
+
     List<SimilarProblemVideoDto> findSimilarProblemVideos(
             Long userId,
             Long problemId,
