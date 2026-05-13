@@ -1,5 +1,5 @@
 export type {
   UploadLogbookVideoRequest,
   UploadLogbookVideoResponse,
-} from "./api/types";
+} from "./model/types";
 export { useUploadLogbookVideo } from "./model/use-upload-logbook-video";
