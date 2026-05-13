@@ -64,13 +64,15 @@ services:
     depends_on:
       minio:
         condition: service_started
+      postgres:
+        condition: service_healthy
     env_file:
       - .env
     environment:
       APP_HOST: 0.0.0.0
       APP_PORT: 8000
-      DATABASE_URL: postgresql://${POSTGRES_USER:-climingo}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-climingo}
-      PGVECTOR_URL: postgresql://${POSTGRES_USER:-climingo}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-climingo}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-climingo}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-climingo}
+      PGVECTOR_URL: postgresql+psycopg://${POSTGRES_USER:-climingo}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-climingo}
       EMBEDDING_BACKEND: ${EMBEDDING_BACKEND:-grid}
       EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-768}
       IMAGE_EMBEDDING_MAX_BYTES: ${IMAGE_EMBEDDING_MAX_BYTES:-20971520}
@@ -93,9 +95,6 @@ services:
       NLF_DEVICE: ${NLF_DEVICE:-cuda}
       PRESIGNED_URL_EXPIRE_SECONDS: ${PRESIGNED_URL_EXPIRE_SECONDS:-300}
       PIPELINE_WARMUP_ON_STARTUP: ${PIPELINE_WARMUP_ON_STARTUP:-true}
-    depends_on:
-      postgres:
-        condition: service_healthy
     ports:
       - "${HOST_PORT:-8000}:8000"
     volumes:

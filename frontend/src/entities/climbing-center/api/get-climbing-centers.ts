@@ -1,15 +1,19 @@
 import { backendEndpoints, http } from "@/shared/api";
 
 import type { ClimbingCenter } from "../model/types";
-import type { ClimbingCenterDto } from "./types";
+import type { ClimbingCenterResponseDto } from "./types";
 
-function toClimbingCenter(dto: ClimbingCenterDto): ClimbingCenter {
-  return { climbingCenterId: dto.climbingCenterId, name: dto.name };
+function toClimbingCenter(response: ClimbingCenterResponseDto): ClimbingCenter {
+  return {
+    id: response.climbingCenterId,
+    name: response.name,
+  };
 }
 
 export async function getClimbingCenters(): Promise<ClimbingCenter[]> {
-  const dtos = await http.get<ClimbingCenterDto[]>(
-    backendEndpoints.climbingCenters,
+  const response = await http.get<ClimbingCenterResponseDto[]>(
+    backendEndpoints.climbingCenter.list,
   );
-  return dtos.map(toClimbingCenter);
+
+  return response.map(toClimbingCenter);
 }

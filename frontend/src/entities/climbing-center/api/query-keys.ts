@@ -1,4 +1,4 @@
 export const climbingCenterQueryKeys = {
-  all: ["climbingCenter"] as const,
+  all: ["climbing-center"] as const,
   list: () => [...climbingCenterQueryKeys.all, "list"] as const,
 };

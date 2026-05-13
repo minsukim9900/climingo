@@ -2,6 +2,8 @@ package co.kr.climingo.common.config;
 
 import co.kr.climingo.auth.CustomOAuth2UserService;
 import co.kr.climingo.auth.OAuth2SuccessHandler;
+import co.kr.climingo.auth.handler.CustomAccessDeniedHandler;
+import co.kr.climingo.auth.handler.CustomAuthenticationEntryPoint;
 import co.kr.climingo.auth.jwt.JwtAuthFilter;
 import co.kr.climingo.auth.jwt.JwtProvider;
 import co.kr.climingo.common.util.CookieUtil;
@@ -11,6 +13,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.SessionManagementConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -23,6 +26,10 @@ public class SecurityConfig {
 
     private final CustomOAuth2UserService customOAuth2UserService;
     private final OAuth2SuccessHandler oAuth2SuccessHandler;
+    private final CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
+    private final CustomAccessDeniedHandler customAccessDeniedHandler;
+
+
     private final JwtProvider jwtProvider;
     private final CookieUtil cookieUtil;
     private final CorsConfigurationSource corsConfigurationSource;
@@ -32,10 +39,15 @@ public class SecurityConfig {
 
         return http
                 .csrf(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
+                .httpBasic(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
-                .sessionManagement(s -> s
-                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                .sessionManagement(SecurityConfig::customize)
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(customAuthenticationEntryPoint)
+                        .accessDeniedHandler(customAccessDeniedHandler)
                 )
+
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/swagger-ui/**",
@@ -45,9 +57,7 @@ public class SecurityConfig {
                                 "/oauth2/**",
                                 "/auth/logout",
                                 "/auth/reissue",
-                                "/actuator/health",
-                                "/actuator/health/**",
-                                "/walls/**"
+                                "/actuator/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
@@ -59,4 +69,9 @@ public class SecurityConfig {
                         UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
+
+    private static void customize(SessionManagementConfigurer<HttpSecurity> sessionManagement) {
+        sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS);
+    }
+
 }

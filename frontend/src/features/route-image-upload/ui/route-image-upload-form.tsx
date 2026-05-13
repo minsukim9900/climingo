@@ -18,7 +18,7 @@ import {
 
 export function RouteImageUploadForm() {
   const router = useRouter();
-  const { data: climbingCenters } = useQuery(climbingCenterQueries.list());
+  const { data: climbingCenters = [] } = useQuery(climbingCenterQueries.list());
   const { mutate: uploadAndAnalyze, isPending } = useUploadAndAnalyze();
   const [selectedGym, setSelectedGym] = useState<ClimbingCenter | null>(null);
   const [selectedWallImage, setSelectedWallImage] =
@@ -46,7 +46,7 @@ export function RouteImageUploadForm() {
       { file: selectedWallImage.file },
       {
         onSuccess: () => {
-          router.push(`/route-finding/walls/${selectedGym.climbingCenterId}`);
+          router.push(`/route-finding/walls/${selectedGym.id}`);
         },
       },
     );
@@ -56,7 +56,7 @@ export function RouteImageUploadForm() {
     <div className="mt-8 space-y-4">
       <div className="w-full rounded-3xl bg-(--color-semantic-surface-container-muted) p-4">
         <ClimbingGymSelectInput
-          options={climbingCenters ?? []}
+          options={climbingCenters}
           selectedGym={selectedGym}
           onGymSelect={setSelectedGym}
         />

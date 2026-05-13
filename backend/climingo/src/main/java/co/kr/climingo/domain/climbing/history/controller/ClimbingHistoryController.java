@@ -5,7 +5,6 @@ import co.kr.climingo.domain.climbing.history.dto.response.FetchDailyClimbingRec
 import co.kr.climingo.domain.climbing.history.dto.response.FetchMonthlyClimbingRecordResponse;
 import co.kr.climingo.domain.climbing.history.service.ClimbingHistoryService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -37,9 +36,10 @@ public class ClimbingHistoryController {
             @RequestParam int year,
             @RequestParam int month,
             @RequestParam int day
-    ){
+    ) {
         FetchDailyClimbingRecordResponse response =
                 climbingHistoryService.fetchDailyClimbingRecord(userId, year, month, day);
+
         return ResponseBody.success(response);
     }
 }

@@ -1,4 +1,4 @@
-export type ClimbingCenterDto = {
+export interface ClimbingCenterResponseDto {
   climbingCenterId: number;
   name: string;
-};
+}

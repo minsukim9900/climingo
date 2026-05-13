@@ -11,7 +11,7 @@ from PIL import Image
 
 _YOLO = None
 _EMBEDDER = None
-EMBEDDING_DIM = 768
+EMBEDDING_DIM = 2048
 
 
 def _load_yolo():
@@ -33,9 +33,9 @@ def _load_embedder():
     global _EMBEDDER
     if _EMBEDDER is not None:
         return _EMBEDDER
-    from transformers import AutoModel, AutoProcessor
-    proc = AutoProcessor.from_pretrained("google/siglip-base-patch16-224")
-    model = AutoModel.from_pretrained("google/siglip-base-patch16-224").eval()
+    from transformers import AutoImageProcessor, AutoModel
+    proc = AutoImageProcessor.from_pretrained("microsoft/resnet-50")
+    model = AutoModel.from_pretrained("microsoft/resnet-50").eval()
     _EMBEDDER = (proc, model)
     return _EMBEDDER
 
@@ -81,7 +81,8 @@ def embed_holds(image_bgr: np.ndarray, holds: list[dict]) -> np.ndarray:
     for i in range(0, len(crops_pil), BATCH):
         batch = crops_pil[i:i + BATCH]
         inputs = proc(images=batch, return_tensors="pt")
-        feats = model.get_image_features(**inputs)
+        outputs = model(**inputs)
+        feats = outputs.pooler_output.squeeze(-1).squeeze(-1)
         feats = F.normalize(feats, dim=-1)
         embs.append(feats.cpu().numpy().astype(np.float32))
     return np.vstack(embs)

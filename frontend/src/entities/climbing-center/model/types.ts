@@ -1,4 +1,4 @@
-export type ClimbingCenter = {
-  climbingCenterId: number;
+export interface ClimbingCenter {
+  id: number;
   name: string;
-};
+}

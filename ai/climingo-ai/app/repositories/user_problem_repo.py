@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 class UserProblemRow:
     user_problem_id: int
     user_id: int
+    problem_id: int | None
     status: str
     video_object_key: str
 
@@ -20,7 +21,7 @@ def fetch_user_problem_for_classify(
     row = session.execute(
         text(
             """
-            SELECT user_problem_id, user_id, status, video_object_key
+            SELECT user_problem_id, user_id, problem_id, status, video_object_key
             FROM user_problem
             WHERE user_problem_id = :id
             """
@@ -32,6 +33,7 @@ def fetch_user_problem_for_classify(
     return UserProblemRow(
         user_problem_id=int(row.user_problem_id),
         user_id=int(row.user_id),
+        problem_id=int(row.problem_id) if row.problem_id is not None else None,
         status=str(row.status),
         video_object_key=str(row.video_object_key),
     )

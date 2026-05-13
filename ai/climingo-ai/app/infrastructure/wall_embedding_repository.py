@@ -157,11 +157,7 @@ class WallEmbeddingRepository:
         return "[" + ",".join(f"{value:.8f}" for value in embedding) + "]"
 
     def _database_url(self) -> str:
-        return (
-            self._settings.database_url
-            .replace("postgresql+psycopg://", "postgresql://", 1)
-            .replace("postgresql+psycopg2://", "postgresql://", 1)
-        )
+        return self._settings.psycopg_database_url
 
 
 def get_wall_embedding_repository() -> WallEmbeddingRepository:

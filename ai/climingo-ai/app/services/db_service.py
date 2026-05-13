@@ -28,7 +28,7 @@ def update_user_body_embedding(
     settings = get_settings()
 
     try:
-        with psycopg.connect(settings.database_url) as conn:
+        with psycopg.connect(settings.psycopg_database_url) as conn:
             register_vector(conn)
             with conn.cursor() as cur:
                 cur.execute(
