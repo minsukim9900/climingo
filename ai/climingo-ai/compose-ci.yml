@@ -24,7 +24,7 @@ services:
       APP_PORT: 8000
       API_PREFIX: /api/v1
       DATABASE_URL: postgresql://climingo:change-me@postgres:5432/climingo
-      EMBEDDING_BACKEND: grid
+      EMBEDDING_BACKEND: dinov2
       EMBEDDING_DIMENSIONS: "768"
       IMAGE_EMBEDDING_MAX_BYTES: "20971520"
       WALL_SEARCH_MIN_SCORE: "0.0"
