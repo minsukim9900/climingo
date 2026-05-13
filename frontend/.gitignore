@@ -42,3 +42,7 @@ next-env.d.ts
 
 # agent local context
 /.claude/
+
+# personal docs
+/docs/클밍고api명세서_v0513/
+/docs/erd.sql
