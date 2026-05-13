@@ -2,6 +2,8 @@ package co.kr.climingo.domain.climbing.video.service;
 
 import co.kr.climingo.common.exception.ErrorCode;
 import co.kr.climingo.common.exception.GlobalException;
+import co.kr.climingo.domain.ai.client.AiServerClient;
+import co.kr.climingo.domain.ai.dto.request.UserProblemClassificationRequest;
 import co.kr.climingo.domain.climbing.center.repository.ClimbingCenterRepository;
 import co.kr.climingo.domain.climbing.history.entity.ProblemStatus;
 import co.kr.climingo.domain.climbing.history.entity.UserProblem;
@@ -21,8 +23,11 @@ import co.kr.climingo.s3.util.CdnUrlGenerator;
 import co.kr.climingo.s3.util.S3MultipartUploadPresignRequestFactory;
 import co.kr.climingo.s3.util.S3ObjectKeyGenerator;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.CompletedMultipartUpload;
 import software.amazon.awssdk.services.s3.model.CompletedPart;
@@ -38,6 +43,7 @@ import java.util.List;
 
 import static co.kr.climingo.s3.util.VideoFileValidator.*;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -55,6 +61,7 @@ public class VideoUploadService {
     private final S3ObjectKeyGenerator objectKeyGenerator;
     private final CdnUrlGenerator cdnUrlGenerator;
     private final S3MultipartUploadPresignRequestFactory multipartPresignRequestFactory;
+    private final AiServerClient aiServerClient;
 
     public IssueVideoMultipartUploadResponse issueMultipartUploadUrls(
             Long userId,
@@ -114,6 +121,8 @@ public class VideoUploadService {
         s3Client.completeMultipartUpload(completeRequest);
 
         userProblem.completeUpload();
+
+        requestClassificationAfterCommit(userProblem);
     }
 
     private UserProblemMultipartUploadResponse issueMultipartUploadUrl(
@@ -209,6 +218,32 @@ public class VideoUploadService {
         }
 
         return parts;
+    }
+
+    private void requestClassificationAfterCommit(UserProblem userProblem) {
+        Long userProblemId = userProblem.getId();
+        String objectKey = userProblem.getVideoObjectKey();
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    aiServerClient.requestUserProblemClassification(
+                            UserProblemClassificationRequest.of(
+                                    userProblemId,
+                                    objectKey
+                            )
+                    );
+                } catch (Exception e) {
+                    log.error(
+                            "AI user problem classification request failed. userProblemId={}, objectKey={}",
+                            userProblemId,
+                            objectKey,
+                            e
+                    );
+                }
+            }
+        });
     }
 
     private int calculateTotalParts(long fileSize) {
