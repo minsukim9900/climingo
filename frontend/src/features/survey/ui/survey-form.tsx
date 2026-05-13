@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
-import { type SubmitEvent, useState } from "react";
+import { type ReactNode, type SubmitEvent, useState } from "react";
 
 import { Button } from "@/shared/ui";
 
@@ -14,12 +14,15 @@ import { readSurveyRequest } from "../lib/read-survey-request";
 import { useNicknameReservation } from "../model/use-nickname-reservation";
 import { useSubmitSurvey } from "../model/use-submit-survey";
 
-import { BodyAnalysisUploadSection } from "./body-analysis-upload-section";
 import { BodyProfileSection } from "./body-profile-section";
 import { GenderSection } from "./gender-section";
 import { NicknameSection } from "./nickname-section";
 
-export function SurveyForm() {
+interface SurveyFormProps {
+  bodyAnalysisSlot?: ReactNode;
+}
+
+export function SurveyForm({ bodyAnalysisSlot }: SurveyFormProps) {
   const router = useRouter();
   const nicknameReservation = useNicknameReservation();
   const submitSurveyMutation = useSubmitSurvey();
@@ -71,7 +74,7 @@ export function SurveyForm() {
       />
       <GenderSection />
       <BodyProfileSection />
-      <BodyAnalysisUploadSection />
+      {bodyAnalysisSlot}
 
       {formError ? (
         <p

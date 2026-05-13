@@ -5,6 +5,8 @@ import { ChevronLeft } from "lucide-react";
 import { SurveyForm } from "@/features/survey";
 import { AppBar } from "@/shared/ui";
 
+import { BodyAnalysisUploadSection } from "./body-analysis-upload-section";
+
 function BackToStartLink() {
   return (
     <Link aria-label="시작 페이지로 돌아가기" href="/start">
@@ -34,7 +36,7 @@ export function SurveyPage() {
         <div className="px-5 pt-8 pb-16">
           <SurveyIntro />
           <div className="mt-8">
-            <SurveyForm />
+            <SurveyForm bodyAnalysisSlot={<BodyAnalysisUploadSection />} />
           </div>
         </div>
       </div>
