@@ -1,5 +1,21 @@
 import type { LogbookRecord } from "@/entities/logbook";
 
+import {
+  getRecordStateDescription,
+  getRecordStateLabel,
+  type RecordStateTone,
+} from "./logbook-record-state";
+
+export type RecordMetadataTone =
+  | Extract<RecordStateTone, "routeOrange">
+  | "default";
+
+export interface RecordMetadataLabel {
+  id: string;
+  label: string;
+  tone: RecordMetadataTone;
+}
+
 const problemTypeLabels: Record<string, string> = {
   BALANCE: "밸런스",
   CRIMP: "크림프",
@@ -21,21 +37,46 @@ export function getRecordTypeLabel(record: LogbookRecord) {
   return formatProblemTypeName(record.types[0]?.name);
 }
 
-export function getRecordTitle(record: LogbookRecord, index: number) {
-  return `${index + 1}. ${getRecordTypeLabel(record)}`;
+export function getRecordTypeLabels(record: LogbookRecord) {
+  return record.types.map((type) => formatProblemTypeName(type.name));
+}
+
+export function getRecordMetadataLabels(
+  record: LogbookRecord,
+): RecordMetadataLabel[] {
+  const levelMetadata: RecordMetadataLabel[] =
+    record.level === null
+      ? []
+      : [{ id: "level", label: `V${record.level}`, tone: "routeOrange" }];
+  const typeMetadata: RecordMetadataLabel[] = record.types.map((type) => ({
+    id: `type-${type.id}`,
+    label: formatProblemTypeName(type.name),
+    tone: "default",
+  }));
+
+  return [...levelMetadata, ...typeMetadata];
+}
+
+export function getRecordTitleLabel(record: LogbookRecord) {
+  const titleSuffix = record.types[0]
+    ? getRecordTypeLabel(record)
+    : getRecordStateLabel(record);
+
+  return titleSuffix;
 }
 
 export function getRecordDescription(record: LogbookRecord) {
-  const additionalTypeNames = record.types
-    .slice(1)
-    .map((type) => formatProblemTypeName(type.name));
+  const metadataLabels = getRecordMetadataLabels(record);
 
-  if (record.level === null && additionalTypeNames.length === 0) {
-    return "영상 카드. 문제 하나에 대한 기록 카드";
+  if (metadataLabels.length === 0) {
+    return getRecordStateDescription(record);
   }
 
-  const levelText =
-    record.level === null ? "난이도 미분류" : `V${record.level}`;
+  const metadataText = metadataLabels
+    .map((metadata) => metadata.label)
+    .join(" · ");
 
-  return [levelText, ...additionalTypeNames].join(" · ");
+  return `${getRecordStateDescription(record)} ${metadataText}`;
 }
+
+export { getRecordStateDescription, getRecordStateLabel };

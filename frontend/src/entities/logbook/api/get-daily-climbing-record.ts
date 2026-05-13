@@ -1,9 +1,9 @@
 import { backendEndpoints, http } from "@/shared/api";
 
-import type { DailyLogbookRecords } from "../model/types";
+import type { DailyLogbookRecords, LogbookRecordState } from "../model/types";
 import type {
   FetchDailyClimbingRecordResponseDto,
-  ProblemResponseDto,
+  UserVideoStateDto,
 } from "./types";
 
 export interface GetDailyClimbingRecordParams {
@@ -12,25 +12,26 @@ export interface GetDailyClimbingRecordParams {
   year: number;
 }
 
-function findProblem(problems: ProblemResponseDto[], problemId: number) {
-  return problems.find((problem) => problem.problemId === problemId);
-}
+const logbookRecordStateByDto: Record<UserVideoStateDto, LogbookRecordState> = {
+  FAIL: "FAIL",
+  IN_PROGRESS: "IN_PROGRESS",
+  PENDING_UPLOAD: "PENDING_UPLOAD",
+  SUCCESS: "SUCCESS",
+};
 
 function toDailyLogbookRecords(
   response: FetchDailyClimbingRecordResponseDto,
 ): DailyLogbookRecords {
   return {
-    records: response.videos.map((video, index) => {
-      const problem = findProblem(response.problems, video.problemId);
-
-      return {
-        id: `${video.problemId}-${index}`,
-        level: problem?.level ?? null,
-        problemId: video.problemId,
-        types: problem?.types ?? [],
-        videoUrl: video.videoUrl,
-      };
-    }),
+    monthlyTotalCount: response.monthlyTotalCount,
+    records: response.videos.map((video) => ({
+      id: video.userProblemId,
+      level: video.level ?? null,
+      problemId: video.problemId ?? null,
+      state: logbookRecordStateByDto[video.state],
+      types: video.types ?? [],
+      videoUrl: video.videoUrl,
+    })),
   };
 }
 
