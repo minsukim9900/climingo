@@ -4,9 +4,7 @@ import co.kr.climingo.common.exception.ErrorCode;
 import co.kr.climingo.common.exception.GlobalException;
 import co.kr.climingo.domain.climbing.history.entity.ProblemStatus;
 import co.kr.climingo.domain.climbing.history.repository.TypeCountDto;
-import co.kr.climingo.domain.climbing.history.repository.UserProblemCountRepository;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemRepository;
-import co.kr.climingo.domain.climbing.history.repository.UserProblemTypeCountRepository;
 import co.kr.climingo.domain.climbing.problemtype.entity.ProblemTypeKey;
 import co.kr.climingo.domain.user.dto.response.GetCachedAiChatResponse;
 import co.kr.climingo.domain.user.dto.response.GetUserStatisticsResponse;
@@ -31,8 +29,6 @@ public class UserStatisticsService {
 
     private final UserRepository userRepository;
     private final UserProblemRepository userProblemRepository;
-    private final UserProblemCountRepository userProblemCountRepository;
-    private final UserProblemTypeCountRepository userProblemTypeCountRepository;
     private final UserAiChatCacheService userAiChatCacheService;
 
     public GetUserStatisticsResponse findUserStatistics(Long userId) {
@@ -43,33 +39,22 @@ public class UserStatisticsService {
         LocalDate today = LocalDate.now();
         LocalDate firstDayOfMonth = today.withDayOfMonth(1);
 
-        // 배치 처리된 집계 (오늘 이전까지)
-        long historicalTotal = userProblemCountRepository
-                .sumTotalByUserAndSolvedDateBefore(user, today);
+        long totalCount = userProblemRepository.countByUserAndStatus(
+                user,
+                ProblemStatus.SUCCESS
+        );
 
-        long historicalMonthly = userProblemCountRepository
-                .sumMonthlyByUserAndSolvedDateBetween(user, firstDayOfMonth, today);
+        long monthlyCount = userProblemRepository.countByUserAndStatusAndCompletedDateBetween(
+                user,
+                ProblemStatus.SUCCESS,
+                firstDayOfMonth,
+                today
+        );
 
-        List<TypeCountDto> historicalTypeCounts = userProblemTypeCountRepository
-                .findTypeCountSumByUserAndSolvedDateBefore(user, today);
-
-        // 오늘 실시간 데이터
-        long realtimeCount = userProblemRepository
-                .countByUserAndStatusAndCompletedDate(
-                        user,
-                        ProblemStatus.SUCCESS,
-                        today
-                );
-
-        List<TypeCountDto> realtimeTypeCounts = userProblemRepository
-                .findTypeCountsByUserAndStatusAndCompletedDate(
-                        user,
-                        ProblemStatus.SUCCESS,
-                        today
-                );
-
-        long totalCount = historicalTotal + realtimeCount;
-        long monthlyCount = historicalMonthly + realtimeCount;
+        List<TypeCountDto> typeCounts = userProblemRepository.findTypeCountsByUserAndStatus(
+                user,
+                ProblemStatus.SUCCESS
+        );
 
         Map<ProblemTypeKey, Long> typeCountMap = new EnumMap<>(ProblemTypeKey.class);
         Map<ProblemTypeKey, Long> typeIdMap = new EnumMap<>(ProblemTypeKey.class);
@@ -78,8 +63,7 @@ public class UserStatisticsService {
             typeCountMap.put(key, 0L);
         }
 
-        mergeTypeCounts(typeCountMap, typeIdMap, historicalTypeCounts);
-        mergeTypeCounts(typeCountMap, typeIdMap, realtimeTypeCounts);
+        mergeTypeCounts(typeCountMap, typeIdMap, typeCounts);
 
         ProblemTypeCountsResponse completedProblems =
                 ProblemTypeCountsResponse.fromTypeCountMap(typeCountMap);
@@ -104,7 +88,8 @@ public class UserStatisticsService {
                 ))
                 .toList();
 
-        GetCachedAiChatResponse cachedAiChat = userAiChatCacheService.findCache(userId).orElse(null);
+        GetCachedAiChatResponse cachedAiChat =
+                userAiChatCacheService.findCache(userId).orElse(null);
 
         return GetUserStatisticsResponse.of(
                 user,

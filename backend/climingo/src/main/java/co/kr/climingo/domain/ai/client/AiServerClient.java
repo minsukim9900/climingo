@@ -4,6 +4,8 @@ import co.kr.climingo.domain.ai.constants.AiApiEndpoint;
 import co.kr.climingo.domain.ai.dto.request.BodyEmbeddingRequest;
 import co.kr.climingo.domain.ai.dto.request.ProblemEmbeddingRequest;
 import co.kr.climingo.domain.ai.dto.request.WallEmbeddingRequest;
+import co.kr.climingo.domain.ai.dto.request.WallSearchRequest;
+import co.kr.climingo.domain.ai.dto.response.WallSearchResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -76,6 +78,22 @@ public class AiServerClient {
                 .body(body)
                 .retrieve()
                 .toBodilessEntity();
+    }
+
+    public WallSearchResponse requestWallSearch(WallSearchRequest request) {
+        String url = AiApiEndpoint.WALL_SEARCH.getUrl(aiBaseUrl);
+        String body = toJson(request);
+
+        log.info("AI wall search request url={}", url);
+        log.info("AI wall search request body={}", body);
+
+        return restClient.post()
+                .uri(url)
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(WallSearchResponse.class);
     }
 
     private String toJson(Object request) {
