@@ -1,34 +1,12 @@
-import { readVideoDurationSec } from "../lib/read-video-duration-sec";
-import { completeVideoMultipartUpload } from "./complete-video-multipart-upload";
-import { issueVideoMultipartUpload } from "./issue-video-multipart-upload";
 import type {
   UploadLogbookVideoRequest,
   UploadLogbookVideoResponse,
-} from "./types";
+} from "../model/types";
+import { getVideoContentType } from "../lib/get-video-content-type";
+import { readVideoDurationSec } from "../lib/read-video-duration-sec";
+import { completeVideoMultipartUpload } from "./complete-video-multipart-upload";
+import { issueVideoMultipartUpload } from "./issue-video-multipart-upload";
 import { uploadVideoPart } from "./upload-video-part";
-
-const allowedVideoContentTypes = new Set([
-  "video/mp4",
-  "video/quicktime",
-  "video/webm",
-]);
-
-const videoContentTypesByExtension: Record<string, string> = {
-  mov: "video/quicktime",
-  mp4: "video/mp4",
-  qt: "video/quicktime",
-  webm: "video/webm",
-};
-
-function getVideoContentType(file: File) {
-  if (allowedVideoContentTypes.has(file.type)) {
-    return file.type;
-  }
-
-  const extension = file.name.split(".").pop()?.toLowerCase();
-
-  return extension ? (videoContentTypesByExtension[extension] ?? "") : "";
-}
 
 export async function uploadLogbookVideo({
   climbingCenterId,
