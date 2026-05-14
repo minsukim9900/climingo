@@ -7,52 +7,60 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface UserProblemRepository extends JpaRepository<UserProblem, Long>, UserProblemRepositoryCustom {
 
-    long countByUserAndStatus(
+    Optional<UserProblem> findByIdAndDeletedAtIsNull(Long id);
+
+    Optional<UserProblem> findByIdAndUserIdAndDeletedAtIsNull(
+            Long id,
+            Long userId
+    );
+
+    long countByUserAndStatusAndDeletedAtIsNull(
             User user,
             ProblemStatus status
     );
 
-    long countByUserAndStatusAndCompletedDate(
+    long countByUserAndStatusAndCompletedDateAndDeletedAtIsNull(
             User user,
             ProblemStatus status,
             LocalDate completedDate
     );
 
-    long countByUserAndStatusAndCompletedDateBetween(
+    long countByUserAndStatusAndCompletedDateBetweenAndDeletedAtIsNull(
             User user,
             ProblemStatus status,
             LocalDate from,
             LocalDate to
     );
 
-    List<UserProblem> findByUserIdAndStatusAndCompletedDate(
+    List<UserProblem> findByUserIdAndStatusAndCompletedDateAndDeletedAtIsNull(
             Long userId,
             ProblemStatus status,
             LocalDate completedDate
     );
 
-    List<UserProblem> findByUserIdAndStatusAndCompletedDateBetween(
+    List<UserProblem> findByUserIdAndStatusAndCompletedDateBetweenAndDeletedAtIsNull(
             Long userId,
             ProblemStatus status,
             LocalDate from,
             LocalDate to
     );
 
-    List<UserProblem> findByUserIdAndCompletedDateOrderByIdAsc(
+    List<UserProblem> findByUserIdAndCompletedDateAndDeletedAtIsNullOrderByIdAsc(
             Long userId,
             LocalDate completedDate
     );
 
-    List<UserProblem> findByUserIdAndCompletedDateBetweenOrderByCompletedDateAscIdAsc(
+    List<UserProblem> findByUserIdAndCompletedDateBetweenAndDeletedAtIsNullOrderByCompletedDateAscIdAsc(
             Long userId,
             LocalDate from,
             LocalDate to
     );
 
-    long countByUserIdAndCompletedDateBetween(
+    long countByUserIdAndCompletedDateBetweenAndDeletedAtIsNull(
             Long userId,
             LocalDate from,
             LocalDate to
