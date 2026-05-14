@@ -17,7 +17,11 @@ if (typeof window !== "undefined") {
 
   const processQueue = (error: unknown) => {
     failedQueue.forEach(({ resolve, reject }) => {
-      error ? reject(error) : resolve(undefined);
+      if (error) {
+        reject(error);
+      } else {
+        resolve(undefined);
+      }
     });
     failedQueue = [];
   };

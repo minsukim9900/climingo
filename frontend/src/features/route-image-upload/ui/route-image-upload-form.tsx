@@ -1,12 +1,15 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { useEffect, useState } from "react";
 
+import type { ClimbingCenter } from "@/entities/climbing-center";
+import { climbingCenterQueries } from "@/entities/climbing-center";
 import { Button } from "@/shared/ui";
 
-import type { ClimbingGymOption } from "../model/climbing-gyms";
+import { useUploadAndAnalyze } from "../model/use-upload-and-analyze";
 import { ClimbingGymSelectInput } from "./climbing-gym-select-input";
 import {
   type SelectedWallImage,
@@ -15,9 +18,9 @@ import {
 
 export function RouteImageUploadForm() {
   const router = useRouter();
-  const [selectedGym, setSelectedGym] = useState<ClimbingGymOption | null>(
-    null,
-  );
+  const { data: climbingCenters = [] } = useQuery(climbingCenterQueries.list());
+  const { mutate: uploadAndAnalyze, isPending } = useUploadAndAnalyze();
+  const [selectedGym, setSelectedGym] = useState<ClimbingCenter | null>(null);
   const [selectedWallImage, setSelectedWallImage] =
     useState<SelectedWallImage | null>(null);
   const canFindTop = selectedGym !== null && selectedWallImage !== null;
@@ -36,18 +39,24 @@ export function RouteImageUploadForm() {
     );
   };
 
-  const openTopSelectionPage = () => {
-    if (!selectedGym || !selectedWallImage) {
-      return;
-    }
+  const handleFindTop = () => {
+    if (!selectedGym || !selectedWallImage) return;
 
-    router.push(`/route-finding/walls/${selectedGym.wallId}`);
+    uploadAndAnalyze(
+      { file: selectedWallImage.file },
+      {
+        onSuccess: () => {
+          router.push(`/route-finding/walls/${selectedGym.id}`);
+        },
+      },
+    );
   };
 
   return (
     <div className="mt-8 space-y-4">
       <div className="w-full rounded-3xl bg-(--color-semantic-surface-container-muted) p-4">
         <ClimbingGymSelectInput
+          options={climbingCenters}
           selectedGym={selectedGym}
           onGymSelect={setSelectedGym}
         />
@@ -59,14 +68,14 @@ export function RouteImageUploadForm() {
         />
       </div>
       <Button
-        disabled={!canFindTop}
-        onClick={openTopSelectionPage}
+        disabled={!canFindTop || isPending}
+        onClick={handleFindTop}
         shape="pill"
         size="lg"
         type="button"
         width="full"
       >
-        TOP 선택하기
+        {isPending ? "분석 중..." : "TOP 선택하기"}
       </Button>
     </div>
   );
