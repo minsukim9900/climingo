@@ -1,8 +1,14 @@
 package co.kr.climingo.domain.ai.client;
 
 import co.kr.climingo.domain.ai.constants.AiApiEndpoint;
-import co.kr.climingo.domain.ai.dto.request.*;
+import co.kr.climingo.domain.ai.dto.request.BodyEmbeddingRequest;
+import co.kr.climingo.domain.ai.dto.request.ProblemEmbeddingRequest;
+import co.kr.climingo.domain.ai.dto.request.UserProblemClassificationRequest;
+import co.kr.climingo.domain.ai.dto.request.WallEmbeddingRequest;
+import co.kr.climingo.domain.ai.dto.request.WallSearchRequest;
+import co.kr.climingo.domain.ai.dto.response.AiErrorResponse;
 import co.kr.climingo.domain.ai.dto.response.WallSearchResponse;
+import co.kr.climingo.domain.ai.exception.AiServerException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -10,6 +16,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 @Slf4j
 @Component
@@ -36,13 +43,18 @@ public class AiServerClient {
         log.info("AI body embedding request url={}", url);
         log.info("AI body embedding request body={}", body);
 
-        restClient.post()
-                .uri(url)
-                .contentType(MediaType.APPLICATION_JSON)
-                .accept(MediaType.APPLICATION_JSON)
-                .body(body)
-                .retrieve()
-                .toBodilessEntity();
+        try {
+            restClient.post()
+                    .uri(url)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .toBodilessEntity();
+
+        } catch (RestClientResponseException e) {
+            throw toAiServerException(e);
+        }
     }
 
     public void requestWallEmbedding(WallEmbeddingRequest request) {
@@ -107,6 +119,38 @@ public class AiServerClient {
                 .body(body)
                 .retrieve()
                 .toBodilessEntity();
+    }
+
+    private AiServerException toAiServerException(RestClientResponseException e) {
+        String responseBody = e.getResponseBodyAsString();
+
+        try {
+            AiErrorResponse errorResponse = objectMapper.readValue(
+                    responseBody,
+                    AiErrorResponse.class
+            );
+
+            String message = errorResponse.message() != null
+                    ? errorResponse.message()
+                    : "AI 서버 요청에 실패했습니다.";
+
+            return new AiServerException(
+                    e.getStatusCode().value(),
+                    message
+            );
+
+        } catch (Exception parseException) {
+            log.warn("AI error response parse failed. statusCode={}, body={}",
+                    e.getStatusCode().value(),
+                    responseBody,
+                    parseException
+            );
+
+            return new AiServerException(
+                    e.getStatusCode().value(),
+                    "AI 서버 요청에 실패했습니다."
+            );
+        }
     }
 
     private String toJson(Object request) {
