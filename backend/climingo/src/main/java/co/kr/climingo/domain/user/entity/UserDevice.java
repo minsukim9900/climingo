@@ -41,4 +41,12 @@ public class UserDevice extends BaseEntity {
                 .fcmToken(fcmToken)
                 .build();
     }
+
+    public void updateUser(User user) {
+        this.user = user;
+    }
+
+    public void updateFcmToken(String fcmToken) {
+        this.fcmToken = fcmToken;
+    }
 }
