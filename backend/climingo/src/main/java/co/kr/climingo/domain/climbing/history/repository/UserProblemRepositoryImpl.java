@@ -44,7 +44,8 @@ public class UserProblemRepositoryImpl implements UserProblemRepositoryCustom {
                         userProblem.user.eq(user),
                         userProblem.status.eq(status),
                         userProblem.completedDate.eq(completedDate),
-                        userProblem.problem.isNotNull()
+                        userProblem.problem.isNotNull(),
+                        userProblem.deletedAt.isNull()
                 )
                 .groupBy(problemTypeMapping.problemType.id, problemTypeMapping.problemType.name)
                 .fetch();
@@ -74,7 +75,8 @@ public class UserProblemRepositoryImpl implements UserProblemRepositoryCustom {
                 .where(
                         userProblem.user.eq(user),
                         userProblem.status.eq(status),
-                        userProblem.problem.isNotNull()
+                        userProblem.problem.isNotNull(),
+                        userProblem.deletedAt.isNull()
                 )
                 .groupBy(problemTypeMapping.problemType.id, problemTypeMapping.problemType.name)
                 .fetch();
@@ -110,6 +112,7 @@ public class UserProblemRepositoryImpl implements UserProblemRepositoryCustom {
                         userProblem.problem.id.eq(problemId),
                         userProblem.status.eq(ProblemStatus.SUCCESS),
                         userProblem.videoUrl.isNotNull(),
+                        userProblem.deletedAt.isNull(),
                         user.bodyEmbedding.isNotNull(),
                         user.id.ne(userId)
                 )
