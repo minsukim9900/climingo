@@ -313,18 +313,21 @@ export function AiChatStream({ initialText, shouldStream }: AiChatStreamProps) {
     };
 
     fetchStream().catch((err: unknown) => {
+      if (controller.signal.aborted) {
+        return;
+      }
+
       if (err instanceof Error && err.name === "AbortError") {
         return;
       }
 
-      console.error("SSE fetch failed:", err);
-
       streamEnded = true;
-      stopTyping();
       clearIdleTimer();
 
-      setIsStreaming(false);
-      setText((prev) => prev || initialTextRef.current);
+      if (typingQueue.length === 0) {
+        setText((prev) => prev || initialTextRef.current);
+        setIsStreaming(false);
+      }
     });
 
     return () => {
