@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { isAxiosError } from "axios";
 
 import { useUpdateNickname } from "@/features/profile-edit";
 import { userValidation } from "@/entities/user";
+import { backendErrorCodes, type BackendResponse } from "@/shared/api";
 import {
   BottomSheet,
   BottomSheetContent,
@@ -43,7 +45,22 @@ export function ProfileNicknameEditSheet({
       setError(err);
       return;
     }
-    mutate({ nickname: value }, { onSuccess: () => onOpenChange(false) });
+    mutate(
+      { nickname: value },
+      {
+        onSuccess: () => onOpenChange(false),
+        onError: (error) => {
+          if (
+            isAxiosError<BackendResponse>(error) &&
+            error.response?.data.errorCode === backendErrorCodes.DUPLICATE_NICKNAME
+          ) {
+            setError("이미 사용 중인 닉네임이에요");
+          } else {
+            setError("요청에 실패했어요. 잠시 후 다시 시도해 주세요");
+          }
+        },
+      },
+    );
   };
 
   return (
