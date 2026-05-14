@@ -11,7 +11,6 @@ from __future__ import annotations
 import logging
 import shutil
 import tempfile
-from datetime import date
 from pathlib import Path
 
 import cv2
@@ -40,31 +39,34 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
     work_root = Path(settings.media_temp_dir)
     work_root.mkdir(parents=True, exist_ok=True)
     work_dir = Path(tempfile.mkdtemp(prefix="climingo-classify-", dir=str(work_root)))
-    today = date.today()
 
     try:
         local_video = work_dir / "input.mp4"
+
         try:
             storage = get_storage_service()
             storage.download_to_path(video_s3_key, local_video)
         except Exception as exc:
-            log.exception(f"S3 download failed up_id={user_problem_id} key={video_s3_key}: {exc}")
-            _mark_fail_safe(user_problem_id, today)
+            log.exception(
+                f"S3 download failed up_id={user_problem_id} key={video_s3_key}: {exc}"
+            )
+            _mark_fail_safe(user_problem_id)
             return
 
         from app.pipeline.utils import video_meta
+
         meta = video_meta(local_video)
         if float(meta.get("duration_sec", 0.0)) < settings.pipeline_min_video_sec:
             log.warning(
                 f"VIDEO_TOO_SHORT up_id={user_problem_id} dur={meta.get('duration_sec')}"
             )
-            _mark_fail_safe(user_problem_id, today)
+            _mark_fail_safe(user_problem_id)
             return
 
         ref_frame_bytes, ref_frame_bgr = _read_first_frame(local_video)
         if ref_frame_bgr is None:
             log.warning(f"NO_FRAMES up_id={user_problem_id}")
-            _mark_fail_safe(user_problem_id, today)
+            _mark_fail_safe(user_problem_id)
             return
 
         embedding_provider = get_image_embedding_provider()
@@ -76,56 +78,68 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
             content_type="image/jpeg",
             sample=ref_frame_bytes[:1024],
         )
+
         try:
             embedding = embedding_provider.embed(media_stub, ref_frame_bytes)
             wall_match = find_wall_for_query(
-                ref_frame_bytes, embedding, storage, repo, settings,
+                ref_frame_bytes,
+                embedding,
+                storage,
+                repo,
+                settings,
             )
         except Exception as exc:
             log.exception(f"wall identification failed up_id={user_problem_id}: {exc}")
-            _mark_fail_safe(user_problem_id, today)
+            _mark_fail_safe(user_problem_id)
             return
 
         if wall_match is None:
             log.warning(f"NO_WALL_MATCH up_id={user_problem_id}")
-            _mark_fail_safe(user_problem_id, today)
+            _mark_fail_safe(user_problem_id)
             return
+
         log.info(
             f"wall matched up_id={user_problem_id} wall_id={wall_match.wall_id} "
             f"cosine={wall_match.match_score:.3f} inliers={wall_match.sift_inliers}"
         )
 
         wall_image_path = work_dir / "wall.jpg"
+
         try:
             storage.download_to_path(wall_match.wall_image_object_key, wall_image_path)
         except Exception as exc:
             log.exception(f"wall image download failed up_id={user_problem_id}: {exc}")
-            _mark_fail_safe(user_problem_id, today)
+            _mark_fail_safe(user_problem_id)
             return
 
         from app.pipeline.utils import imread_unicode
+
         wall_image_bgr = imread_unicode(wall_image_path)
 
         with session_scope() as session:
             up = fetch_user_problem_for_classify(session, user_problem_id)
+
             if up is None:
                 log.error(f"user_problem not found id={user_problem_id}")
                 return
+
             if up.video_object_key and up.video_object_key != video_s3_key:
                 log.warning(
                     f"videoS3Key mismatch up_id={user_problem_id} "
                     f"db={up.video_object_key} req={video_s3_key}"
                 )
+
             user_id = up.user_id
             fallback_problem_id = up.problem_id
             problem_db = load_problems_for_wall(session, wall_match.wall_id)
 
         if not problem_db.problems:
             log.warning(f"no problems for wall_id={wall_match.wall_id}")
-            _mark_fail_safe(user_problem_id, today)
+            _mark_fail_safe(user_problem_id)
             return
 
         from app.pipeline import run_pipeline_v3
+
         result = run_pipeline_v3(
             video_path=local_video,
             wall_image_bgr=wall_image_bgr,
@@ -149,12 +163,19 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
         with session_scope() as session:
             if external == "SUCCESS" and ai_problem_id is not None:
                 update_success_with_ai_inference(
-                    session, user_problem_id, ai_problem_id, completed_on=today
+                    session,
+                    user_problem_id,
+                    ai_problem_id,
                 )
             else:
-                mark_fail(session, user_problem_id, completed_on=today)
+                mark_fail(
+                    session,
+                    user_problem_id,
+                )
 
-        notify_problem_id = ai_problem_id if ai_problem_id is not None else fallback_problem_id
+        notify_problem_id = (
+            ai_problem_id if ai_problem_id is not None else fallback_problem_id
+        )
         notify_classify_result(user_id, notify_problem_id or 0, external)
 
         log.info(
@@ -164,37 +185,49 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
 
     except Exception as exc:
         log.exception(f"classify failed up_id={user_problem_id}: {exc}")
-        _mark_fail_safe(user_problem_id, today)
+        _mark_fail_safe(user_problem_id)
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
 
 
 def _read_first_frame(video_path: Path):
     cap = cv2.VideoCapture(str(video_path))
+
     try:
         ok, frame = cap.read()
+
         if not ok or frame is None:
             return None, None
+
         ok2, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 92])
+
         if not ok2:
             return None, None
+
         return buf.tobytes(), frame
     finally:
         cap.release()
 
 
-def _mark_fail_safe(user_problem_id: int, completed_on: date) -> None:
+def _mark_fail_safe(user_problem_id: int) -> None:
     user_id: int | None = None
     fallback_problem_id: int | None = None
+
     try:
         with session_scope() as session:
             up = fetch_user_problem_for_classify(session, user_problem_id)
+
             if up is not None:
                 user_id = up.user_id
                 fallback_problem_id = up.problem_id
-            mark_fail(session, user_problem_id, completed_on)
+
+            mark_fail(
+                session,
+                user_problem_id,
+            )
     except Exception:
         log.exception("Failed to mark user_problem as FAIL")
         return
+
     if user_id is not None:
         notify_classify_result(user_id, fallback_problem_id or 0, "FAIL")
