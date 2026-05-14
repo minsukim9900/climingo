@@ -1,5 +1,3 @@
-import type { RouteAnalysis } from "@/entities/route-analysis";
-
 export interface RouteProblem {
   grade: string;
   gymName: string;
@@ -158,7 +156,7 @@ export const routeVideosByProblemId: Record<number, RouteVideo[]> = {
       duration: "0:58",
       id: 200102,
       imageClassName: "bg-[linear-gradient(135deg,#9dc36a,#456b3a)]",
-      note: "중간 볼륨을 밟고 정적 무브로 이어가요.",
+      note: "중간 볼륨을 정적 무브로 이어가요.",
     },
   ],
   3001: [
@@ -189,15 +187,4 @@ export function getRouteProblemById(problemId: number) {
 
 export function getRouteVideos(problemId: number) {
   return routeVideosByProblemId[problemId] ?? routeVideosByProblemId[1001];
-}
-
-export function createRouteAnalysis(problem: RouteProblem): RouteAnalysis {
-  return {
-    date: "방금 선택",
-    href: `/route-finding/videos/${problem.id}`,
-    imageClassName: problem.imageClassName,
-    title: problem.gymName,
-    vGrade: problem.grade,
-    wallName: problem.wallName,
-  };
 }

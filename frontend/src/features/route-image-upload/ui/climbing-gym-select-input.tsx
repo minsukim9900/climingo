@@ -2,39 +2,43 @@
 
 import { MapPin } from "lucide-react";
 
+import type { ClimbingCenter } from "@/entities/climbing-center";
 import { SearchSelect } from "@/shared/ui";
 
-import {
-  climbingGymOptions,
-  type ClimbingGymOption,
-} from "../model/climbing-gyms";
-
 interface ClimbingGymSelectInputProps {
-  onGymSelect: (gym: ClimbingGymOption | null) => void;
-  selectedGym: ClimbingGymOption | null;
+  options: ClimbingCenter[];
+  onGymSelect: (gym: ClimbingCenter | null) => void;
+  selectedGym: ClimbingCenter | null;
 }
 
 export function ClimbingGymSelectInput({
+  options,
   onGymSelect,
   selectedGym,
 }: ClimbingGymSelectInputProps) {
+  const gymOptions = options.map((gym) => ({
+    label: gym.name,
+    value: String(gym.id),
+  }));
+
   const handleGymValueChange = (value: string) => {
     const selectedOption =
-      climbingGymOptions.find((gym) => gym.value === value) ?? null;
+      options.find((gym) => String(gym.id) === value) ?? null;
 
     onGymSelect(selectedOption);
   };
 
   return (
     <SearchSelect
+      emptyText="검색 결과가 없습니다."
       inputName="climbingGymSearch"
       label="암장"
       leading={<MapPin className="size-5" />}
-      name="climbingGymId"
+      name="climbingCenterId"
       onValueChange={handleGymValueChange}
-      options={climbingGymOptions}
+      options={gymOptions}
       placeholder="암장 이름을 검색하세요"
-      value={selectedGym?.value ?? ""}
+      value={selectedGym ? String(selectedGym.id) : ""}
     />
   );
 }
