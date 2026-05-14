@@ -233,6 +233,9 @@
   --color-component-calendar-day-activity5-text: var(
     --color-semantic-text-on-brand-primary
   );
+  --color-component-calendar-day-disabled-background: var(
+    --color-semantic-surface-container-muted
+  );
   --color-component-calendar-day-today-dot: var(--color-primitive-white);
   --color-component-tag-default-background: var(
     --color-semantic-surface-container-subtle
@@ -328,7 +331,7 @@
   );
   --color-component-input-text: var(--color-semantic-text-neutral-primary);
   --color-component-input-placeholder: var(
-    --color-semantic-text-neutral-secondary
+    --color-semantic-text-neutral-tertiary
   );
   --color-component-input-icon: var(--color-semantic-icon-neutral-secondary);
   --color-component-input-helper: var(--color-semantic-text-neutral-secondary);

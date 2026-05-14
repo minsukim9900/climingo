@@ -1,7 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { CircleCheck } from "lucide-react";
+import {
+  CircleCheck,
+  CircleDashed,
+  LoaderCircle,
+  RefreshCw,
+} from "lucide-react";
 
 import { useBodyImageUpload } from "@/features/body-image-upload";
 import { Button } from "@/shared/ui";
@@ -13,10 +18,16 @@ A 포즈를 한 본인의 사진을 올려주세요
 
 interface ProfileBodyAnalysisSectionProps {
   hasAnalysis?: boolean;
+  isLoadingAnalysis?: boolean;
+  isRefreshingAnalysis?: boolean;
+  onRefreshAnalysis?: () => void;
 }
 
 export function ProfileBodyAnalysisSection({
   hasAnalysis,
+  isLoadingAnalysis = false,
+  isRefreshingAnalysis = false,
+  onRefreshAnalysis,
 }: ProfileBodyAnalysisSectionProps) {
   const {
     inputRef,
@@ -40,14 +51,49 @@ export function ProfileBodyAnalysisSection({
         체형 분석 다시하기
       </h2>
 
-      {hasAnalysis && (
-        <div className="flex items-center gap-1">
-          <CircleCheck className="size-[15px] text-(--color-semantic-icon-status-success)" />
-          <span className="text-xs leading-4 font-medium text-(--color-semantic-icon-status-success)">
-            체형 분석 이 존재해요!
-          </span>
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {isLoadingAnalysis ? (
+          <>
+            <LoaderCircle
+              aria-hidden="true"
+              className="size-[15px] animate-spin text-(--color-semantic-text-neutral-secondary)"
+            />
+            <span className="text-xs leading-4 font-medium text-(--color-semantic-text-neutral-secondary)">
+              체형 임베딩값을 확인하고 있습니다
+            </span>
+          </>
+        ) : hasAnalysis ? (
+          <>
+            <CircleCheck className="size-[15px] text-(--color-semantic-icon-status-success)" />
+            <span className="text-xs leading-4 font-medium text-(--color-semantic-icon-status-success)">
+              체형 임베딩값이 존재합니다
+            </span>
+          </>
+        ) : (
+          <>
+            <CircleDashed className="size-[15px] text-(--color-semantic-icon-neutral-subtle)" />
+            <span className="text-xs leading-4 font-medium text-(--color-semantic-text-neutral-secondary)">
+              체형 임베딩값이 아직 없습니다
+            </span>
+          </>
+        )}
+        {!isLoadingAnalysis && (!hasAnalysis || isSuccess) ? (
+          <button
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs leading-4 font-medium text-(--color-semantic-text-neutral-secondary) transition-colors active:text-(--color-semantic-text-neutral-primary) disabled:text-(--color-semantic-text-neutral-disabled)"
+            disabled={isRefreshingAnalysis}
+            onClick={onRefreshAnalysis}
+            type="button"
+          >
+            <RefreshCw
+              aria-hidden="true"
+              className={
+                isRefreshingAnalysis ? "size-3 animate-spin" : "size-3"
+              }
+            />
+            상태 확인
+          </button>
+        ) : null}
+      </div>
 
       <p className="text-base leading-6 font-medium whitespace-pre-line text-(--color-semantic-text-neutral-secondary)">
         {bodyAnalysisInstructions}
@@ -105,6 +151,39 @@ export function ProfileBodyAnalysisSection({
           role="alert"
         >
           {errorMessage}
+        </p>
+      ) : null}
+      {!errorMessage && (isUploading || isSuccess) ? (
+        <div
+          className="flex items-center gap-1.5 text-xs leading-4 font-medium"
+          role="status"
+        >
+          {isUploading ? (
+            <>
+              <LoaderCircle
+                aria-hidden="true"
+                className="size-[15px] animate-spin text-(--color-semantic-text-neutral-secondary)"
+              />
+              <span className="text-(--color-semantic-text-neutral-secondary)">
+                체형 사진을 업로드하고 있습니다
+              </span>
+            </>
+          ) : (
+            <>
+              <CircleCheck
+                aria-hidden="true"
+                className="size-[15px] text-(--color-semantic-icon-status-success)"
+              />
+              <span className="text-(--color-semantic-icon-status-success)">
+                체형 사진 업로드가 완료되었습니다
+              </span>
+            </>
+          )}
+        </div>
+      ) : null}
+      {isSuccess && !hasAnalysis ? (
+        <p className="text-xs leading-4 font-medium text-(--color-semantic-text-neutral-secondary)">
+          임베딩 생성은 잠시 후 반영될 수 있어요
         </p>
       ) : null}
 
