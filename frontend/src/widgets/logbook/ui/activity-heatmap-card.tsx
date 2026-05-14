@@ -17,6 +17,7 @@ import { CalendarDay, IconButton } from "@/shared/ui";
 import {
   getCalendarCells,
   getShiftedMonth,
+  isFutureCalendarDay,
   isSameMonth,
 } from "../lib/calendar";
 import { getDateParam } from "../lib/log-date";
@@ -108,8 +109,13 @@ export function ActivityHeatmapCard() {
           }
 
           const activityLevel = monthlyActivity.byDay[day] ?? 0;
-          const dateActionLabel =
+          const isFutureDate = isFutureCalendarDay(visibleMonth, day, today);
+          let dateActionLabel =
             activityLevel >= 1 ? "일지 조회하기" : "일지 등록하기";
+
+          if (isFutureDate) {
+            dateActionLabel = "선택할 수 없음";
+          }
 
           return (
             <div key={day} className="flex justify-center">
@@ -117,6 +123,7 @@ export function ActivityHeatmapCard() {
                 activityLevel={activityLevel}
                 aria-label={`${visibleMonth.getFullYear()}년 ${visibleMonth.getMonth() + 1}월 ${day}일 ${dateActionLabel}`}
                 day={day}
+                disabled={isFutureDate}
                 onClick={() => openLogbookDatePage(day, activityLevel)}
                 today={
                   isSameMonth(visibleMonth, today) && day === today.getDate()
