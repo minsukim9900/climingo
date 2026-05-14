@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from io import BytesIO
 from typing import Protocol
 
@@ -29,6 +30,7 @@ class Dinov2ImageEmbeddingProvider:
     dimensions = 768
     _processor = None
     _model = None
+    _load_lock = threading.Lock()
 
     def __init__(self, *, expected_dimensions: int) -> None:
         if expected_dimensions != self.dimensions:
@@ -42,13 +44,13 @@ class Dinov2ImageEmbeddingProvider:
     def _load(cls) -> None:
         if cls._model is not None:
             return
-        cls._processor = AutoImageProcessor.from_pretrained("facebook/dinov2-base")
-        # low_cpu_mem_usage=False = transformers 4.57+ 의 meta-tensor lazy init 우회.
-        # default(True) 사용 시 background task 에서 weights swap race 로 meta 잔존 가능.
-        cls._model = AutoModel.from_pretrained(
-            "facebook/dinov2-base",
-            low_cpu_mem_usage=False,
-        ).eval()
+        # transformers from_pretrained 는 thread-safe X (HF issue #41782, maintainer 확인).
+        # 동시 호출 시 partial-init model 이 _model 에 박혀서 meta tensor RuntimeError 발생.
+        with cls._load_lock:
+            if cls._model is not None:
+                return
+            cls._processor = AutoImageProcessor.from_pretrained("facebook/dinov2-base")
+            cls._model = AutoModel.from_pretrained("facebook/dinov2-base").eval()
 
     def embed(self, media: MediaObject, content: bytes) -> list[float]:
         try:

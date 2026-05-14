@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import threading
+
 import cv2
 import numpy as np
 import torch
@@ -13,31 +15,47 @@ _YOLO = None
 _EMBEDDER = None
 EMBEDDING_DIM = 2048
 
+# ultralytics AutoBackend.setup_model 이 weight 를 in-place mutate (fuse 등).
+# transformers from_pretrained 는 thread-safe X (HF issue #41782).
+# 둘 다 동시 lazy init 시 partial-state model 이 race victim 들에 보임.
+_YOLO_LOCK = threading.Lock()
+_EMBEDDER_LOCK = threading.Lock()
+
 
 def _load_yolo():
     global _YOLO
     if _YOLO is not None:
         return _YOLO
-    from huggingface_hub import hf_hub_download, list_repo_files
-    from ultralytics import YOLO
-    files = list_repo_files("jwlarocque/yolov8n-freeclimbs-detect-2")
-    pt_name = next((f for f in files if f.endswith(".pt")), None)
-    if pt_name is None:
-        raise RuntimeError("no .pt found in jwlarocque repo")
-    weights = hf_hub_download("jwlarocque/yolov8n-freeclimbs-detect-2", filename=pt_name)
-    _YOLO = YOLO(weights)
-    return _YOLO
+    with _YOLO_LOCK:
+        if _YOLO is not None:
+            return _YOLO
+        from huggingface_hub import hf_hub_download, list_repo_files
+        from ultralytics import YOLO
+        files = list_repo_files("jwlarocque/yolov8n-freeclimbs-detect-2")
+        pt_name = next((f for f in files if f.endswith(".pt")), None)
+        if pt_name is None:
+            raise RuntimeError("no .pt found in jwlarocque repo")
+        weights = hf_hub_download("jwlarocque/yolov8n-freeclimbs-detect-2", filename=pt_name)
+        model = YOLO(weights)
+        # 첫 predict 가 ultralytics AutoBackend.setup_model 을 trigger (weight.to + fuse 등 in-place mutate).
+        # warmup 으로 setup 한 번 끝내야 thread-safe 한 후속 predict 가능.
+        model.predict(source=np.zeros((640, 640, 3), dtype=np.uint8), device="cpu", verbose=False)
+        _YOLO = model
+        return _YOLO
 
 
 def _load_embedder():
     global _EMBEDDER
     if _EMBEDDER is not None:
         return _EMBEDDER
-    from transformers import AutoImageProcessor, AutoModel
-    proc = AutoImageProcessor.from_pretrained("microsoft/resnet-50")
-    model = AutoModel.from_pretrained("microsoft/resnet-50").eval()
-    _EMBEDDER = (proc, model)
-    return _EMBEDDER
+    with _EMBEDDER_LOCK:
+        if _EMBEDDER is not None:
+            return _EMBEDDER
+        from transformers import AutoImageProcessor, AutoModel
+        proc = AutoImageProcessor.from_pretrained("microsoft/resnet-50")
+        model = AutoModel.from_pretrained("microsoft/resnet-50").eval()
+        _EMBEDDER = (proc, model)
+        return _EMBEDDER
 
 
 def detect_holds(image_bgr: np.ndarray, *, conf: float = 0.20, imgsz: int = 1280, max_det: int = 2000) -> list[dict]:
