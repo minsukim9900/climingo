@@ -17,7 +17,9 @@ export function ProblemTypeDistributionSection() {
         문제 유형 분포
       </h2>
 
-      <ProblemTypeRadarChart />
+      <ProblemTypeRadarChart
+        completedProblems={statistics?.completedProblems ?? {}}
+      />
       <ProblemTypeStatList
         completedProblems={statistics?.completedProblems ?? {}}
       />
@@ -26,6 +28,7 @@ export function ProblemTypeDistributionSection() {
           strength={statistics.strength}
           focus={statistics.focus}
           aiChat={statistics.aiChat}
+          shouldConnectSse={statistics.shouldConnectSse}
         />
       )}
     </section>
