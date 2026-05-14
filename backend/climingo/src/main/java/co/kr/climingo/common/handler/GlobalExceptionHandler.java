@@ -1,9 +1,8 @@
 package co.kr.climingo.common.handler;
 
-
-
 import co.kr.climingo.common.exception.GlobalException;
 import co.kr.climingo.common.response.ResponseBody;
+import co.kr.climingo.domain.ai.exception.AiServerException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -26,6 +25,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ResponseBody<Void>> handleGlobalException(GlobalException e) {
         return ResponseEntity.status(e.getErrorCode().getStatus())
                 .body(ResponseBody.error(e.getErrorCode()));
+    }
+
+    @ExceptionHandler(AiServerException.class)
+    public ResponseEntity<ResponseBody<Void>> handleAiServerException(AiServerException e) {
+        log.warn("AI server request failed. statusCode={}, message={}",
+                e.getStatusCode(),
+                e.getMessage()
+        );
+
+        return ResponseEntity.status(e.getStatusCode())
+                .body(ResponseBody.error(
+                        e.getStatusCode(),
+                        e.getMessage()
+                ));
     }
 
     @Override
