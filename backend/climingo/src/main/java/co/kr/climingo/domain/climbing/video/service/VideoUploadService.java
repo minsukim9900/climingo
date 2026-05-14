@@ -91,8 +91,8 @@ public class VideoUploadService {
             CompleteVideoMultipartUploadRequest request
     ) {
 
-        UserProblem userProblem = userProblemRepository.findById(request.userProblemId())
-                .orElseThrow(() -> new GlobalException(ErrorCode.INVALID_REQUEST));
+        UserProblem userProblem = userProblemRepository.findByIdAndDeletedAtIsNull(request.userProblemId())
+                .orElseThrow(() -> new GlobalException(ErrorCode.USER_PROBLEM_NOT_FOUND));
 
         validateOwner(userProblem, userId);
         validatePendingUpload(userProblem);

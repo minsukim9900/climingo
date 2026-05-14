@@ -40,7 +40,7 @@ public class ClimbingHistoryService {
         validateNotFutureDate(requestDate);
 
         List<UserProblem> dailyUserProblems = userProblemRepository
-                .findByUserIdAndCompletedDateOrderByIdAsc(userId, requestDate);
+                .findByUserIdAndCompletedDateAndDeletedAtIsNullOrderByIdAsc(userId, requestDate);
 
         int monthlyTotalCount = calculateMonthlyVideoTotalCount(
                 userId,
@@ -94,7 +94,7 @@ public class ClimbingHistoryService {
         LocalDate endDate = yearMonth.atEndOfMonth();
 
         return userProblemRepository
-                .findByUserIdAndCompletedDateBetweenOrderByCompletedDateAscIdAsc(
+                .findByUserIdAndCompletedDateBetweenAndDeletedAtIsNullOrderByCompletedDateAscIdAsc(
                         userId,
                         startDate,
                         endDate
@@ -120,7 +120,7 @@ public class ClimbingHistoryService {
     ) {
         YearMonth requestMonth = YearMonth.from(requestDate);
 
-        return (int) userProblemRepository.countByUserIdAndCompletedDateBetween(
+        return (int) userProblemRepository.countByUserIdAndCompletedDateBetweenAndDeletedAtIsNull(
                 userId,
                 requestMonth.atDay(1),
                 requestMonth.atEndOfMonth()
