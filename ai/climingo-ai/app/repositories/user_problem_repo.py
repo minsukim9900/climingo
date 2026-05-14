@@ -1,6 +1,5 @@
 """user_problem 테이블 SELECT/UPDATE."""
 from dataclasses import dataclass
-from datetime import date
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -43,7 +42,6 @@ def update_success_with_ai_inference(
     session: Session,
     user_problem_id: int,
     ai_problem_id: int,
-    completed_on: date,
 ) -> None:
     session.execute(
         text(
@@ -51,27 +49,26 @@ def update_success_with_ai_inference(
             UPDATE user_problem
             SET status = 'SUCCESS',
                 problem_id = :pid,
-                completed_date = :d,
                 updated_at = NOW()
             WHERE user_problem_id = :id
             """
         ),
-        {"id": user_problem_id, "pid": ai_problem_id, "d": completed_on},
+        {"id": user_problem_id, "pid": ai_problem_id},
     )
 
 
 def mark_fail(
-    session: Session, user_problem_id: int, completed_on: date
+    session: Session,
+    user_problem_id: int,
 ) -> None:
     session.execute(
         text(
             """
             UPDATE user_problem
             SET status = 'FAIL',
-                completed_date = :d,
                 updated_at = NOW()
             WHERE user_problem_id = :id
             """
         ),
-        {"id": user_problem_id, "d": completed_on},
+        {"id": user_problem_id},
     )
