@@ -1,5 +1,13 @@
 import { HomePage } from "@/widgets/home";
 
-export default function Page() {
-  return <HomePage />;
+interface PageProps {
+  searchParams: Promise<{
+    notification?: string;
+  }>;
+}
+
+export default async function Page({ searchParams }: PageProps) {
+  const { notification } = await searchParams;
+
+  return <HomePage showNotificationPrompt={notification === "prompt"} />;
 }
