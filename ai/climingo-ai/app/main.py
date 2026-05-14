@@ -16,8 +16,8 @@ from app.core.pipeline_runtime import warmup_pipeline_models
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.started_at = datetime.now(UTC)
-    if get_settings().pipeline_warmup_on_startup:
-        warmup_pipeline_models()
+    # main thread 에서 eager load → background task 의 thread-unsafe lazy init race 차단.
+    warmup_pipeline_models()
     yield
 
 
