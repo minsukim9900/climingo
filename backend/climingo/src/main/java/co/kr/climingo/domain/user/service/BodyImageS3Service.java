@@ -53,7 +53,14 @@ public class BodyImageS3Service {
 
         aiServerClient.requestBodyEmbedding(embeddingRequest);
 
-        user.updateBodyObjectKey(request.objectKey());
+        long updatedCount = userRepository.updateBodyObjectKeyById(
+                userId,
+                request.objectKey()
+        );
+
+        if (updatedCount != 1) {
+            throw new GlobalException(ErrorCode.USER_NOT_FOUND);
+        }
     }
 
     public IssueBodyImagePresignedUrlResponse createPresignedUrl(Long userId, IssueBodyImagePresignedUrlRequest request) {
