@@ -39,12 +39,12 @@ public class UserStatisticsService {
         LocalDate today = LocalDate.now();
         LocalDate firstDayOfMonth = today.withDayOfMonth(1);
 
-        long totalCount = userProblemRepository.countByUserAndStatus(
+        long totalCount = userProblemRepository.countByUserAndStatusAndDeletedAtIsNull(
                 user,
                 ProblemStatus.SUCCESS
         );
 
-        long monthlyCount = userProblemRepository.countByUserAndStatusAndCompletedDateBetween(
+        long monthlyCount = userProblemRepository.countByUserAndStatusAndCompletedDateBetweenAndDeletedAtIsNull(
                 user,
                 ProblemStatus.SUCCESS,
                 firstDayOfMonth,
