@@ -39,6 +39,7 @@ export function CalendarDay({
         "relative inline-flex size-(--spacing-component-calendar-day-diameter) items-center justify-center rounded-(--radius-component-calendar-day) border-0 transition-colors",
         "[font-family:var(--font-calendar-day)] text-(length:--text-calendar-day) leading-(--leading-calendar-day) [font-weight:var(--font-weight-calendar-day)]",
         activityStyles[activityLevel],
+        "disabled:cursor-not-allowed disabled:bg-(--color-component-calendar-day-disabled-background) disabled:text-(--color-semantic-text-neutral-disabled)",
         className,
       )}
       type={type}
