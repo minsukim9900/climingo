@@ -19,11 +19,12 @@ class BodyEmbeddingRequest(BaseModel):
     )
 
     userId: int = Field(..., ge=1)
+    # height/reach/weight 는 임베딩에 쓰이지 않는 passthrough 라 null 허용.
     # 범위는 ERD SSAFY_A402.sql 의 users 테이블 컬럼 주석 그대로:
     # height SMALLINT [100~250], reach SMALLINT [100~250], weight SMALLINT [30~200]
-    height: int = Field(..., ge=100, le=250)
-    reach: int = Field(..., ge=100, le=250)
-    weight: int = Field(..., ge=30, le=200)
+    height: int | None = Field(default=None, ge=100, le=250)
+    reach: int | None = Field(default=None, ge=100, le=250)
+    weight: int | None = Field(default=None, ge=30, le=200)
     objectKey: str = Field(..., min_length=1)
 
 
