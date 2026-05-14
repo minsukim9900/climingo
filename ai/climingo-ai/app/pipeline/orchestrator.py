@@ -205,6 +205,16 @@ def _select_best_frame_homography(
     Returns (best_idx, H, inliers, inlier_wall_pts) — inlier_wall_pts = 그 frame 의 inlier
     keypoint 의 wall 좌표 (visibility hull 용).
     """
+    # wall 은 루프 내내 불변 → detector/matcher 와 wall keypoint 를 1회만 계산.
+    try:
+        det = cv2.SIFT_create(nfeatures=5000)
+        matcher = cv2.BFMatcher(cv2.NORM_L2)
+    except AttributeError:
+        det = cv2.ORB_create(nfeatures=5000)
+        matcher = cv2.BFMatcher(cv2.NORM_HAMMING)
+    wall_gray = cv2.cvtColor(wall_bgr, cv2.COLOR_BGR2GRAY)
+    wall_kp, wall_des = det.detectAndCompute(wall_gray, None)
+
     best = (0, None, 0, 0.0, None)
     h_w, w_w = wall_bgr.shape[:2]
     corners = np.array([[[0, 0], [w_w, 0], [w_w, h_w], [0, h_w]]], dtype=np.float32)
@@ -213,7 +223,9 @@ def _select_best_frame_homography(
             img = imread_unicode(fp)
         except Exception:
             continue
-        H, inliers, inlier_pts = _estimate_homography_with_inliers(wall_bgr, img)
+        H, inliers, inlier_pts = _estimate_homography_with_inliers(
+            wall_kp, wall_des, img, det, matcher
+        )
         if H is None or inliers < min_inliers:
             continue
         h_f, w_f = img.shape[:2]
@@ -230,21 +242,18 @@ def _select_best_frame_homography(
     return best[0], best[1], best[2], best[4]
 
 
-def _estimate_homography_with_inliers(wall_bgr: np.ndarray, frame_bgr: np.ndarray):
-    """SIFT + LMEDS homography. inlier wall keypoint 좌표도 같이 반환."""
-    wall_gray = cv2.cvtColor(wall_bgr, cv2.COLOR_BGR2GRAY)
-    frame_gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
-    try:
-        det = cv2.SIFT_create(nfeatures=5000)
-    except AttributeError:
-        det = cv2.ORB_create(nfeatures=5000)
-    kp1, des1 = det.detectAndCompute(wall_gray, None)
-    kp2, des2 = det.detectAndCompute(frame_gray, None)
-    if des1 is None or des2 is None or len(kp1) < 4 or len(kp2) < 4:
+def _estimate_homography_with_inliers(wall_kp, wall_des, frame_bgr, det, matcher):
+    """SIFT + LMEDS homography. wall kp/des 는 호출자가 1회 계산해 전달.
+
+    inlier wall keypoint 좌표도 같이 반환.
+    """
+    if wall_des is None or len(wall_kp) < 4:
         return None, 0, None
-    norm = cv2.NORM_HAMMING if des1.dtype == np.uint8 else cv2.NORM_L2
-    bf = cv2.BFMatcher(norm)
-    knn = bf.knnMatch(des1, des2, k=2)
+    frame_gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
+    kp2, des2 = det.detectAndCompute(frame_gray, None)
+    if des2 is None or len(kp2) < 4:
+        return None, 0, None
+    knn = matcher.knnMatch(wall_des, des2, k=2)
     good = []
     for pair in knn:
         if len(pair) < 2:
@@ -254,7 +263,7 @@ def _estimate_homography_with_inliers(wall_bgr: np.ndarray, frame_bgr: np.ndarra
             good.append(m)
     if len(good) < 10:
         return None, len(good), None
-    src = np.float32([kp1[m.queryIdx].pt for m in good]).reshape(-1, 1, 2)
+    src = np.float32([wall_kp[m.queryIdx].pt for m in good]).reshape(-1, 1, 2)
     dst = np.float32([kp2[m.trainIdx].pt for m in good]).reshape(-1, 1, 2)
     H, mask = cv2.findHomography(src, dst, cv2.LMEDS)
     inliers = int(mask.sum()) if mask is not None else 0
