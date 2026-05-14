@@ -18,6 +18,7 @@ export interface RouteVideo {
   id: number;
   imageClassName: string;
   note: string;
+  videoUrl?: string;
 }
 
 export const routeProblemGroups: RouteProblemGroup[] = [
