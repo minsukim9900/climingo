@@ -6,7 +6,7 @@ import { getRecordStateDisplay } from "../lib/logbook-record-state";
 import { RecordStateIconBadge } from "./logbook-record-state-icon";
 
 const videoFrameClassName =
-  "relative aspect-[16/10] overflow-hidden bg-(--color-primitive-gray-200)";
+  "relative overflow-hidden bg-(--color-primitive-gray-200)";
 const floatingBadgeClassName =
   "min-h-0 px-2.5 py-1 text-xs font-medium shadow-[0_6px_16px_rgba(0,0,0,0.12)]";
 
@@ -62,7 +62,7 @@ export function LogbookRecordVideo({ record }: { record: LogbookRecord }) {
   return (
     <div className={videoFrameClassName}>
       <video
-        className="h-full w-full object-cover"
+        className="block h-auto w-full"
         controls
         playsInline
         preload="metadata"
