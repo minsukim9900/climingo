@@ -25,6 +25,7 @@ export type UserProfileResponse = {
   height: number | null;
   weight: number | null;
   reach: number | null;
+  bodyEmbedding: number[] | null;
   role: UserRole;
 };
 

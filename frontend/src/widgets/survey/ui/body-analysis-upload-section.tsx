@@ -1,7 +1,16 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  CircleCheck,
+  CircleDashed,
+  LoaderCircle,
+  RefreshCw,
+} from "lucide-react";
 
+import { hasBodyEmbedding, userQueries } from "@/entities/user";
 import { useBodyImageUpload } from "@/features/body-image-upload";
 import { Button } from "@/shared/ui";
 
@@ -11,6 +20,14 @@ A 포즈를 한 본인의 사진을 올려주세요
 대상자만 화면에 담아주세요`;
 
 export function BodyAnalysisUploadSection() {
+  const [hasCheckedAnalysisStatus, setHasCheckedAnalysisStatus] =
+    useState(false);
+  const {
+    data: user,
+    isFetching: isUserFetching,
+    isLoading: isUserLoading,
+    refetch: refetchUser,
+  } = useQuery(userQueries.me());
   const {
     inputRef,
     pickFile,
@@ -20,6 +37,15 @@ export function BodyAnalysisUploadSection() {
     isSuccess,
     errorMessage,
   } = useBodyImageUpload();
+  const hasAnalysis = hasBodyEmbedding(user?.bodyEmbedding);
+  const isCheckingAnalysis = isUserFetching && !isUserLoading;
+  const showPendingEmbeddingMessage =
+    hasCheckedAnalysisStatus && !hasAnalysis && !isCheckingAnalysis;
+
+  const handleRefreshAnalysis = async () => {
+    setHasCheckedAnalysisStatus(true);
+    await refetchUser();
+  };
 
   const buttonLabel = isUploading
     ? "업로드 중"
@@ -93,6 +119,83 @@ export function BodyAnalysisUploadSection() {
         >
           {errorMessage}
         </p>
+      ) : null}
+      {!errorMessage ? (
+        <div className="mt-3 space-y-2">
+          <div
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-4 font-medium"
+            role="status"
+          >
+            {isUploading ? (
+              <>
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="size-[15px] animate-spin text-(--color-semantic-text-neutral-secondary)"
+                />
+                <span className="text-(--color-semantic-text-neutral-secondary)">
+                  체형 사진을 업로드하고 있습니다
+                </span>
+              </>
+            ) : hasAnalysis ? (
+              <>
+                <CircleCheck
+                  aria-hidden="true"
+                  className="size-[15px] text-(--color-semantic-icon-status-success)"
+                />
+                <span className="text-(--color-semantic-icon-status-success)">
+                  체형 임베딩값이 존재합니다
+                </span>
+              </>
+            ) : isSuccess ? (
+              <>
+                <CircleCheck
+                  aria-hidden="true"
+                  className="size-[15px] text-(--color-semantic-icon-status-success)"
+                />
+                <span className="text-(--color-semantic-icon-status-success)">
+                  체형 사진 업로드가 완료되었습니다
+                </span>
+              </>
+            ) : (
+              <>
+                <CircleDashed
+                  aria-hidden="true"
+                  className="size-[15px] text-(--color-semantic-icon-neutral-subtle)"
+                />
+                <span className="text-(--color-semantic-text-neutral-secondary)">
+                  체형 임베딩값이 아직 없습니다
+                </span>
+              </>
+            )}
+            {!hasAnalysis ? (
+              <button
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs leading-4 font-medium text-(--color-semantic-text-neutral-secondary) transition-colors active:text-(--color-semantic-text-neutral-primary) disabled:text-(--color-semantic-text-neutral-disabled)"
+                disabled={isCheckingAnalysis}
+                onClick={() => void handleRefreshAnalysis()}
+                type="button"
+              >
+                <RefreshCw
+                  aria-hidden="true"
+                  className={
+                    isCheckingAnalysis ? "size-3 animate-spin" : "size-3"
+                  }
+                />
+                상태 확인
+              </button>
+            ) : null}
+          </div>
+
+          {isSuccess && !hasAnalysis ? (
+            <p className="text-xs leading-4 font-medium text-(--color-semantic-text-neutral-secondary)">
+              임베딩 생성은 잠시 후 반영될 수 있어요
+            </p>
+          ) : null}
+          {showPendingEmbeddingMessage ? (
+            <p className="text-xs leading-4 font-medium text-(--color-semantic-text-neutral-secondary)">
+              아직 임베딩 생성 중입니다
+            </p>
+          ) : null}
+        </div>
       ) : null}
       <input
         accept="image/png,image/jpeg"
