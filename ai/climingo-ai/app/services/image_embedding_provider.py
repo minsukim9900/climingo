@@ -3,7 +3,10 @@ from __future__ import annotations
 from io import BytesIO
 from typing import Protocol
 
+import torch
+import torch.nn.functional as F
 from PIL import Image, ImageOps, UnidentifiedImageError
+from transformers import AutoImageProcessor, AutoModel
 
 from app.core.config import get_settings
 from app.core.exceptions import AiServiceException
@@ -39,7 +42,6 @@ class Dinov2ImageEmbeddingProvider:
     def _load(cls) -> None:
         if cls._model is not None:
             return
-        from transformers import AutoImageProcessor, AutoModel
         cls._processor = AutoImageProcessor.from_pretrained("facebook/dinov2-base")
         # low_cpu_mem_usage=False = transformers 4.57+ 의 meta-tensor lazy init 우회.
         # default(True) 사용 시 background task 에서 weights swap race 로 meta 잔존 가능.
@@ -49,9 +51,6 @@ class Dinov2ImageEmbeddingProvider:
         ).eval()
 
     def embed(self, media: MediaObject, content: bytes) -> list[float]:
-        import torch
-        import torch.nn.functional as F
-
         try:
             image = Image.open(BytesIO(content))
             image = ImageOps.exif_transpose(image).convert("RGB")
