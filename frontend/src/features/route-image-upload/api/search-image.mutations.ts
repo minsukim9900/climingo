@@ -8,23 +8,16 @@ function getFileExt(file: File): string {
 
 export const searchImageMutations = {
   analyze: () => ({
-    mutationFn: async ({
-      file,
-    }: {
-      file: File;
-    }) => {
-      const { uploadUrl, objectKey, publicUrl } = await getSearchImagePresignedUrl({
+    mutationFn: async ({ file }: { file: File }) => {
+      const { uploadUrl, objectKey } = await getSearchImagePresignedUrl({
         contentType: file.type,
         fileExt: getFileExt(file),
         fileSize: file.size,
       });
 
-      console.log("presigned url: ", uploadUrl);
-      console.log("public url: ", publicUrl);
-
       await uploadToS3(uploadUrl, file);
 
-      const result = await completeSearchImage({objectKey: objectKey});
+      const result = await completeSearchImage({ objectKey: objectKey });
 
       return { problems: result.problems };
     },
