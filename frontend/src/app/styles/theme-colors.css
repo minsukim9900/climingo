@@ -328,7 +328,7 @@
   );
   --color-component-input-text: var(--color-semantic-text-neutral-primary);
   --color-component-input-placeholder: var(
-    --color-semantic-text-neutral-secondary
+    --color-semantic-text-neutral-tertiary
   );
   --color-component-input-icon: var(--color-semantic-icon-neutral-secondary);
   --color-component-input-helper: var(--color-semantic-text-neutral-secondary);
