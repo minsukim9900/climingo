@@ -48,7 +48,7 @@ export function SurveyForm({ bodyAnalysisSlot }: SurveyFormProps) {
       );
 
       await submitSurveyMutation.mutateAsync(surveyRequest);
-      router.replace("/");
+      router.replace("/?notification=prompt");
     } catch (error) {
       const errorMessage = getOnboardingErrorMessage(error);
 
