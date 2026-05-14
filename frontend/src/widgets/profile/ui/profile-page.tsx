@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { useLogout } from "@/features/auth";
-import { userQueries } from "@/entities/user";
+import { hasBodyEmbedding, userQueries } from "@/entities/user";
 
 import { ProfileBodyAnalysisSection } from "./profile-body-analysis-section";
 import { ProfileHeader } from "./profile-header";
@@ -19,7 +19,12 @@ import {
 
 export function ProfilePage() {
   const router = useRouter();
-  const { data: user } = useQuery(userQueries.me());
+  const {
+    data: user,
+    isFetching: isUserFetching,
+    isLoading: isUserLoading,
+    refetch: refetchUser,
+  } = useQuery(userQueries.me());
   const { mutate: logout } = useLogout();
   const canAccessAdminPage = user?.role === "ADMIN";
 
@@ -42,7 +47,12 @@ export function ProfilePage() {
           onWeightEdit={() => setOpenSheet("weight")}
           onReachEdit={() => setOpenSheet("reach")}
         />
-        <ProfileBodyAnalysisSection />
+        <ProfileBodyAnalysisSection
+          hasAnalysis={hasBodyEmbedding(user?.bodyEmbedding)}
+          isLoadingAnalysis={isUserLoading}
+          isRefreshingAnalysis={isUserFetching && !isUserLoading}
+          onRefreshAnalysis={() => void refetchUser()}
+        />
         <ProfileMenu
           onLogout={() => logout()}
           onAdminClick={
