@@ -32,6 +32,7 @@ export const backendEndpoints = {
   walls: {
     presignedUrl: "/walls/presigned-url",
     searchImagePresignedUrl: "/walls/search-image/presigned-url",
+    searchImageComplete: "/walls/search-image/complete",
   },
   wallProblems: {
     presignedUrl: "/walls/problems/presigned-url",

@@ -17,6 +17,8 @@ function ProblemTypeStatRow({ name, count }: ProblemTypeStatRowProps) {
   );
 }
 
+import { getProblemTypeLabel } from "@/entities/problem";
+
 interface ProblemTypeStatListProps {
   completedProblems: Record<string, number>;
 }
@@ -26,8 +28,12 @@ export function ProblemTypeStatList({
 }: ProblemTypeStatListProps) {
   return (
     <div className="overflow-hidden rounded-2xl border border-[#f5f5f4] bg-[#fafaf9]/30">
-      {Object.entries(completedProblems).map(([name, count]) => (
-        <ProblemTypeStatRow key={name} name={name} count={count} />
+      {Object.entries(completedProblems).map(([key, count]) => (
+        <ProblemTypeStatRow
+          key={key}
+          name={getProblemTypeLabel(key)}
+          count={count}
+        />
       ))}
     </div>
   );
