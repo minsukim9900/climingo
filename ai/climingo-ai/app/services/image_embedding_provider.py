@@ -41,7 +41,12 @@ class Dinov2ImageEmbeddingProvider:
             return
         from transformers import AutoImageProcessor, AutoModel
         cls._processor = AutoImageProcessor.from_pretrained("facebook/dinov2-base")
-        cls._model = AutoModel.from_pretrained("facebook/dinov2-base").eval()
+        # low_cpu_mem_usage=False = transformers 4.57+ 의 meta-tensor lazy init 우회.
+        # default(True) 사용 시 background task 에서 weights swap race 로 meta 잔존 가능.
+        cls._model = AutoModel.from_pretrained(
+            "facebook/dinov2-base",
+            low_cpu_mem_usage=False,
+        ).eval()
 
     def embed(self, media: MediaObject, content: bytes) -> list[float]:
         import torch
