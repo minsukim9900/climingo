@@ -16,6 +16,7 @@ export const backendEndpoints = {
     statistics: "/users/me/statistics",
     bodyImagePresignedUrl: "/users/me/body-image/presigned-url",
     bodyImageComplete: "/users/me/body-image/complete",
+    devices: "/users/me/devices",
     recordsMonthly: "/users/me/records/monthly",
     recordsDaily: "/users/me/records/daily",
   },

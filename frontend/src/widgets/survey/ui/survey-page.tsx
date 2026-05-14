@@ -2,10 +2,9 @@ import Link from "next/link";
 
 import { ChevronLeft } from "lucide-react";
 
-import { SurveyForm } from "@/features/survey";
 import { AppBar } from "@/shared/ui";
 
-import { BodyAnalysisUploadSection } from "./body-analysis-upload-section";
+import { SurveyOnboardingFlow } from "./survey-onboarding-flow";
 
 function BackToStartLink() {
   return (
@@ -36,7 +35,7 @@ export function SurveyPage() {
         <div className="px-5 pt-8 pb-16">
           <SurveyIntro />
           <div className="mt-8">
-            <SurveyForm bodyAnalysisSlot={<BodyAnalysisUploadSection />} />
+            <SurveyOnboardingFlow />
           </div>
         </div>
       </div>
