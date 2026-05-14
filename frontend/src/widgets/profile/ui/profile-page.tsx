@@ -62,6 +62,7 @@ export function ProfilePage() {
       </div>
 
       <ProfileNicknameEditSheet
+        key={openSheet === "nickname" ? (user?.nickname ?? "") : "closed"}
         open={openSheet === "nickname"}
         onOpenChange={(open) => setOpenSheet(open ? "nickname" : null)}
         currentNickname={user?.nickname}
