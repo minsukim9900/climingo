@@ -1,6 +1,27 @@
-import type { LogbookRecord } from "@/entities/logbook";
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { X } from "lucide-react";
+import { useState } from "react";
+
+import {
+  createInquiry,
+  deleteLogbookRecord,
+  logbookQueryKeys,
+  type LogbookRecord,
+} from "@/entities/logbook";
 import { cn } from "@/shared/lib/cn";
-import { Tag } from "@/shared/ui";
+import {
+  BottomSheet,
+  BottomSheetClose,
+  BottomSheetContent,
+  BottomSheetDescription,
+  BottomSheetHeader,
+  BottomSheetTitle,
+  BottomSheetTrigger,
+  Button,
+  Tag,
+} from "@/shared/ui";
 
 import {
   getRecordDescription,
@@ -14,7 +35,7 @@ import { LogbookRecordVideo } from "./logbook-record-video";
 import { RecordStateIconBadge } from "./logbook-record-state-icon";
 
 const recordCardClassName =
-  "overflow-hidden rounded-3xl bg-white shadow-[0_12px_32px_rgba(0,0,0,0.08)]";
+  "relative overflow-hidden rounded-3xl bg-white shadow-[0_12px_32px_rgba(0,0,0,0.08)]";
 const metadataTagClassName = "min-h-0 px-2.5 py-1 text-xs font-medium";
 
 function LogbookRecordMetadata({ record }: { record: LogbookRecord }) {
@@ -39,20 +60,87 @@ function LogbookRecordMetadata({ record }: { record: LogbookRecord }) {
   );
 }
 
+function DeleteConfirmSheet({
+  isPending,
+  onConfirm,
+}: {
+  isPending: boolean;
+  onConfirm: () => void;
+}) {
+  return (
+    <BottomSheetContent>
+      <BottomSheetHeader>
+        <BottomSheetTitle>기록 삭제</BottomSheetTitle>
+        <BottomSheetDescription>
+          이 기록을 삭제하시겠어요? 삭제된 기록은 복구할 수 없어요.
+        </BottomSheetDescription>
+      </BottomSheetHeader>
+      <div className="mt-2 flex flex-col gap-3">
+        <Button
+          disabled={isPending}
+          width="full"
+          onClick={onConfirm}
+        >
+          삭제
+        </Button>
+        <BottomSheetClose asChild>
+          <Button variant="secondary" width="full">
+            취소
+          </Button>
+        </BottomSheetClose>
+      </div>
+    </BottomSheetContent>
+  );
+}
+
 export function LogbookRecordCard({
+  dateParam,
   index,
   record,
 }: {
+  dateParam: string;
   index: number;
   record: LogbookRecord;
 }) {
+  const queryClient = useQueryClient();
   const stateDisplay = getRecordStateDisplay(record);
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteLogbookRecord(record.id),
+    onSuccess: () => {
+      setSheetOpen(false);
+      queryClient.invalidateQueries({ queryKey: logbookQueryKeys.all });
+    },
+  });
+
+  const inquiryMutation = useMutation({
+    mutationFn: () => createInquiry(record.id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: logbookQueryKeys.all });
+    },
+  });
 
   return (
     <article
       aria-label={getRecordDescription(record)}
       className={recordCardClassName}
     >
+      <BottomSheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        <BottomSheetTrigger asChild>
+          <button
+            aria-label="기록 삭제"
+            className="absolute right-3 top-3 z-10 flex size-8 items-center justify-center rounded-full bg-black/50 text-white disabled:opacity-50"
+            disabled={deleteMutation.isPending}
+          >
+            <X className="size-4" />
+          </button>
+        </BottomSheetTrigger>
+        <DeleteConfirmSheet
+          isPending={deleteMutation.isPending}
+          onConfirm={() => deleteMutation.mutate()}
+        />
+      </BottomSheet>
       <LogbookRecordVideo record={record} />
       <div className="space-y-4 p-5">
         <div
@@ -79,6 +167,31 @@ export function LogbookRecordCard({
           </div>
         </div>
         <LogbookRecordMetadata record={record} />
+        {record.state === "FAIL" &&
+          record.reviewStatus !== "APPROVE" &&
+          record.reviewStatus !== "REJECT" && (
+            <div className="space-y-3">
+              <p className="text-xs font-medium text-(--color-semantic-text-neutral-secondary)">
+                결과가 잘못됐나요? 문의해 주세요.
+              </p>
+              <Button
+                disabled={
+                  inquiryMutation.isPending ||
+                  inquiryMutation.isSuccess ||
+                  record.reviewStatus === "PENDING"
+                }
+                shape="pill"
+                size="md"
+                variant="secondary"
+                width="full"
+                onClick={() => inquiryMutation.mutate()}
+              >
+                {inquiryMutation.isSuccess || record.reviewStatus === "PENDING"
+                  ? "문의 접수 완료"
+                  : "문의하기"}
+              </Button>
+            </div>
+          )}
       </div>
     </article>
   );
