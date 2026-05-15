@@ -6,7 +6,13 @@ import { searchResultAtom } from "@/features/route-image-upload";
 
 import { RouteProblemGrid } from "./route-problem-grid";
 
-export function WallRouteSelectionPage() {
+interface WallRouteSelectionPageProps {
+  wallId: string;
+}
+
+export function WallRouteSelectionPage({
+  wallId,
+}: WallRouteSelectionPageProps) {
   const searchResult = useAtomValue(searchResultAtom);
 
   return (
@@ -20,7 +26,10 @@ export function WallRouteSelectionPage() {
         </h1>
       </header>
 
-      <RouteProblemGrid problems={searchResult?.problems ?? []} />
+      <RouteProblemGrid
+        problems={searchResult?.problems ?? []}
+        wallId={wallId}
+      />
     </div>
   );
 }
