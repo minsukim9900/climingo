@@ -42,6 +42,10 @@ export const backendEndpoints = {
   wallProblems: {
     presignedUrl: "/walls/problems/presigned-url",
   },
+  problems: {
+    similarVideos: (problemId: number) =>
+      `/problems/${problemId}/similar-videos`,
+  },
   test: "/test",
 } as const;
 
@@ -67,6 +71,9 @@ export const backendErrorCodes = {
   PROBLEM_TYPE_NOT_FOUND: 3008,
   DUPLICATE_PROBLEM_TYPE: 3009,
   INVALID_DEFAULT_PROBLEM_IMAGE_COUNT: 3010,
+  PROBLEM_NOT_FOUND: 3011,
+  BODY_EMBEDDING_NOT_FOUND: 3012,
+  USER_PROBLEM_NOT_FOUND: 3013,
   DEMO_ERROR: 9999,
 } as const;
 

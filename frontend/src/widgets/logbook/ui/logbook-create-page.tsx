@@ -4,11 +4,11 @@ import Link from "next/link";
 
 import { ArrowLeft } from "lucide-react";
 
+import { ClimbingCenterSelectInput } from "@/entities/climbing-center";
 import { AppBar, Button } from "@/shared/ui";
 
 import { formatKoreanDate, parseDateParamOrToday } from "../lib/log-date";
 import { useLogbookCreateForm } from "../model/use-logbook-create-form";
-import { ClimbingCenterSelectInput } from "./create/climbing-center-select-input";
 import { SelectedVideoFile } from "./create/selected-video-file";
 import { VideoUploadField } from "./create/video-upload-field";
 

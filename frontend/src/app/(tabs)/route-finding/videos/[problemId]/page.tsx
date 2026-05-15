@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { getRouteProblemById, RouteVideoListPage } from "@/widgets/route-finding";
+import { RouteVideoListPage } from "@/widgets/route-finding";
 
 interface PageProps {
   params: Promise<{
@@ -10,14 +10,12 @@ interface PageProps {
 
 export default async function Page({ params }: PageProps) {
   const { problemId } = await params;
-  const numericProblemId = Number(problemId);
-  const problem = Number.isInteger(numericProblemId)
-    ? getRouteProblemById(numericProblemId)
-    : undefined;
+  const parsedProblemId = Number(problemId);
+  const isValidProblemId = Number.isInteger(parsedProblemId);
 
-  if (!problem) {
+  if (!isValidProblemId) {
     notFound();
   }
 
-  return <RouteVideoListPage problem={problem} />;
+  return <RouteVideoListPage problemId={parsedProblemId} />;
 }

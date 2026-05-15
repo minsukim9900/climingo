@@ -6,6 +6,7 @@ import {
   type MouseEvent,
   type ReactNode,
   useId,
+  useRef,
   useState,
 } from "react";
 import { ChevronDown } from "lucide-react";
@@ -73,6 +74,7 @@ export function SearchSelect<TOption extends SearchSelectOption>({
   value,
 }: SearchSelectProps<TOption>) {
   const listboxId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const selectedOption = options.find((option) => option.value === value);
   const [searchText, setSearchText] = useState(selectedOption?.label ?? "");
   const [isOpen, setIsOpen] = useState(false);
@@ -162,6 +164,32 @@ export function SearchSelect<TOption extends SearchSelectOption>({
     setIsOpen(true);
   };
 
+  const handleTriggerMouseDown = (event: MouseEvent<HTMLDivElement>) => {
+    if (disabled) {
+      return;
+    }
+
+    event.preventDefault();
+    const inputElement = inputRef.current;
+
+    if (!inputElement) {
+      return;
+    }
+
+    if (document.activeElement === inputElement) {
+      inputElement.blur();
+      setIsOpen(false);
+      return;
+    }
+
+    inputElement.focus();
+    setIsOpen(true);
+  };
+
+  const handleTriggerClickCapture = (event: MouseEvent<HTMLDivElement>) => {
+    event.stopPropagation();
+  };
+
   const handleOptionMouseDown = (event: MouseEvent) => {
     event.preventDefault();
   };
@@ -169,27 +197,33 @@ export function SearchSelect<TOption extends SearchSelectOption>({
   return (
     <div className="relative text-left">
       {name ? <input name={name} type="hidden" value={value} /> : null}
-      <Input
-        aria-activedescendant={activeOptionId}
-        aria-autocomplete="list"
-        aria-controls={listboxId}
-        aria-expanded={!disabled && isOpen}
-        disabled={disabled}
-        error={error}
-        helperText={helperText}
-        label={label}
-        leading={leading}
-        name={inputName}
-        onBlur={handleSearchBlur}
-        onChange={handleSearchChange}
-        onFocus={handleSearchFocus}
-        onKeyDown={handleSearchKeyDown}
-        placeholder={placeholder}
-        role="combobox"
-        trailing={trailing}
-        type="text"
-        value={searchText}
-      />
+      <div
+        onClickCapture={handleTriggerClickCapture}
+        onMouseDown={handleTriggerMouseDown}
+      >
+        <Input
+          ref={inputRef}
+          aria-activedescendant={activeOptionId}
+          aria-autocomplete="list"
+          aria-controls={listboxId}
+          aria-expanded={!disabled && isOpen}
+          disabled={disabled}
+          error={error}
+          helperText={helperText}
+          label={label}
+          leading={leading}
+          name={inputName}
+          onBlur={handleSearchBlur}
+          onChange={handleSearchChange}
+          onFocus={handleSearchFocus}
+          onKeyDown={handleSearchKeyDown}
+          placeholder={placeholder}
+          role="combobox"
+          trailing={trailing}
+          type="text"
+          value={searchText}
+        />
+      </div>
 
       {shouldShowOptions ? (
         <ul
