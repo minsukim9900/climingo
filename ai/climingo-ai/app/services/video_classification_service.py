@@ -1,10 +1,12 @@
 """영상 자동 분류 background worker — wall identification + homography.
 
 Stage:
-  A. video frame[0] → image embed → wall identification (find_nearest_wall)
+  A. video → 전체 frame 추출 → N 균등 sample → DINOv2 + YOLO-pose →
+     climber-aware wall identification (find_wall_for_query_v2)
   B. wall image S3 download
   C. 그 wall 의 problem 좌표 load (top_x, top_y, level)
   D. orchestrator.run_pipeline_v3 — homography + 좌표 변환 + dwell verdict
+     (Stage A 의 best homography 재사용 → _select_best_frame_homography skip)
 """
 from __future__ import annotations
 
@@ -13,12 +15,11 @@ import shutil
 import tempfile
 from pathlib import Path
 
-import cv2
-import numpy as np
-
 from app.core.config import get_settings
 from app.infrastructure.db import session_scope
 from app.infrastructure.wall_embedding_repository import WallEmbeddingRepository
+from app.pipeline.hands import track_hands_in_frame
+from app.pipeline.utils import extract_frames, imread_unicode
 from app.repositories.problem_repo import load_problems_for_wall
 from app.repositories.user_problem_repo import (
     fetch_user_problem_for_classify,
@@ -28,7 +29,7 @@ from app.repositories.user_problem_repo import (
 from app.services.image_embedding_provider import get_image_embedding_provider
 from app.services.result_notify import notify_classify_result
 from app.services.storage_service import MediaObject, get_storage_service
-from app.services.wall_embedding_service import find_wall_for_query
+from app.services.wall_embedding_service import FrameSample, find_wall_for_query_v2
 
 log = logging.getLogger(__name__)
 
@@ -63,31 +64,41 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
             _mark_fail_safe(user_problem_id)
             return
 
-        ref_frame_bytes, ref_frame_bgr = _read_first_frame(local_video)
-        if ref_frame_bgr is None:
+        frames_dir = work_dir / "frames"
+        try:
+            frame_paths = extract_frames(
+                local_video, frames_dir, fps=settings.pipeline_sample_fps
+            )
+        except Exception as exc:
+            log.exception(f"frame extraction failed up_id={user_problem_id}: {exc}")
+            _mark_fail_safe(user_problem_id)
+            return
+        if not frame_paths:
             log.warning(f"NO_FRAMES up_id={user_problem_id}")
             _mark_fail_safe(user_problem_id)
             return
 
         embedding_provider = get_image_embedding_provider()
         repo = WallEmbeddingRepository(settings=settings)
-        media_stub = MediaObject(
-            object_key=f"video_frame:{video_s3_key}",
-            source="local",
-            size_bytes=len(ref_frame_bytes),
-            content_type="image/jpeg",
-            sample=ref_frame_bytes[:1024],
-        )
 
         try:
-            embedding = embedding_provider.embed(media_stub, ref_frame_bytes)
-            wall_match = find_wall_for_query(
-                ref_frame_bytes,
-                embedding,
-                storage,
-                repo,
-                settings,
+            samples = _build_wall_id_samples(
+                frame_paths=frame_paths,
+                video_s3_key=video_s3_key,
+                embedding_provider=embedding_provider,
+                sample_count=settings.wall_id_sample_count,
             )
+        except Exception as exc:
+            log.exception(f"sample build failed up_id={user_problem_id}: {exc}")
+            _mark_fail_safe(user_problem_id)
+            return
+        if not samples:
+            log.warning(f"NO_SAMPLES up_id={user_problem_id}")
+            _mark_fail_safe(user_problem_id)
+            return
+
+        try:
+            wall_match = find_wall_for_query_v2(samples, storage, repo, settings)
         except Exception as exc:
             log.exception(f"wall identification failed up_id={user_problem_id}: {exc}")
             _mark_fail_safe(user_problem_id)
@@ -111,8 +122,6 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
             log.exception(f"wall image download failed up_id={user_problem_id}: {exc}")
             _mark_fail_safe(user_problem_id)
             return
-
-        from app.pipeline.utils import imread_unicode
 
         wall_image_bgr = imread_unicode(wall_image_path)
 
@@ -147,6 +156,9 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
             wall_id=wall_match.wall_id,
             out_dir=work_dir / "out",
             sample_fps=settings.pipeline_sample_fps,
+            frame_paths=frame_paths,
+            best_homography=wall_match.best_homography,
+            best_homography_frame_path=wall_match.best_homography_frame_path,
         )
 
         external = str(result.get("status_external", "FAIL"))
@@ -190,23 +202,75 @@ def classify_user_problem_video(user_problem_id: int, video_s3_key: str) -> None
         shutil.rmtree(work_dir, ignore_errors=True)
 
 
-def _read_first_frame(video_path: Path):
-    cap = cv2.VideoCapture(str(video_path))
+def _build_wall_id_samples(
+    *,
+    frame_paths: list[Path],
+    video_s3_key: str,
+    embedding_provider,
+    sample_count: int,
+) -> list[FrameSample]:
+    """frame_paths 에서 sample_count 만큼 균등 추출 → (path, jpg bytes, DINOv2 embed, person_bbox).
 
-    try:
-        ok, frame = cap.read()
+    모든 sample 의 person_bbox 합집합으로 climber union crop bbox 계산 — 동일 영상에서
+    climber 가 차지한 영역만 SIFT 가 비교하도록 (S14P31A402-293 wall id 알고리즘).
+    """
+    if not frame_paths:
+        return []
+    n = max(1, sample_count)
+    if len(frame_paths) <= n:
+        sampled_paths = list(frame_paths)
+    else:
+        stride = len(frame_paths) / n
+        sampled_paths = [frame_paths[int(i * stride)] for i in range(n)]
 
-        if not ok or frame is None:
-            return None, None
+    sample_records: list[tuple[Path, bytes, list[float], list[float] | None]] = []
+    frame_w = frame_h = 0
+    for fp in sampled_paths:
+        try:
+            img = imread_unicode(fp)
+        except Exception as exc:
+            log.warning(f"sample frame read failed {fp}: {exc}")
+            continue
+        if frame_w == 0:
+            frame_h, frame_w = img.shape[:2]
+        try:
+            frame_bytes = fp.read_bytes()
+        except OSError as exc:
+            log.warning(f"sample frame read_bytes failed {fp}: {exc}")
+            continue
+        media_stub = MediaObject(
+            object_key=f"video_frame:{video_s3_key}:{fp.name}",
+            source="local",
+            size_bytes=len(frame_bytes),
+            content_type="image/jpeg",
+            sample=frame_bytes[:1024],
+        )
+        embedding = embedding_provider.embed(media_stub, frame_bytes)
+        pose = track_hands_in_frame(img)
+        sample_records.append((fp, frame_bytes, embedding, pose.get("person_bbox")))
 
-        ok2, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 92])
+    if not sample_records:
+        return []
 
-        if not ok2:
-            return None, None
+    person_boxes = [pb for *_, pb in sample_records if pb is not None]
+    crop_bbox: tuple[int, int, int, int] | None = None
+    if person_boxes and frame_w > 0 and frame_h > 0:
+        x1 = max(0, int(min(b[0] for b in person_boxes)))
+        y1 = max(0, int(min(b[1] for b in person_boxes)))
+        x2 = min(frame_w, int(max(b[2] for b in person_boxes)))
+        y2 = min(frame_h, int(max(b[3] for b in person_boxes)))
+        if x2 > x1 and y2 > y1:
+            crop_bbox = (x1, y1, x2, y2)
 
-        return buf.tobytes(), frame
-    finally:
-        cap.release()
+    return [
+        FrameSample(
+            frame_path=str(fp),
+            frame_bytes=frame_bytes,
+            embedding=embedding,
+            crop_bbox=crop_bbox,
+        )
+        for (fp, frame_bytes, embedding, _) in sample_records
+    ]
 
 
 def _mark_fail_safe(user_problem_id: int) -> None:
