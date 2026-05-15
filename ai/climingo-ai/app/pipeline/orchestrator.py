@@ -34,6 +34,9 @@ def run_pipeline_v3(
     sample_fps: float = 2.0,
     dwell_sec: float = 0.5,
     min_homography_inliers: int = 20,
+    frame_paths: list[Path] | None = None,
+    best_homography: np.ndarray | None = None,
+    best_homography_frame_path: Path | str | None = None,
 ) -> dict:
     t_total = time.perf_counter()
     out_dir = Path(out_dir)
@@ -50,7 +53,8 @@ def run_pipeline_v3(
     meta = video_meta(video_path)
     step(f"meta: {meta}")
 
-    frame_paths = extract_frames(video_path, frames_dir, fps=sample_fps)
+    if frame_paths is None:
+        frame_paths = extract_frames(video_path, frames_dir, fps=sample_fps)
     step(f"Stage 0: {len(frame_paths)} frames @ {sample_fps}fps")
     if not frame_paths:
         return _empty_result(video_path, meta, sample_fps, log_lines, "NO_FRAMES")
@@ -63,15 +67,28 @@ def run_pipeline_v3(
     if not wall_holds:
         return _empty_result(video_path, meta, sample_fps, log_lines, "NO_HOLDS")
 
-    best_frame_idx, H, inliers, _ = _select_best_frame_homography(
-        wall_image_bgr, frame_paths, min_homography_inliers
-    )
-    if H is None:
-        step(f"Stage 2: NO valid homography (all frames degenerate or low inliers)")
-        return _empty_result(video_path, meta, sample_fps, log_lines, "HOMOGRAPHY_FAIL")
-    step(f"Stage 2: best frame={best_frame_idx} inliers={inliers}")
+    if best_homography is not None:
+        H = best_homography
+        inliers = 0
+        ref_img = None
+        if best_homography_frame_path is not None:
+            try:
+                ref_img = imread_unicode(Path(best_homography_frame_path))
+            except Exception:
+                ref_img = None
+        if ref_img is None:
+            ref_img = imread_unicode(frame_paths[len(frame_paths) // 2])
+        step(f"Stage 2: reusing pre-computed homography from wall id step")
+    else:
+        best_frame_idx, H, inliers, _ = _select_best_frame_homography(
+            wall_image_bgr, frame_paths, min_homography_inliers
+        )
+        if H is None:
+            step(f"Stage 2: NO valid homography (all frames degenerate or low inliers)")
+            return _empty_result(video_path, meta, sample_fps, log_lines, "HOMOGRAPHY_FAIL")
+        ref_img = imread_unicode(frame_paths[best_frame_idx])
+        step(f"Stage 2: best frame={best_frame_idx} inliers={inliers}")
 
-    ref_img = imread_unicode(frame_paths[best_frame_idx])
     holds = detect_holds(ref_img)
     step(f"Stage 1: ref YOLO frame={len(holds)} wall={len(wall_holds)}")
     if not holds:
