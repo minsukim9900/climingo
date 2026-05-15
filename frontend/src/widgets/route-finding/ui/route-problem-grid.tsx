@@ -7,13 +7,22 @@ import type { ProblemResult } from "@/features/route-image-upload";
 
 interface RouteProblemGridProps {
   problems: ProblemResult[];
+  wallId: string;
 }
 
-function RouteProblemCard({ problem }: { problem: ProblemResult }) {
+function RouteProblemCard({
+  problem,
+  wallId,
+}: {
+  problem: ProblemResult;
+  wallId: string;
+}) {
   const router = useRouter();
 
   const openRouteVideos = () => {
-    router.replace(`/route-finding/videos/${problem.problemId}`);
+    router.push(
+      `/route-finding/videos/${problem.problemId}?wallId=${encodeURIComponent(wallId)}`,
+    );
   };
 
   return (
@@ -37,11 +46,15 @@ function RouteProblemCard({ problem }: { problem: ProblemResult }) {
   );
 }
 
-export function RouteProblemGrid({ problems }: RouteProblemGridProps) {
+export function RouteProblemGrid({ problems, wallId }: RouteProblemGridProps) {
   return (
     <div className="grid grid-cols-3 bg-white">
       {problems.map((problem) => (
-        <RouteProblemCard key={problem.problemId} problem={problem} />
+        <RouteProblemCard
+          key={problem.problemId}
+          problem={problem}
+          wallId={wallId}
+        />
       ))}
     </div>
   );

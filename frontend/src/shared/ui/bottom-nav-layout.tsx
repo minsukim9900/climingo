@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import { ArrowLeft } from "lucide-react";
+import { Suspense } from "react";
 
 import { AppBar } from "./app-bar";
 import { BottomNav } from "./bottom-nav";
@@ -61,7 +62,7 @@ function getBottomNavState(pathname: string) {
   };
 }
 
-function getAppBarLeading(pathname: string) {
+function getAppBarLeading(pathname: string, wallId: string | null) {
   if (isLogbookDatePath(pathname)) {
     return (
       <Link aria-label="등반 일지로 돌아가기" href="/logbook">
@@ -70,10 +71,17 @@ function getAppBarLeading(pathname: string) {
     );
   }
 
-  if (
-    pathname.startsWith("/route-finding/walls") ||
-    pathname.startsWith("/route-finding/videos")
-  ) {
+  if (pathname.startsWith("/route-finding/videos")) {
+    const href = wallId ? `/route-finding/walls/${wallId}` : "/route-finding";
+
+    return (
+      <Link aria-label="TOP 선택으로 돌아가기" href={href}>
+        <ArrowLeft className="size-5" />
+      </Link>
+    );
+  }
+
+  if (pathname.startsWith("/route-finding/walls")) {
     return (
       <Link aria-label="탐색으로 돌아가기" href="/route-finding">
         <ArrowLeft className="size-5" />
@@ -84,10 +92,22 @@ function getAppBarLeading(pathname: string) {
   return undefined;
 }
 
+function RouteFindingVideoAppBarLeading({ pathname }: { pathname: string }) {
+  const searchParams = useSearchParams();
+
+  return getAppBarLeading(pathname, searchParams.get("wallId"));
+}
+
 export function BottomNavLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const navigationState = getBottomNavState(pathname);
-  const appBarLeading = getAppBarLeading(pathname);
+  const appBarLeading = pathname.startsWith("/route-finding/videos") ? (
+    <Suspense fallback={getAppBarLeading(pathname, null)}>
+      <RouteFindingVideoAppBarLeading pathname={pathname} />
+    </Suspense>
+  ) : (
+    getAppBarLeading(pathname, null)
+  );
 
   return (
     <main className="flex h-dvh justify-center overflow-hidden bg-(--color-semantic-surface-container-muted)">
