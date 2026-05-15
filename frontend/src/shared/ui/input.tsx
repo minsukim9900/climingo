@@ -48,6 +48,29 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     ref,
   ) => {
     const message = error ?? helperText;
+    const inputRef = React.useRef<HTMLInputElement | null>(null);
+
+    const setInputRef = React.useCallback(
+      (node: HTMLInputElement | null) => {
+        inputRef.current = node;
+
+        if (typeof ref === "function") {
+          ref(node);
+          return;
+        }
+
+        if (ref) {
+          ref.current = node;
+        }
+      },
+      [ref],
+    );
+
+    const handleInputFieldClick = (event: React.MouseEvent<HTMLDivElement>) => {
+      if (event.currentTarget === event.target) {
+        inputRef.current?.focus();
+      }
+    };
 
     return (
       <div className="relative flex w-full flex-col gap-1.5">
@@ -61,21 +84,22 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             inputFieldBase,
             error ? inputFieldError : inputFieldDefault,
           )}
+          onClick={handleInputFieldClick}
         >
           {leading ? (
-            <span className="text-(--color-component-input-icon)">
+            <span className="pointer-events-none text-(--color-component-input-icon)">
               {leading}
             </span>
           ) : null}
           <input
-            ref={ref}
+            ref={setInputRef}
             className={cn(inputElementBase, inputAlign[textAlign], className)}
             id={id}
             type={type}
             {...props}
           />
           {trailing ? (
-            <span className="text-(--color-component-input-icon)">
+            <span className="pointer-events-none text-(--color-component-input-icon)">
               {trailing}
             </span>
           ) : null}

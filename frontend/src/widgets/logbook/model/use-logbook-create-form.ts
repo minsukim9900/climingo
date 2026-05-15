@@ -1,9 +1,7 @@
 import { useRouter } from "next/navigation";
 
-import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 
-import { climbingCenterQueries } from "@/entities/climbing-center";
 import { useUploadLogbookVideo } from "@/features/logbook-video-upload";
 
 import { formatDateParam } from "../lib/log-date";
@@ -17,23 +15,13 @@ export function useLogbookCreateForm({
 }: UseLogbookCreateFormParams) {
   const router = useRouter();
   const uploadLogbookVideoMutation = useUploadLogbookVideo();
-  const {
-    data: climbingCenters = [],
-    isError: isClimbingCenterError,
-    isPending: isClimbingCenterPending,
-  } = useQuery(climbingCenterQueries.list());
   const [selectedClimbingCenterId, setSelectedClimbingCenterId] = useState("");
   const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
   const [formError, setFormError] = useState<string | undefined>();
   const isSubmitting = uploadLogbookVideoMutation.isPending;
   const hasSelectedClimbingCenter = selectedClimbingCenterId.length > 0;
   const canSubmit =
-    hasSelectedClimbingCenter &&
-    selectedVideo !== null &&
-    !isClimbingCenterError &&
-    !isSubmitting;
-  const isClimbingCenterFieldDisabled =
-    isSubmitting || isClimbingCenterPending || climbingCenters.length === 0;
+    hasSelectedClimbingCenter && selectedVideo !== null && !isSubmitting;
 
   const handleClimbingCenterChange = (value: string) => {
     setSelectedClimbingCenterId(value);
@@ -77,10 +65,7 @@ export function useLogbookCreateForm({
 
   return {
     climbingCenterField: {
-      centers: climbingCenters,
-      disabled: isClimbingCenterFieldDisabled,
-      isError: isClimbingCenterError,
-      isPending: isClimbingCenterPending,
+      disabled: isSubmitting,
       onValueChange: handleClimbingCenterChange,
       value: selectedClimbingCenterId,
     },
