@@ -104,6 +104,7 @@ public class UserProblem extends BaseEntity {
     }
 
     public void approve() {
+        this.status = ProblemStatus.SUCCESS;
         this.reviewStatus = ReviewStatus.APPROVE;
     }
 
