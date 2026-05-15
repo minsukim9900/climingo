@@ -52,10 +52,10 @@ function SimilarProblemVideoCard({ video }: { video: SimilarProblemVideo }) {
       aria-label={videoLabel}
       className="overflow-hidden rounded-3xl bg-white shadow-[0_12px_32px_rgba(0,0,0,0.08)]"
     >
-      <div className="relative aspect-video overflow-hidden bg-(--color-primitive-gray-200)">
+      <div className="overflow-hidden bg-(--color-primitive-gray-200)">
         <video
           aria-label={videoLabel}
-          className="h-full w-full object-cover"
+          className="block h-auto w-full"
           controls
           playsInline
           preload="metadata"

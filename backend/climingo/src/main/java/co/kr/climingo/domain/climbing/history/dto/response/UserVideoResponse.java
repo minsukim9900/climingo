@@ -1,6 +1,7 @@
 package co.kr.climingo.domain.climbing.history.dto.response;
 
 import co.kr.climingo.domain.climbing.history.entity.ProblemStatus;
+import co.kr.climingo.domain.climbing.history.entity.ReviewStatus;
 import co.kr.climingo.domain.climbing.history.entity.UserProblem;
 import co.kr.climingo.domain.climbing.problem.entity.Problem;
 import co.kr.climingo.domain.climbing.problemtype.entity.ProblemTypeMapping;
@@ -13,6 +14,7 @@ public record UserVideoResponse(
         Long userProblemId,
         Long problemId,
         String state,
+        String reviewStatus,
         String videoUrl,
         Integer level,
         List<TypeResponse> types
@@ -31,6 +33,7 @@ public record UserVideoResponse(
                 userProblem.getId(),
                 problem.getId(),
                 userProblem.getStatus().name(),
+                userProblem.getReviewStatus().name(),
                 userProblem.getVideoUrl(),
                 problem.getLevel(),
                 mappings.stream()
@@ -44,6 +47,7 @@ public record UserVideoResponse(
                 userProblem.getId(),
                 null,
                 userProblem.getStatus().name(),
+                userProblem.getReviewStatus().name(),
                 userProblem.getVideoUrl(),
                 null,
                 null
