@@ -16,10 +16,13 @@ export type LogbookRecordState =
   | "PENDING_UPLOAD"
   | "IN_PROGRESS";
 
+export type ReviewStatus = "NONE" | "PENDING" | "APPROVE" | "REJECT";
+
 export interface LogbookRecord {
   id: number;
   level: number | null;
   problemId: number | null;
+  reviewStatus: ReviewStatus;
   state: LogbookRecordState;
   types: LogbookProblemType[];
   videoUrl: string;

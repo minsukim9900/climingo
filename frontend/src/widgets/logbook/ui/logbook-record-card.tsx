@@ -116,6 +116,9 @@ export function LogbookRecordCard({
 
   const inquiryMutation = useMutation({
     mutationFn: () => createInquiry(record.id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: logbookQueryKeys.all });
+    },
   });
 
   return (
@@ -164,23 +167,31 @@ export function LogbookRecordCard({
           </div>
         </div>
         <LogbookRecordMetadata record={record} />
-        {record.state === "FAIL" && (
-          <div className="space-y-3">
-            <p className="text-xs font-medium text-(--color-semantic-text-neutral-secondary)">
-              결과가 잘못됐나요? 문의해 주세요.
-            </p>
-            <Button
-              disabled={inquiryMutation.isPending || inquiryMutation.isSuccess}
-              shape="pill"
-              size="md"
-              variant="secondary"
-              width="full"
-              onClick={() => inquiryMutation.mutate()}
-            >
-              {inquiryMutation.isSuccess ? "문의 접수 완료" : "문의하기"}
-            </Button>
-          </div>
-        )}
+        {record.state === "FAIL" &&
+          record.reviewStatus !== "APPROVE" &&
+          record.reviewStatus !== "REJECT" && (
+            <div className="space-y-3">
+              <p className="text-xs font-medium text-(--color-semantic-text-neutral-secondary)">
+                결과가 잘못됐나요? 문의해 주세요.
+              </p>
+              <Button
+                disabled={
+                  inquiryMutation.isPending ||
+                  inquiryMutation.isSuccess ||
+                  record.reviewStatus === "PENDING"
+                }
+                shape="pill"
+                size="md"
+                variant="secondary"
+                width="full"
+                onClick={() => inquiryMutation.mutate()}
+              >
+                {inquiryMutation.isSuccess || record.reviewStatus === "PENDING"
+                  ? "문의 접수 완료"
+                  : "문의하기"}
+              </Button>
+            </div>
+          )}
       </div>
     </article>
   );

@@ -14,9 +14,12 @@ export type UserVideoStateDto =
   | "PENDING_UPLOAD"
   | "IN_PROGRESS";
 
+export type ReviewStatusDto = "NONE" | "PENDING" | "APPROVE" | "REJECT";
+
 export interface UserVideoResponseDto {
   level?: number;
   problemId?: number;
+  reviewStatus: ReviewStatusDto;
   state: UserVideoStateDto;
   types?: ProblemTypeResponseDto[];
   userProblemId: number;

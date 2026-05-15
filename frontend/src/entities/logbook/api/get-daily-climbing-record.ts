@@ -28,6 +28,7 @@ function toDailyLogbookRecords(
       id: video.userProblemId,
       level: video.level ?? null,
       problemId: video.problemId ?? null,
+      reviewStatus: video.reviewStatus,
       state: logbookRecordStateByDto[video.state],
       types: video.types ?? [],
       videoUrl: video.videoUrl,
