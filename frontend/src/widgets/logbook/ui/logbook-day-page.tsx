@@ -41,7 +41,12 @@ function LogbookRecordList({
       />
       <div className="space-y-4">
         {records.map((record, index) => (
-          <LogbookRecordCard key={record.id} index={index} record={record} />
+          <LogbookRecordCard
+            key={record.id}
+            dateParam={dateParam}
+            index={index}
+            record={record}
+          />
         ))}
       </div>
       <AddRecordLink dateParam={dateParam} />
@@ -138,9 +143,16 @@ export interface LogbookDayPageProps {
 function ValidLogbookDayPage({ selectedLogDate }: { selectedLogDate: Date }) {
   const dateParam = formatDateParam(selectedLogDate);
   const dateQuery = getDateQuery(selectedLogDate);
-  const { data, isError, isPending } = useQuery(
-    logbookQueries.daily(dateQuery),
-  );
+  const { data, isError, isPending } = useQuery({
+    ...logbookQueries.daily(dateQuery),
+    refetchInterval: (query) => {
+      const records = query.state.data?.records ?? [];
+      const isProcessing = records.some(
+        (r) => r.state === "PENDING_UPLOAD" || r.state === "IN_PROGRESS",
+      );
+      return isProcessing ? 10000 : false;
+    },
+  });
   const records = data?.records ?? [];
   const monthlyTotalCount = data?.monthlyTotalCount ?? 0;
 
