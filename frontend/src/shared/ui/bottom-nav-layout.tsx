@@ -99,7 +99,7 @@ export function BottomNavLayout({ children }: { children: React.ReactNode }) {
             titleAlign={navigationState.titleAlign}
           />
         </div>
-        <div className="mx-auto min-h-0 w-full max-w-120 flex-1 overflow-y-auto px-4 pt-8">
+        <div className="mx-auto min-h-0 w-full max-w-120 flex-1 overflow-y-auto px-4 py-8">
           {children}
         </div>
         <footer className="mx-auto w-full max-w-120 shrink-0 bg-(--color-component-bottom-nav-background)">

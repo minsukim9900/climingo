@@ -9,6 +9,12 @@ export const problemTypes = [
 
 export type ProblemType = (typeof problemTypes)[number];
 
+export interface SimilarProblemVideo {
+  nickname: string;
+  userProblemId: number;
+  videoUrl: string;
+}
+
 export const problemTypeLabels: Record<ProblemType, string> = {
   PINCH: "핀치",
   POCKET: "포켓",
