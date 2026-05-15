@@ -22,7 +22,7 @@ export function WallImageSelectButton({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col">
       {selectedImage ? (
         <div className="overflow-hidden rounded-3xl bg-white">
           <div className="relative aspect-[4/3] w-full">

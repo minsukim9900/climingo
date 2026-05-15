@@ -51,6 +51,10 @@ export function ProfileBodyAnalysisSection({
         체형 분석 다시하기
       </h2>
 
+      <p className="text-base leading-6 font-medium whitespace-pre-line text-(--color-semantic-text-neutral-secondary)">
+        {bodyAnalysisInstructions}
+      </p>
+
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {isLoadingAnalysis ? (
           <>
@@ -94,10 +98,6 @@ export function ProfileBodyAnalysisSection({
           </button>
         ) : null}
       </div>
-
-      <p className="text-base leading-6 font-medium whitespace-pre-line text-(--color-semantic-text-neutral-secondary)">
-        {bodyAnalysisInstructions}
-      </p>
 
       <div className="relative flex h-[293px] w-full items-center justify-center overflow-hidden rounded-[32px] border-2 border-dashed border-(--color-semantic-border-neutral-strong) bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
         {previewUrl ? (

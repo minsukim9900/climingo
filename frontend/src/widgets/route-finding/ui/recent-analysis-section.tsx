@@ -9,43 +9,23 @@ import {
   readStoredRouteAnalyses,
   subscribeRouteAnalyses,
 } from "../lib/recent-route-analyses-storage";
-import { recentRouteAnalyses } from "../model/analysis-history";
 
-function mergeRecentRouteAnalyses(storedAnalyses: RouteAnalysis[]) {
-  const storedHrefs = new Set(storedAnalyses.map((analysis) => analysis.href));
-
-  return [
-    ...storedAnalyses,
-    ...recentRouteAnalyses.filter((analysis) => !storedHrefs.has(analysis.href)),
-  ];
-}
-
-let cachedStoredAnalyses: RouteAnalysis[] | null = null;
-let cachedMergedAnalyses = recentRouteAnalyses;
-
-function getRecentRouteAnalysesSnapshot() {
-  const storedAnalyses = readStoredRouteAnalyses();
-
-  if (storedAnalyses === cachedStoredAnalyses) {
-    return cachedMergedAnalyses;
-  }
-
-  cachedStoredAnalyses = storedAnalyses;
-  cachedMergedAnalyses = mergeRecentRouteAnalyses(storedAnalyses);
-
-  return cachedMergedAnalyses;
-}
+const emptyRecentRouteAnalyses: RouteAnalysis[] = [];
 
 function getServerRecentRouteAnalysesSnapshot() {
-  return recentRouteAnalyses;
+  return emptyRecentRouteAnalyses;
 }
 
 export function RecentAnalysisSection() {
   const analyses = useSyncExternalStore(
     subscribeRouteAnalyses,
-    getRecentRouteAnalysesSnapshot,
+    readStoredRouteAnalyses,
     getServerRecentRouteAnalysesSnapshot,
   );
+
+  if (analyses.length === 0) {
+    return null;
+  }
 
   return (
     <section className="flex flex-col gap-4">
