@@ -37,6 +37,9 @@ public enum ErrorCode {
     PROBLEM_NOT_FOUND(NOT_FOUND, 3011, "문제를 찾을 수 없습니다."),
     BODY_EMBEDDING_NOT_FOUND(CONFLICT, 3012, "사용자의 체형 임베딩 정보가 존재하지 않습니다."),
     USER_PROBLEM_NOT_FOUND(NOT_FOUND, 3013, "사용자 문제 기록을 찾을 수 없습니다."),
+    INQUIRY_ALREADY_PENDING(CONFLICT, 3014, "이미 문의가 접수된 상태입니다."),
+    INQUIRY_NOT_ALLOWED(CONFLICT, 3015, "문의를 접수할 수 없는 상태입니다."),
+    REVIEW_NOT_PENDING(BAD_REQUEST, 3016, "문의 접수 상태가 아닙니다."),
 
     DEMO_ERROR(BAD_REQUEST, 9999, "데모 에러입니다."),
     ;
