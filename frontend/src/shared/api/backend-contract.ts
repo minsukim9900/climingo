@@ -30,6 +30,10 @@ export const backendEndpoints = {
     presignedUrl: "/videos/presigned-url",
     uploadsComplete: "/videos/uploads/complete",
   },
+  userProblems: {
+    byId: (id: number) => `/userProblem/${id}`,
+    inquiry: (id: number) => `/userProblem/${id}/inquiry`,
+  },
   walls: {
     presignedUrl: "/walls/presigned-url",
     searchImagePresignedUrl: "/walls/search-image/presigned-url",
