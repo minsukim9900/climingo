@@ -70,3 +70,79 @@ def sift_inliers(
     if mask is None:
         return 0
     return int(mask.sum())
+
+
+def sift_match_with_homography(
+    frame_bytes: bytes,
+    wall_bytes: bytes,
+    *,
+    crop_bbox: tuple[int, int, int, int] | None = None,
+    ratio: float = 0.7,
+    min_good: int = 10,
+    nfeatures: int = 5000,
+) -> tuple[int, np.ndarray | None]:
+    """Wall image ↔ video frame SIFT + LMEDS homography.
+
+    orchestrator._estimate_homography_with_inliers 와 동일 알고리즘 (LMEDS, ratio 0.7,
+    nfeatures 5000) — 그래야 옵션 7 (wall id 단계의 H 를 Stage 2 가 재사용) 시 결과 호환.
+
+    Args:
+        frame_bytes: video frame JPEG bytes
+        wall_bytes:  wall image JPEG bytes (등록 사진)
+        crop_bbox:   frame 의 (x1, y1, x2, y2) climber 영역. 있으면 그 영역만 SIFT 후
+                     H 에 (x1, y1) translation 합성해서 full-frame 좌표계로 보정.
+
+    Returns:
+        (inliers, H)  — H 는 wall 좌표 → frame 좌표 (full-frame). 실패 시 (0, None).
+    """
+    frame_gray = _decode_gray(frame_bytes)
+    wall_gray = _decode_gray(wall_bytes)
+    if frame_gray is None or wall_gray is None:
+        return 0, None
+
+    offset_x, offset_y = 0, 0
+    if crop_bbox is not None:
+        x1, y1, x2, y2 = crop_bbox
+        x1, y1 = max(0, int(x1)), max(0, int(y1))
+        x2, y2 = min(frame_gray.shape[1], int(x2)), min(frame_gray.shape[0], int(y2))
+        if x2 <= x1 or y2 <= y1:
+            return 0, None
+        offset_x, offset_y = x1, y1
+        frame_gray = frame_gray[y1:y2, x1:x2]
+
+    det = cv2.SIFT_create(nfeatures=nfeatures)
+    matcher = cv2.BFMatcher(cv2.NORM_L2)
+    wall_kp, wall_des = det.detectAndCompute(wall_gray, None)
+    frame_kp, frame_des = det.detectAndCompute(frame_gray, None)
+    if wall_des is None or frame_des is None or len(wall_kp) < 4 or len(frame_kp) < 4:
+        return 0, None
+
+    knn = matcher.knnMatch(wall_des, frame_des, k=2)
+    good = [
+        m for pair in knn
+        if len(pair) == 2
+        for m, n in [pair]
+        if m.distance < ratio * n.distance
+    ]
+    if len(good) < min_good:
+        return 0, None
+
+    src = np.float32([wall_kp[m.queryIdx].pt for m in good]).reshape(-1, 1, 2)
+    dst = np.float32([frame_kp[m.trainIdx].pt for m in good]).reshape(-1, 1, 2)
+    H, mask = cv2.findHomography(src, dst, cv2.LMEDS)
+    if H is None or mask is None:
+        return 0, None
+    inliers = int(mask.sum())
+    if inliers == 0:
+        return 0, None
+
+    if crop_bbox is not None:
+        translation = np.array(
+            [[1.0, 0.0, float(offset_x)],
+             [0.0, 1.0, float(offset_y)],
+             [0.0, 0.0, 1.0]],
+            dtype=np.float64,
+        )
+        H = translation @ H
+
+    return inliers, H

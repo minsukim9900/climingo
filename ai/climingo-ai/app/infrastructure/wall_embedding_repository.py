@@ -1,12 +1,16 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 import psycopg
 from psycopg.rows import dict_row
 
 from app.core.config import Settings, get_settings
 from app.core.exceptions import AiServiceException
+
+if TYPE_CHECKING:
+    import numpy as np
 
 
 @dataclass(frozen=True)
@@ -15,6 +19,11 @@ class WallEmbeddingMatch:
     wall_image_object_key: str
     match_score: float
     sift_inliers: int | None = None
+    # 옵션 7: wall identification 단계의 best (sample, wall) SIFT homography 와 그 sample frame.
+    # 값이 있으면 orchestrator 는 _select_best_frame_homography 를 재계산하지 않고 재사용.
+    # numpy.ndarray 는 __eq__ ambiguity 회피용으로 비교에서 제외.
+    best_homography: "np.ndarray | None" = field(default=None, compare=False)
+    best_homography_frame_path: str | None = None
 
 
 class WallEmbeddingRepository:

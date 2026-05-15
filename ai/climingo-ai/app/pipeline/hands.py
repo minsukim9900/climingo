@@ -31,7 +31,7 @@ def _load_pose_model():
 
 
 def track_hands_in_frame(image_bgr: np.ndarray) -> dict:
-    """Single frame → {left_wrist, right_wrist, body_apex_y}.
+    """Single frame → {left_wrist, right_wrist, body_apex_y, person_bbox}.
 
     Returns:
         {
@@ -39,6 +39,7 @@ def track_hands_in_frame(image_bgr: np.ndarray) -> dict:
           "left_wrist": [x, y, score] or None,
           "right_wrist": [x, y, score] or None,
           "body_apex_y": float or None,
+          "person_bbox": [x1, y1, x2, y2] or None,   # confident keypoint 의 외접 bbox
           "raw_kpts": (17, 2) or None,
           "raw_scores": (17,) or None,
         }
@@ -47,7 +48,8 @@ def track_hands_in_frame(image_bgr: np.ndarray) -> dict:
     res = model.predict(source=image_bgr, conf=0.25, verbose=False)[0]
     if res.keypoints is None or res.keypoints.xy.shape[0] == 0:
         return {"n_persons": 0, "left_wrist": None, "right_wrist": None,
-                "body_apex_y": None, "raw_kpts": None, "raw_scores": None}
+                "body_apex_y": None, "person_bbox": None,
+                "raw_kpts": None, "raw_scores": None}
 
     xy = res.keypoints.xy.cpu().numpy()
     conf = res.keypoints.conf.cpu().numpy() if res.keypoints.conf is not None else np.ones(xy.shape[:2])
@@ -58,7 +60,7 @@ def track_hands_in_frame(image_bgr: np.ndarray) -> dict:
     scs = conf[best_idx]
 
     out: dict = {"n_persons": int(xy.shape[0]), "left_wrist": None, "right_wrist": None,
-                 "raw_kpts": kpts, "raw_scores": scs}
+                 "person_bbox": None, "raw_kpts": kpts, "raw_scores": scs}
 
     if scs[LEFT_WRIST_IDX] >= KP_THRESHOLD:
         out["left_wrist"] = [float(kpts[LEFT_WRIST_IDX, 0]),
@@ -72,6 +74,11 @@ def track_hands_in_frame(image_bgr: np.ndarray) -> dict:
     confident = scs >= KP_THRESHOLD
     if confident.any():
         out["body_apex_y"] = float(kpts[confident, 1].min())
+        pts = kpts[confident]
+        out["person_bbox"] = [
+            float(pts[:, 0].min()), float(pts[:, 1].min()),
+            float(pts[:, 0].max()), float(pts[:, 1].max()),
+        ]
     else:
         out["body_apex_y"] = None
 

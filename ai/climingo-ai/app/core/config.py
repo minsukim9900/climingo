@@ -57,6 +57,12 @@ class Settings(BaseSettings):
     wall_sift_min_inliers: int = Field(
         default=30, validation_alias="WALL_SIFT_MIN_INLIERS"
     )
+    wall_id_sample_count: int = Field(
+        default=8, validation_alias="WALL_ID_SAMPLE_COUNT"
+    )
+    wall_id_margin_threshold: float = Field(
+        default=0.10, validation_alias="WALL_ID_MARGIN_THRESHOLD"
+    )
     storage_backend: Literal["local", "s3"] = Field(
         default="s3", validation_alias="STORAGE_BACKEND"
     )
