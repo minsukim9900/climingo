@@ -118,7 +118,7 @@ pipeline {
                     for i in $(seq 1 20); do
                         STATUS=$(docker exec frontend node -e "
                             const http = require('http');
-                            const req = http.get('http://localhost:3000/', res => {
+                            const req = http.get('http://localhost:3000/api/health', res => {
                                 process.stdout.write(String(res.statusCode));
                                 process.exit(0);
                             });
