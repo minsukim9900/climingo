@@ -1,91 +1,82 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Bell } from "lucide-react";
 
-import { useState } from "react";
+import { NotificationPermissionSheet } from "@/features/push-notification";
 
-import { usePushNotification } from "@/features/push-notification";
-import { Button } from "@/shared/ui";
+const profileHintDurationMs = 5_000;
 
 export function HomeNotificationPermissionCard() {
   const router = useRouter();
-  const { permission, requestPermissionAndRegisterDevice } =
-    usePushNotification();
-  const [isRequesting, setIsRequesting] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const isNotificationUnsupported = permission === "unsupported";
+  const [isOpen, setIsOpen] = useState(true);
+  const [showProfileHint, setShowProfileHint] = useState(false);
 
-  const closePrompt = () => router.replace("/");
-
-  const handleAllowNotification = async () => {
-    setIsRequesting(true);
-    setMessage(null);
-
-    try {
-      const token = await requestPermissionAndRegisterDevice();
-
-      if (!token) {
-        setMessage(
-          "알림 토큰을 발급하지 못했어요. 브라우저 권한과 설정을 확인해 주세요.",
-        );
-        return;
-      }
-
-      closePrompt();
-    } catch {
-      setMessage("알림 설정을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.");
-    } finally {
-      setIsRequesting(false);
+  useEffect(() => {
+    if (!showProfileHint) {
+      return;
     }
+
+    const timeoutId = window.setTimeout(() => {
+      setShowProfileHint(false);
+      router.replace("/");
+    }, profileHintDurationMs);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [router, showProfileHint]);
+
+  const closePrompt = () => {
+    setIsOpen(false);
+    setShowProfileHint(false);
+    router.replace("/");
+  };
+
+  const dismissPromptWithoutPermission = () => {
+    setIsOpen(false);
+    setShowProfileHint(true);
+  };
+
+  const moveToProfile = () => {
+    setShowProfileHint(false);
+    router.replace("/profile");
+  };
+
+  const handleOpenChange = (open: boolean) => {
+    if (open) {
+      setIsOpen(true);
+      return;
+    }
+
+    closePrompt();
   };
 
   return (
-    <section className="rounded-3xl bg-white p-5 shadow-[0_12px_32px_rgba(0,0,0,0.08)]">
-      <p className="text-sm leading-5 font-medium text-(--color-semantic-brand-primary)">
-        프로필 설정 완료
-      </p>
-      <h2 className="mt-2 text-xl leading-7 font-semibold text-(--color-semantic-text-neutral-primary)">
-        영상 분석 결과를 알림으로 받아보세요
-      </h2>
-      <p className="mt-2 text-sm leading-5 font-medium text-(--color-semantic-text-neutral-secondary)">
-        업로드한 등반 영상 분석이 끝나면 브라우저 알림으로 알려드릴게요.
-      </p>
+    <>
+      <NotificationPermissionSheet
+        open={isOpen}
+        onDismissWithoutPermission={dismissPromptWithoutPermission}
+        onOpenChange={handleOpenChange}
+        onPermissionEnabled={closePrompt}
+      />
 
-      {isNotificationUnsupported ? (
-        <p className="mt-4 text-sm leading-5 font-medium text-(--color-semantic-status-error-fg)">
-          현재 브라우저에서는 알림을 지원하지 않아요.
-        </p>
-      ) : null}
-      {message ? (
-        <p
-          className="mt-4 text-sm leading-5 font-medium text-(--color-semantic-status-error-fg)"
-          role="alert"
-        >
-          {message}
-        </p>
-      ) : null}
-
-      <div className="mt-5 flex flex-col gap-2">
-        <Button
-          disabled={isRequesting || isNotificationUnsupported}
-          onClick={handleAllowNotification}
-          raised
-          size="md"
+      {showProfileHint ? (
+        <button
+          className="fixed bottom-[calc(var(--spacing-component-bottom-nav-height)+16px)] left-1/2 z-40 flex w-[calc(100%-32px)] max-w-[28rem] -translate-x-1/2 items-center gap-3 rounded-full bg-(--color-semantic-text-neutral-primary) px-4 py-3 text-left text-white shadow-[0_12px_32px_rgba(0,0,0,0.18)]"
+          onClick={moveToProfile}
           type="button"
-          width="full"
         >
-          {isRequesting ? "설정 중" : "알림 받기"}
-        </Button>
-        <Button
-          onClick={closePrompt}
-          size="md"
-          type="button"
-          variant="secondary"
-          width="full"
-        >
-          나중에
-        </Button>
-      </div>
-    </section>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/12">
+            <Bell className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1 text-sm leading-5 font-medium">
+            프로필에서 알림 설정을 다시 켤 수 있어요.
+          </span>
+          <span className="shrink-0 text-sm leading-5 font-semibold text-(--color-semantic-brand-primary)">
+            설정하기
+          </span>
+        </button>
+      ) : null}
+    </>
   );
 }
