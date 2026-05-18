@@ -6,6 +6,9 @@ function getFileExt(file: File): string {
   return file.name.split(".").pop() ?? file.type.split("/")[1] ?? "jpg";
 }
 
+// TODO: 백엔드가 wallImageUrl을 내려주면 이 임시 값을 삭제하세요.
+const temporaryWallImageUrl = "/body-analysis-fallback.png";
+
 export const searchImageMutations = {
   analyze: () => ({
     mutationFn: async ({ file }: { file: File }) => {
@@ -19,7 +22,10 @@ export const searchImageMutations = {
 
       const result = await completeSearchImage({ objectKey: objectKey });
 
-      return { problems: result.problems };
+      return {
+        problems: result.problems,
+        wallImageUrl: result.wallImageUrl ?? temporaryWallImageUrl,
+      };
     },
   }),
 };
