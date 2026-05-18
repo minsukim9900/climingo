@@ -107,6 +107,7 @@ export function AdminWallDetailPage({
       appBar={<AdminBackAppBar href={centerHref} title="벽 상세" />}
       contentClassName="px-0 pt-0 pb-0"
     >
+      <WallDetailApiNotice />
       <WallRoutePlacement
         onDeleteRouteRequest={setRouteToDelete}
         onWallImageClick={handleWallImageClick}
@@ -133,6 +134,7 @@ export function AdminWallDetailPage({
           </BottomSheetHeader>
           <div className="overflow-y-auto pb-2">
             <RouteRegistrationForm
+              climbingCenterWallId={wallId}
               onUpload={(payload) => handleAddRoute(createLocalRoute(payload))}
               onUploadComplete={() => {
                 setIsRouteSheetOpen(false);
@@ -154,6 +156,15 @@ export function AdminWallDetailPage({
         route={routeToDelete}
       />
     </AdminPageShell>
+  );
+}
+
+function WallDetailApiNotice() {
+  return (
+    <div className="bg-(--color-semantic-surface-container-muted) px-5 py-3 text-sm leading-5 text-(--color-semantic-text-neutral-secondary)">
+      벽 상세와 기존 루트 목록 조회 API가 아직 없어 임시 화면으로 표시합니다. 새
+      루트 TOP 등록 API는 연결되어 있어요.
+    </div>
   );
 }
 
