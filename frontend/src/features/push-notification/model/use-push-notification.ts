@@ -12,6 +12,9 @@ import {
 
 type BrowserNotificationPermission = NotificationPermission | "unsupported";
 
+const notificationPermissionChangeEvent =
+  "climingo-notification-permission-change";
+
 interface UsePushNotificationOptions {
   onForegroundMessage?: (payload: MessagePayload) => void;
 }
@@ -28,8 +31,23 @@ function getServerNotificationPermission(): BrowserNotificationPermission {
   return "default";
 }
 
-function subscribeNotificationPermission() {
-  return () => undefined;
+function subscribeNotificationPermission(onStoreChange: () => void) {
+  if (typeof window === "undefined") {
+    return () => undefined;
+  }
+
+  window.addEventListener("focus", onStoreChange);
+  window.addEventListener(notificationPermissionChangeEvent, onStoreChange);
+  document.addEventListener("visibilitychange", onStoreChange);
+
+  return () => {
+    window.removeEventListener("focus", onStoreChange);
+    window.removeEventListener(
+      notificationPermissionChangeEvent,
+      onStoreChange,
+    );
+    document.removeEventListener("visibilitychange", onStoreChange);
+  };
 }
 
 export function usePushNotification({
@@ -43,12 +61,10 @@ export function usePushNotification({
     getBrowserNotificationPermission,
     getServerNotificationPermission,
   );
-  const [permissionOverride, setPermissionOverride] =
-    useState<BrowserNotificationPermission | null>(null);
   const [registrationToken, setRegistrationToken] = useState<string | null>(
     null,
   );
-  const permission = permissionOverride ?? browserPermission;
+  const permission = browserPermission;
 
   useEffect(() => {
     if (!onForegroundMessage) {
@@ -78,7 +94,7 @@ export function usePushNotification({
   const requestPermissionAndRegisterDevice = async () => {
     const token = await requestFcmRegistrationToken();
 
-    setPermissionOverride(getBrowserNotificationPermission());
+    window.dispatchEvent(new Event(notificationPermissionChangeEvent));
 
     if (!token) {
       setRegistrationToken(null);
