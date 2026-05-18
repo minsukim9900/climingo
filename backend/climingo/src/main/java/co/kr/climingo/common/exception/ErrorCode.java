@@ -40,6 +40,8 @@ public enum ErrorCode {
     INQUIRY_ALREADY_PENDING(CONFLICT, 3014, "이미 문의가 접수된 상태입니다."),
     INQUIRY_NOT_ALLOWED(CONFLICT, 3015, "문의를 접수할 수 없는 상태입니다."),
     REVIEW_NOT_PENDING(BAD_REQUEST, 3016, "문의 접수 상태가 아닙니다."),
+    AI_PROBLEM_VIDEO_NOT_FOUND(NOT_FOUND, 3017, "AI 문제 영상을 찾을 수 없습니다."),
+    INVALID_HEIGHT_RANGE(BAD_REQUEST, 3018, "최소 키는 최대 키보다 클 수 없습니다."),
 
     DEMO_ERROR(BAD_REQUEST, 9999, "데모 에러입니다."),
     ;
