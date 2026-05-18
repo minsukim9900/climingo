@@ -32,10 +32,10 @@ function RouteProblemCard({
       onClick={openRouteVideos}
       type="button"
     >
-      <div className="relative aspect-square overflow-hidden">
+      <div className="relative aspect-4/3 overflow-hidden">
         <Image
           alt={`문제 ${problem.problemId} TOP 홀드`}
-          className="object-cover"
+          className="bg-semantic-surface-container-subtle object-contain"
           fill
           sizes="(max-width: 480px) 33vw, 160px"
           src={problem.topImageUrl}
@@ -48,7 +48,7 @@ function RouteProblemCard({
 
 export function RouteProblemGrid({ problems, wallId }: RouteProblemGridProps) {
   return (
-    <div className="grid grid-cols-3 bg-white">
+    <div className="grid grid-cols-3 gap-2.5 bg-white">
       {problems.map((problem) => (
         <RouteProblemCard
           key={problem.problemId}

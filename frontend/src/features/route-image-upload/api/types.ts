@@ -21,4 +21,5 @@ export type ProblemResult = {
 
 export type SearchImageCompleteResponse = {
   problems: ProblemResult[];
+  wallImageUrl?: string;
 };
