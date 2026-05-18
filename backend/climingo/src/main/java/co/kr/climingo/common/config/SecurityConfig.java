@@ -62,6 +62,7 @@ public class SecurityConfig {
                                 "/ai/user-problem/result"
                         ).permitAll()
                         .requestMatchers(HttpMethod.POST, "/userProblem/*/approve", "/userProblem/*/reject").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/climbing/*/walls").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .oauth2Login(oauth -> oauth
