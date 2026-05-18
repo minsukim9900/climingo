@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     wall_sift_min_inliers: int = Field(
         default=30, validation_alias="WALL_SIFT_MIN_INLIERS"
     )
+    wall_cosine_fast_path_threshold: float = Field(
+        default=0.95, validation_alias="WALL_COSINE_FAST_PATH_THRESHOLD"
+    )
     storage_backend: Literal["local", "s3"] = Field(
         default="s3", validation_alias="STORAGE_BACKEND"
     )

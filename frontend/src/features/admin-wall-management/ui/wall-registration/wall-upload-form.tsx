@@ -11,6 +11,7 @@ interface WallUploadFormProps {
   angleImages: File[];
   canSubmit: boolean;
   hasRepresentativeImage: boolean;
+  isSubmitting: boolean;
   onAngleImagesChange: (files: File[]) => void;
   onRepresentativeImagesChange: (files: File[]) => void;
   onSubmit: () => void;
@@ -21,6 +22,7 @@ export function WallUploadForm({
   angleImages,
   canSubmit,
   hasRepresentativeImage,
+  isSubmitting,
   onAngleImagesChange,
   onRepresentativeImagesChange,
   onSubmit,
@@ -28,7 +30,7 @@ export function WallUploadForm({
 }: WallUploadFormProps) {
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!canSubmit) return;
+    if (!canSubmit || isSubmitting) return;
 
     onSubmit();
   };
@@ -44,15 +46,24 @@ export function WallUploadForm({
         files={angleImages}
         onFilesChange={onAngleImagesChange}
       />
-      <SubmitWallButton disabled={!canSubmit} />
+      <SubmitWallButton
+        disabled={!canSubmit || isSubmitting}
+        isSubmitting={isSubmitting}
+      />
     </form>
   );
 }
 
-function SubmitWallButton({ disabled }: { disabled: boolean }) {
+function SubmitWallButton({
+  disabled,
+  isSubmitting,
+}: {
+  disabled: boolean;
+  isSubmitting: boolean;
+}) {
   return (
     <Button disabled={disabled} raised size="lg" type="submit" width="full">
-      벽 정보 업로드
+      {isSubmitting ? "업로드 중..." : "벽 정보 업로드"}
     </Button>
   );
 }
