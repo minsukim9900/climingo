@@ -48,6 +48,8 @@ public class SimilarProblemVideoService {
                         userId,
                         problemId,
                         bodyEmbedding,
+                        user.getHeight(),
+                        user.getReach(),
                         SIMILAR_VIDEO_LIMIT
                 );
 
