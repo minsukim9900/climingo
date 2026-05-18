@@ -1,15 +1,17 @@
-import { Headphones, LogOut, ShieldCheck } from "lucide-react";
+import { Bell, Headphones, LogOut, ShieldCheck } from "lucide-react";
 
 import { ListItem } from "@/shared/ui";
 
 interface ProfileMenuProps {
   onLogout?: () => void;
+  onNotificationClick?: () => void;
   onContactClick?: () => void;
   onAdminClick?: () => void;
 }
 
 export function ProfileMenu({
   onLogout,
+  onNotificationClick,
   onContactClick,
   onAdminClick,
 }: ProfileMenuProps) {
@@ -19,6 +21,12 @@ export function ProfileMenu({
         계정 설정
       </h2>
       <div className="space-y-4">
+        <ListItem
+          leading={<Bell className="size-[18px]" />}
+          title="알림 설정"
+          description="영상 분석 완료 알림을 받을 수 있어요"
+          onClick={onNotificationClick}
+        />
         <ListItem
           leading={
             <LogOut className="size-[18px] text-(--color-semantic-status-error-base)" />

@@ -20,6 +20,10 @@ export async function requestFcmRegistrationToken() {
     return null;
   }
 
+  if (Notification.permission === "denied") {
+    return null;
+  }
+
   const messaging = await getFirebaseMessaging();
   const vapidKey = getFirebaseVapidKey();
   const serviceWorkerRegistration =

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { useLogout } from "@/features/auth";
+import { NotificationPermissionSheet } from "@/features/push-notification";
 import { hasBodyEmbedding, userQueries } from "@/entities/user";
 
 import { ProfileBodyAnalysisSection } from "./profile-body-analysis-section";
@@ -28,9 +29,9 @@ export function ProfilePage() {
   const { mutate: logout } = useLogout();
   const canAccessAdminPage = user?.role === "ADMIN";
 
-  const [openSheet, setOpenSheet] = useState<"nickname" | StatField | null>(
-    null,
-  );
+  const [openSheet, setOpenSheet] = useState<
+    "nickname" | "notification" | StatField | null
+  >(null);
 
   return (
     <ProfileShell>
@@ -55,6 +56,7 @@ export function ProfilePage() {
         />
         <ProfileMenu
           onLogout={() => logout()}
+          onNotificationClick={() => setOpenSheet("notification")}
           onAdminClick={
             canAccessAdminPage ? () => router.push("/admin/centers") : undefined
           }
@@ -66,6 +68,11 @@ export function ProfilePage() {
         open={openSheet === "nickname"}
         onOpenChange={(open) => setOpenSheet(open ? "nickname" : null)}
         currentNickname={user?.nickname}
+      />
+
+      <NotificationPermissionSheet
+        open={openSheet === "notification"}
+        onOpenChange={(open) => setOpenSheet(open ? "notification" : null)}
       />
 
       {(["height", "weight", "reach"] as const).map((field) => (
