@@ -1,6 +1,6 @@
 import { backendEndpoints, http } from "@/shared/api";
 
-import type { SimilarProblemVideo } from "../model/types";
+import type { ProblemRouteAnalysis, SimilarProblemVideo } from "../model/types";
 import type {
   FetchSimilarProblemVideosResponseDto,
   SimilarProblemVideoResponseDto,
@@ -18,10 +18,13 @@ function toSimilarProblemVideo(
 
 export async function getSimilarProblemVideos(
   problemId: number,
-): Promise<SimilarProblemVideo[]> {
+): Promise<ProblemRouteAnalysis> {
   const response = await http.get<FetchSimilarProblemVideosResponseDto>(
     backendEndpoints.problems.similarVideos(problemId),
   );
 
-  return response.videos.map(toSimilarProblemVideo);
+  return {
+    aiProblemUrl: response.aiProblemUrl ?? null,
+    videos: response.videos.map(toSimilarProblemVideo),
+  };
 }

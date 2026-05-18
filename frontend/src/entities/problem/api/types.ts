@@ -1,4 +1,5 @@
 export interface FetchSimilarProblemVideosResponseDto {
+  aiProblemUrl: string;
   videos: SimilarProblemVideoResponseDto[];
 }
 
