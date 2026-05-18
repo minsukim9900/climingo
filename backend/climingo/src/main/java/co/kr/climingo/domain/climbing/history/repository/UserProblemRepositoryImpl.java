@@ -6,6 +6,7 @@ import co.kr.climingo.domain.climbing.history.entity.QUserProblem;
 import co.kr.climingo.domain.climbing.problemtype.entity.QProblemTypeMapping;
 import co.kr.climingo.domain.user.entity.User;
 import com.querydsl.core.Tuple;
+import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.NumberExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,8 @@ import static co.kr.climingo.domain.user.entity.QUser.user;
 @Repository
 @RequiredArgsConstructor
 public class UserProblemRepositoryImpl implements UserProblemRepositoryCustom {
+
+    private static final int BODY_RANGE = 5;
 
     private final JPAQueryFactory queryFactory;
 
@@ -95,6 +98,8 @@ public class UserProblemRepositoryImpl implements UserProblemRepositoryCustom {
             Long userId,
             Long problemId,
             float[] bodyEmbedding,
+            Integer height,
+            Integer reach,
             int limit
     ) {
         NumberExpression<Double> bodySimilarityDistance =
@@ -114,7 +119,9 @@ public class UserProblemRepositoryImpl implements UserProblemRepositoryCustom {
                         userProblem.videoUrl.isNotNull(),
                         userProblem.deletedAt.isNull(),
                         user.bodyEmbedding.isNotNull(),
-                        user.id.ne(userId)
+                        user.id.ne(userId),
+                        heightBetween(height),
+                        reachBetween(reach)
                 )
                 .orderBy(bodySimilarityDistance.asc())
                 .limit(limit)
@@ -127,5 +134,21 @@ public class UserProblemRepositoryImpl implements UserProblemRepositoryCustom {
                         tuple.get(userProblem.videoUrl)
                 ))
                 .toList();
+    }
+
+    private BooleanExpression heightBetween(Integer height) {
+        if (height == null) {
+            return null;
+        }
+
+        return user.height.between(height - BODY_RANGE, height + BODY_RANGE);
+    }
+
+    private BooleanExpression reachBetween(Integer reach) {
+        if (reach == null) {
+            return null;
+        }
+
+        return user.reach.between(reach - BODY_RANGE, reach + BODY_RANGE);
     }
 }
