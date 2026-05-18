@@ -19,7 +19,10 @@ export const searchImageMutations = {
 
       const result = await completeSearchImage({ objectKey: objectKey });
 
-      return { problems: result.problems };
+      return {
+        problems: result.problems,
+        wallImageUrl: result.wallImageUrl,
+      };
     },
   }),
 };
