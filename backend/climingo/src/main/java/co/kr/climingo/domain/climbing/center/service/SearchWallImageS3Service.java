@@ -10,6 +10,8 @@ import co.kr.climingo.domain.climbing.center.dto.request.IssueSearchWallImagePre
 import co.kr.climingo.domain.climbing.center.dto.response.CompleteSearchWallImageResponse;
 import co.kr.climingo.domain.climbing.center.dto.response.IssueSearchWallImagePresignedUrlResponse;
 import co.kr.climingo.domain.climbing.center.dto.response.SearchWallProblemResponse;
+import co.kr.climingo.domain.climbing.center.entity.ClimbingCenterWallImage;
+import co.kr.climingo.domain.climbing.center.repository.ClimbingCenterWallImageRepository;
 import co.kr.climingo.domain.climbing.problem.repository.ProblemTopEmbeddingRepository;
 import co.kr.climingo.s3.config.ImageProps;
 import co.kr.climingo.s3.constant.S3ObjectKeyPrefix;
@@ -39,6 +41,7 @@ public class SearchWallImageS3Service {
     private final S3PutObjectPresignRequestFactory presignRequestFactory;
     private final AiServerClient aiServerClient;
     private final ProblemTopEmbeddingRepository problemTopEmbeddingRepository;
+    private final ClimbingCenterWallImageRepository climbingCenterWallImageRepository;
 
     public IssueSearchWallImagePresignedUrlResponse createPresignedUrl(
             IssueSearchWallImagePresignedUrlRequest request
@@ -75,10 +78,15 @@ public class SearchWallImageS3Service {
 
         Long climbingCenterWallId = extractClimbingCenterWallId(aiResponse);
 
+        String wallImageUrl = climbingCenterWallImageRepository
+                .findByWall_IdAndIsDefaultTrue(climbingCenterWallId)
+                .map(ClimbingCenterWallImage::getWallImageUrl)
+                .orElseThrow(() -> new GlobalException(ErrorCode.CLIMBING_CENTER_WALL_NOT_FOUND));
+
         List<SearchWallProblemResponse> problems =
                 problemTopEmbeddingRepository.findDefaultProblemTopImagesByWallId(climbingCenterWallId);
 
-        return CompleteSearchWallImageResponse.of(problems);
+        return CompleteSearchWallImageResponse.of(wallImageUrl, problems);
     }
 
     private Long extractClimbingCenterWallId(WallSearchResponse aiResponse) {
