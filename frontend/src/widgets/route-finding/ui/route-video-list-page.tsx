@@ -1,3 +1,4 @@
+import { ThreeDRouteFindingList } from "./3d-route-finding-list";
 import { SimilarProblemVideoList } from "./similar-problem-video-list";
 
 interface RouteVideoListPageProps {
@@ -20,6 +21,15 @@ export function RouteVideoListPage({ problemId }: RouteVideoListPageProps) {
       </header>
 
       <SimilarProblemVideoList problemId={problemId} />
+
+      <h1 className="text-(length:--text-2xl) leading-(--leading-2xl) font-medium text-(--color-semantic-text-neutral-primary)">
+        AI 생성 3D 루트파인딩
+      </h1>
+      <p className="text-base leading-6 font-medium text-(--color-semantic-text-neutral-secondary)">
+        내 체형에 맞춘 아바타의 3D 루트 파인딩을 확인하세요.
+      </p>
+
+      <ThreeDRouteFindingList problemId={problemId} />
     </div>
   );
 }
