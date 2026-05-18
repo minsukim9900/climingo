@@ -6,7 +6,8 @@ public enum S3ObjectKeyPrefix {
     WALL_IMAGE("images/walls"),
     BODY_IMAGE("images/body/users"),
     PROBLEM_SUBMISSION_VIDEO("videos/submissions/problems"),
-    PROBLEM_TOP_IMAGE("images/problems");
+    PROBLEM_TOP_IMAGE("images/problems"),
+    AI_PROBLEM_HTML("html/ai/problems");
 
     private final String value;
 
