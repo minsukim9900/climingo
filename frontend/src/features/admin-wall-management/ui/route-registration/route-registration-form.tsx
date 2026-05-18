@@ -2,8 +2,11 @@
 
 import { type FormEvent, useState } from "react";
 
+import { adminRouteProblemTypeOptions } from "../../model/problem-type-options";
+import { useRegisterRoute } from "../../model/use-register-route";
 import {
   RouteLevelField,
+  RouteProblemTypesField,
   RouteRegistrationHeader,
   SubmitRouteButton,
   TopAngleImagesField,
@@ -19,6 +22,7 @@ interface RouteUploadPayload {
 }
 
 interface RouteRegistrationFormProps {
+  climbingCenterWallId: string;
   onUploadComplete?: () => void;
   onUpload: (payload: RouteUploadPayload) => void;
   selectedPoint: {
@@ -28,34 +32,74 @@ interface RouteRegistrationFormProps {
 }
 
 export function RouteRegistrationForm({
+  climbingCenterWallId,
   onUpload,
   onUploadComplete,
   selectedPoint,
 }: RouteRegistrationFormProps) {
+  const { mutate: registerRoute, isPending } = useRegisterRoute();
   const [representativeImages, setRepresentativeImages] = useState<File[]>([]);
   const [angleImages, setAngleImages] = useState<File[]>([]);
   const [level, setLevel] = useState("");
+  const [selectedProblemTypeIds, setSelectedProblemTypeIds] = useState<
+    number[]
+  >([]);
   const hasRepresentativeImage = representativeImages.length > 0;
   const hasAngleImages = angleImages.length > 0;
   const canSelectLevel = hasRepresentativeImage && hasAngleImages;
+  const hasProblemType = selectedProblemTypeIds.length > 0;
   const canSubmit =
-    selectedPoint !== null && canSelectLevel && level.length > 0;
+    selectedPoint !== null &&
+    canSelectLevel &&
+    level.length > 0 &&
+    hasProblemType;
+
+  const toggleProblemType = (problemTypeId: number) => {
+    setSelectedProblemTypeIds((previousIds) =>
+      previousIds.includes(problemTypeId)
+        ? previousIds.filter((id) => id !== problemTypeId)
+        : [...previousIds, problemTypeId],
+    );
+  };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!canSubmit || selectedPoint === null) return;
+    const representativeImage = representativeImages[0];
 
-    onUpload({
+    if (!canSubmit || selectedPoint === null || !representativeImage) return;
+
+    const routeDraft = {
       imageCount: representativeImages.length + angleImages.length,
       level: Number(level),
-      thumbnailUrl: URL.createObjectURL(representativeImages[0]),
       x: selectedPoint.x,
       y: selectedPoint.y,
-    });
-    setRepresentativeImages([]);
-    setAngleImages([]);
-    setLevel("");
-    onUploadComplete?.();
+    };
+
+    registerRoute(
+      {
+        angleImages,
+        climbingCenterWallId: Number(climbingCenterWallId),
+        level: routeDraft.level,
+        problemTypeIds: selectedProblemTypeIds,
+        representativeImage,
+        topX: routeDraft.x,
+        topY: routeDraft.y,
+      },
+      {
+        onSuccess: ({ thumbnailUrl }) => {
+          onUpload({
+            ...routeDraft,
+            thumbnailUrl:
+              thumbnailUrl ?? URL.createObjectURL(representativeImage),
+          });
+          setRepresentativeImages([]);
+          setAngleImages([]);
+          setLevel("");
+          setSelectedProblemTypeIds([]);
+          onUploadComplete?.();
+        },
+      },
+    );
   };
 
   return (
@@ -65,20 +109,30 @@ export function RouteRegistrationForm({
     >
       <RouteRegistrationHeader />
       <TopRepresentativeImageField
+        disabled={isPending}
         files={representativeImages}
         onFilesChange={setRepresentativeImages}
       />
       <TopAngleImagesField
-        disabled={!hasRepresentativeImage}
+        disabled={!hasRepresentativeImage || isPending}
         files={angleImages}
         onFilesChange={setAngleImages}
       />
       <RouteLevelField
-        disabled={!canSelectLevel}
+        disabled={!canSelectLevel || isPending}
         onValueChange={setLevel}
         value={level}
       />
-      <SubmitRouteButton disabled={!canSubmit} />
+      <RouteProblemTypesField
+        disabled={!canSelectLevel || isPending}
+        onToggle={toggleProblemType}
+        options={adminRouteProblemTypeOptions}
+        selectedIds={selectedProblemTypeIds}
+      />
+      <SubmitRouteButton
+        disabled={!canSubmit || isPending}
+        isSubmitting={isPending}
+      />
     </form>
   );
 }

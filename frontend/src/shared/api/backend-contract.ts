@@ -36,11 +36,13 @@ export const backendEndpoints = {
   },
   walls: {
     presignedUrl: "/walls/presigned-url",
+    imagesComplete: "/walls/images/complete",
     searchImagePresignedUrl: "/walls/search-image/presigned-url",
     searchImageComplete: "/walls/search-image/complete",
   },
   wallProblems: {
     presignedUrl: "/walls/problems/presigned-url",
+    complete: "/walls/problems/complete",
   },
   problems: {
     similarVideos: (problemId: number) =>
