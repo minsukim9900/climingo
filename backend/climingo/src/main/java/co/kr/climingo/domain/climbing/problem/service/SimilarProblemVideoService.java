@@ -7,6 +7,7 @@ import co.kr.climingo.domain.climbing.history.dto.response.FetchSimilarProblemVi
 import co.kr.climingo.domain.climbing.history.dto.response.SimilarProblemVideoResponse;
 import co.kr.climingo.domain.climbing.history.repository.UserProblemRepository;
 import co.kr.climingo.domain.climbing.problem.entity.AiProblemVideo;
+import co.kr.climingo.domain.climbing.problem.entity.AiProblemVideoStatus;
 import co.kr.climingo.domain.climbing.problem.repository.AiProblemVideoRepository;
 import co.kr.climingo.domain.climbing.problem.repository.ProblemRepository;
 import co.kr.climingo.domain.user.entity.User;
@@ -86,8 +87,9 @@ public class SimilarProblemVideoService {
         }
 
         return aiProblemVideoRepository
-                .findFirstByProblemIdAndMinHeightLessThanEqualAndMaxHeightGreaterThanEqualOrderByIdDesc(
+                .findFirstByProblemIdAndStatusAndMinHeightLessThanEqualAndMaxHeightGreaterThanEqualOrderByIdDesc(
                         problemId,
+                        AiProblemVideoStatus.SUCCESS,
                         userHeight,
                         userHeight
                 )
