@@ -60,6 +60,16 @@ def find_wall_for_query(
             return None
         return cand
 
+    # 압도적 1등 short-circuit: top-1 cosine 이 threshold 이상이면 SIFT cascade skip.
+    # 같은 wall 등록 사진을 그대로 search 한 케이스 (cosine ~1.0) 가 대표적.
+    top = candidates[0]
+    if top.match_score >= settings.wall_cosine_fast_path_threshold:
+        log.info(
+            f"wall search cosine fast-path: wall_id={top.wall_id} "
+            f"cosine={top.match_score:.4f} >= {settings.wall_cosine_fast_path_threshold}"
+        )
+        return top
+
     best: WallEmbeddingMatch | None = None
     best_inliers = -1
     for cand in candidates:
