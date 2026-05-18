@@ -2,9 +2,11 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { adminWallQueries, type AdminWall } from "@/entities/admin-wall";
 import { climbingCenterQueries } from "@/entities/climbing-center";
 
 import { AdminCenterNotFound } from "./admin-center-not-found";
+import { CenterWallList } from "./center-wall-list";
 import { DeleteCenterButton } from "./delete-center-button";
 import { NewCenterWallLink } from "./new-center-wall-link";
 import { AdminBackAppBar } from "../shared/admin-back-app-bar";
@@ -18,8 +20,17 @@ interface AdminCenterDetailPageProps {
 export function AdminCenterDetailPage({
   centerId,
 }: AdminCenterDetailPageProps) {
+  const centerIdNumber = Number(centerId);
   const { data: centers, isPending } = useQuery(climbingCenterQueries.list());
-  const center = centers?.find((item) => item.id === Number(centerId));
+  const center = centers?.find((item) => item.id === centerIdNumber);
+  const {
+    data: walls = [],
+    isError: isWallListError,
+    isPending: isWallListPending,
+  } = useQuery({
+    ...adminWallQueries.listByCenter(centerIdNumber),
+    enabled: Boolean(center),
+  });
 
   if (isPending) {
     return <AdminCenterLoading />;
@@ -40,11 +51,15 @@ export function AdminCenterDetailPage({
             centerName={center.name}
           />
         }
-        description="벽 목록 조회 API가 연결되면 등록된 벽을 확인할 수 있어요."
+        description="등록된 벽을 확인하고 새 벽을 추가할 수 있어요."
         eyebrow="암장 상세"
         title={center.name}
       />
-      <WallListUnavailable />
+      <CenterWallListContent
+        isError={isWallListError}
+        isPending={isWallListPending}
+        walls={walls}
+      />
     </AdminPageShell>
   );
 }
@@ -76,11 +91,30 @@ function CenterDetailActions({
   );
 }
 
-function WallListUnavailable() {
+function CenterWallListContent({
+  isError,
+  isPending,
+  walls,
+}: {
+  isError: boolean;
+  isPending: boolean;
+  walls: AdminWall[];
+}) {
+  if (isPending) {
+    return <CenterWallListMessage message="벽 목록을 불러오고 있어요." />;
+  }
+
+  if (isError) {
+    return <CenterWallListMessage message="벽 목록을 불러오지 못했어요." />;
+  }
+
+  return <CenterWallList walls={walls} />;
+}
+
+function CenterWallListMessage({ message }: { message: string }) {
   return (
     <div className="mt-6 rounded-[28px] bg-white px-5 py-8 text-center text-sm leading-5 text-(--color-semantic-text-neutral-secondary)">
-      벽 목록 조회 API가 아직 없어 목록을 표시하지 않습니다. 새 벽 등록은 오른쪽
-      상단 버튼으로 진행할 수 있어요.
+      {message}
     </div>
   );
 }
