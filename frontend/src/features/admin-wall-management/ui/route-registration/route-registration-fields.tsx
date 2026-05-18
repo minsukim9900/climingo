@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui";
+import { cn } from "@/shared/lib/cn";
 
 import {
   ImageUploadField,
@@ -30,15 +31,18 @@ export function RouteRegistrationHeader() {
 }
 
 export function TopRepresentativeImageField({
+  disabled = false,
   files,
   onFilesChange,
 }: {
+  disabled?: boolean;
   files: File[];
   onFilesChange: (files: File[]) => void;
 }) {
   return (
     <ImageUploadField
       description="TOP hold를 가장 잘 보여주는 대표 이미지를 먼저 선택하세요."
+      disabled={disabled}
       files={files}
       maxFiles={1}
       maxFileSize={MAX_ADMIN_IMAGE_FILE_SIZE}
@@ -98,6 +102,49 @@ export function RouteLevelField({
   );
 }
 
+export function RouteProblemTypesField({
+  disabled,
+  onToggle,
+  options,
+  selectedIds,
+}: {
+  disabled: boolean;
+  onToggle: (id: number) => void;
+  options: { id: number; label: string }[];
+  selectedIds: number[];
+}) {
+  return (
+    <div>
+      <p className="mb-2 text-sm leading-5 font-medium text-(--color-semantic-text-neutral-primary)">
+        문제 유형
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        {options.map((option) => {
+          const isSelected = selectedIds.includes(option.id);
+
+          return (
+            <button
+              key={option.id}
+              aria-pressed={isSelected}
+              className={cn(
+                "rounded-2xl border px-4 py-3 text-sm leading-5 font-semibold transition-colors disabled:opacity-60",
+                isSelected
+                  ? "border-(--color-semantic-brand-primary) bg-(--color-semantic-brand-primary) text-white"
+                  : "border-(--color-primitive-gray-200) bg-white text-(--color-semantic-text-neutral-secondary)",
+              )}
+              disabled={disabled}
+              onClick={() => onToggle(option.id)}
+              type="button"
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function RouteUploadMessage({ show }: { show: boolean }) {
   if (!show) {
     return null;
@@ -110,10 +157,16 @@ export function RouteUploadMessage({ show }: { show: boolean }) {
   );
 }
 
-export function SubmitRouteButton({ disabled }: { disabled: boolean }) {
+export function SubmitRouteButton({
+  disabled,
+  isSubmitting,
+}: {
+  disabled: boolean;
+  isSubmitting: boolean;
+}) {
   return (
     <Button disabled={disabled} raised size="lg" type="submit" width="full">
-      루트 TOP 업로드
+      {isSubmitting ? "업로드 중..." : "루트 TOP 업로드"}
     </Button>
   );
 }
