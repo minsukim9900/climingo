@@ -78,11 +78,13 @@ export function SimilarProblemVideoList({
   problemId,
 }: SimilarProblemVideoListProps) {
   const {
-    data: videos = [],
+    data,
     error,
     isError,
     isPending,
   } = useQuery(problemQueries.similarVideos(problemId));
+
+  const videos = data?.videos ?? [];
 
   if (isPending) {
     return (

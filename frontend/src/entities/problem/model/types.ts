@@ -15,6 +15,11 @@ export interface SimilarProblemVideo {
   videoUrl: string;
 }
 
+export interface ProblemRouteAnalysis {
+  aiProblemUrl: string | null;
+  videos: SimilarProblemVideo[];
+}
+
 export const problemTypeLabels: Record<ProblemType, string> = {
   PINCH: "핀치",
   POCKET: "포켓",
