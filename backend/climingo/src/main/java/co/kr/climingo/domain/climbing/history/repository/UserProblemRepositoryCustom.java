@@ -24,6 +24,8 @@ public interface UserProblemRepositoryCustom {
             Long userId,
             Long problemId,
             float[] bodyEmbedding,
+            Integer height,
+            Integer reach,
             int limit
     );
 }
