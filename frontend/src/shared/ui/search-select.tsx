@@ -227,7 +227,7 @@ export function SearchSelect<TOption extends SearchSelectOption>({
 
       {shouldShowOptions ? (
         <ul
-          className="absolute z-20 mt-2 max-h-60 w-full overflow-y-auto rounded-2xl border border-(--color-component-select-border-default) bg-white p-1 shadow-(--shadow-component-select-content-raised)"
+          className="absolute z-20 mt-2 max-h-60 w-full overflow-y-auto rounded-2xl border border-(--color-component-select-border-default) bg-white p-1 shadow-(--shadow-component-select-content-raised) [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           id={listboxId}
           role="listbox"
         >

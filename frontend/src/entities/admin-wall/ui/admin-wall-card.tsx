@@ -36,14 +36,23 @@ function WallThumbnailOverlay() {
 }
 
 function WallThumbnailCaption({ wall }: { wall: AdminWall }) {
+  const hasCounts =
+    wall.imageCount !== undefined && wall.routeCount !== undefined;
+
   return (
     <div className="absolute inset-x-0 bottom-0 p-4 text-white">
       <p className="text-lg leading-6 font-semibold drop-shadow-sm">
         ID: {wall.id}
       </p>
-      <p className="mt-1 text-sm leading-5 text-white/85">
-        벽 사진 {wall.imageCount}장 · 루트 {wall.routeCount}개
-      </p>
+      {hasCounts ? (
+        <p className="mt-1 text-sm leading-5 text-white/85">
+          벽 사진 {wall.imageCount}장 · 루트 {wall.routeCount}개
+        </p>
+      ) : (
+        <p className="mt-1 text-sm leading-5 text-white/85">
+          대표 이미지 등록됨
+        </p>
+      )}
     </div>
   );
 }
