@@ -9,9 +9,10 @@ export function useUploadAndAnalyze() {
 
   return useMutation({
     ...searchImageMutations.analyze(),
-    onSuccess: ({ problems }) => {
+    onSuccess: ({ problems, wallImageUrl }) => {
       setSearchResult({
         problems,
+        wallImageUrl,
       });
     },
   });

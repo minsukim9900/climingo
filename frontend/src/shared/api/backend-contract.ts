@@ -25,6 +25,7 @@ export const backendEndpoints = {
   },
   climbingCenter: {
     list: "/climbing-center",
+    walls: (climbingCenterId: number) => `/climbing/${climbingCenterId}/walls`,
   },
   videos: {
     presignedUrl: "/videos/presigned-url",
