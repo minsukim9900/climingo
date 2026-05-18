@@ -74,32 +74,63 @@ export function RouteImageUploadForm() {
   }
 
   return (
-    <div className="mt-8 flex flex-col gap-8">
-      <div className="w-full">
-        <ClimbingCenterSelectInput
-          disabled={isPending}
-          name="climbingCenterId"
-          onValueChange={setSelectedClimbingCenterId}
-          value={selectedClimbingCenterId}
-        />
-      </div>
-      <div className="flex flex-col gap-4">
+    <>
+      <div className="mt-8 flex flex-col gap-8">
         <div className="w-full">
-          <WallImageSelectButton
-            selectedImage={selectedWallImage}
-            onImageSelect={selectWallImage}
+          <ClimbingCenterSelectInput
+            disabled={isPending}
+            name="climbingCenterId"
+            onValueChange={setSelectedClimbingCenterId}
+            value={selectedClimbingCenterId}
           />
         </div>
-        <Button
-          disabled={!canFindTop || isPending}
-          onClick={handleFindTop}
-          shape="pill"
-          size="lg"
-          type="button"
-          width="full"
-        >
-          {isPending ? "분석 중..." : "TOP 선택하기"}
-        </Button>
+        <div className="flex flex-col gap-4">
+          <div className="w-full">
+            <WallImageSelectButton
+              selectedImage={selectedWallImage}
+              onImageSelect={selectWallImage}
+            />
+          </div>
+          <Button
+            disabled={!canFindTop || isPending}
+            onClick={handleFindTop}
+            shape="pill"
+            size="lg"
+            type="button"
+            width="full"
+          >
+            {isPending ? "분석 중..." : "TOP 선택하기"}
+          </Button>
+        </div>
+      </div>
+
+      <FindingTopLoadingModal open={isPending} />
+    </>
+  );
+}
+
+function FindingTopLoadingModal({ open }: { open: boolean }) {
+  if (!open) {
+    return null;
+  }
+
+  return (
+    <div
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-5"
+      role="dialog"
+    >
+      <div className="w-full max-w-85 rounded-[32px] bg-white p-6 text-center shadow-[0_24px_64px_rgba(0,0,0,0.22)]">
+        <div
+          aria-hidden="true"
+          className="mx-auto size-12 animate-spin rounded-full border-4 border-(--color-primitive-gray-100) border-t-(--color-semantic-brand-primary)"
+        />
+        <h2 className="mt-5 text-xl leading-7 font-semibold text-(--color-semantic-text-neutral-primary)">
+          TOP을 찾고 있어요
+        </h2>
+        <p className="mt-2 text-sm leading-5 text-(--color-semantic-text-neutral-secondary)">
+          벽 사진을 분석하는 동안 잠시만 기다려 주세요.
+        </p>
       </div>
     </div>
   );
