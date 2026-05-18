@@ -35,20 +35,26 @@ public class AiProblemVideo extends BaseEntity {
     @Column(name = "ai_problem_object_key", nullable = false, length = 500)
     private String aiProblemObjectKey;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 30)
+    private AiProblemVideoStatus status;
+
     @Builder(access = PRIVATE)
     private AiProblemVideo(
             Problem problem,
             Integer minHeight,
             Integer maxHeight,
-            String aiProblemObjectKey
+            String aiProblemObjectKey,
+            AiProblemVideoStatus status
     ) {
         this.problem = problem;
         this.minHeight = minHeight;
         this.maxHeight = maxHeight;
         this.aiProblemObjectKey = aiProblemObjectKey;
+        this.status = status;
     }
 
-    public static AiProblemVideo create(
+    public static AiProblemVideo createPendingUpload(
             Problem problem,
             Integer minHeight,
             Integer maxHeight,
@@ -59,6 +65,15 @@ public class AiProblemVideo extends BaseEntity {
                 .minHeight(minHeight)
                 .maxHeight(maxHeight)
                 .aiProblemObjectKey(aiProblemObjectKey)
+                .status(AiProblemVideoStatus.PENDING_UPLOAD)
                 .build();
+    }
+
+    public void completeUpload() {
+        this.status = AiProblemVideoStatus.SUCCESS;
+    }
+
+    public boolean isObjectKeyMismatch(String objectKey) {
+        return !this.aiProblemObjectKey.equals(objectKey);
     }
 }
