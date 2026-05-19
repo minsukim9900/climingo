@@ -1,7 +1,7 @@
 import { cn } from "@/shared/lib/cn";
 
 const summaryCardClassName =
-  "rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(0,0,0,0.06)]";
+  "rounded-3xl bg-semantic-surface-container-default p-4 shadow-semantic-card-default";
 
 function LogbookDaySummaryMetric({
   label,
@@ -14,12 +14,12 @@ function LogbookDaySummaryMetric({
 }) {
   return (
     <div className={summaryCardClassName}>
-      <p className="text-xs leading-4 font-medium text-(--color-semantic-text-neutral-secondary)">
+      <p className="text-semantic-text-neutral-secondary text-caption leading-caption font-caption">
         {label}
       </p>
       <p
         className={cn(
-          "mt-1 text-2xl leading-9 font-semibold text-(--color-semantic-text-neutral-primary)",
+          "text-semantic-text-neutral-primary text-screen-title leading-screen-title font-screen-title-strong mt-1",
           valueClassName,
         )}
       >
@@ -42,7 +42,7 @@ export function LogbookDaySummary({
       <LogbookDaySummaryMetric
         label="이번 달 영상"
         value={monthlyTotalCount}
-        valueClassName="text-(--color-semantic-brand-primary)"
+        valueClassName="text-semantic-brand-primary"
       />
     </section>
   );

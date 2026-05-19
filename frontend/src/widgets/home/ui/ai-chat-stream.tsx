@@ -340,12 +340,12 @@ export function AiChatStream({ initialText, shouldStream }: AiChatStreamProps) {
   }, [shouldStream]);
 
   return (
-    <p className="mt-4 text-sm leading-[22px] font-medium text-[#57534e]">
+    <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm-relaxed font-body-sm mt-4">
       {text}
       {isStreaming && (
         <span
           aria-hidden="true"
-          className="ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] animate-pulse bg-current align-middle"
+          className="ml-0.5 inline-block h-[1em] w-0.5 translate-y-0.5 animate-pulse bg-current align-middle"
         />
       )}
     </p>

@@ -24,12 +24,12 @@ import { getDateParam } from "../lib/log-date";
 import { initialVisibleMonth, weekdays } from "../model/activity-history";
 
 const activityLegendColors = [
-  "bg-(--color-component-calendar-day-activity0-background)",
-  "bg-(--color-component-calendar-day-activity1-background)",
-  "bg-(--color-component-calendar-day-activity2-background)",
-  "bg-(--color-component-calendar-day-activity3-background)",
-  "bg-(--color-component-calendar-day-activity4-background)",
-  "bg-(--color-component-calendar-day-activity5-background)",
+  "bg-component-calendar-day-activity0-background",
+  "bg-component-calendar-day-activity1-background",
+  "bg-component-calendar-day-activity2-background",
+  "bg-component-calendar-day-activity3-background",
+  "bg-component-calendar-day-activity4-background",
+  "bg-component-calendar-day-activity5-background",
 ];
 
 const emptyMonthlyActivity: MonthlyLogbookActivity = {
@@ -70,13 +70,13 @@ export function ActivityHeatmapCard() {
   };
 
   return (
-    <section className="rounded-3xl bg-white p-4 shadow-[0_12px_32px_rgba(0,0,0,0.06)] min-[380px]:p-6">
+    <section className="bg-semantic-surface-container-default shadow-semantic-card-default rounded-3xl p-4 min-[380px]:p-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h2 className="text-xl leading-7 font-normal text-(--color-semantic-text-neutral-primary)">
+          <h2 className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-regular">
             {visibleMonth.getFullYear()}년 {visibleMonth.getMonth() + 1}월 활동
           </h2>
-          <p className="mt-1 text-sm leading-5 font-medium text-(--color-semantic-brand-primary)">
+          <p className="text-semantic-brand-primary text-body-sm leading-body-sm font-body-sm mt-1">
             총 {monthlyActivity.totalDays}일 등반
           </p>
         </div>
@@ -94,11 +94,11 @@ export function ActivityHeatmapCard() {
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-7 gap-(--spacing-component-calendar-day-spacing)">
+      <div className="gap-component-calendar-day-spacing mt-6 grid grid-cols-7">
         {weekdays.map((weekday) => (
           <div
             key={weekday}
-            className="flex h-4 items-center justify-center text-[10px] font-medium text-(--color-primitive-gray-600)"
+            className="text-semantic-text-neutral-muted text-micro-label font-micro-label flex h-4 items-center justify-center"
           >
             {weekday}
           </div>
@@ -135,7 +135,7 @@ export function ActivityHeatmapCard() {
       </div>
 
       <div className="mt-8 flex items-center justify-end gap-2">
-        <span className="text-[10px] leading-3.75 font-medium text-(--color-semantic-text-neutral-secondary)">
+        <span className="text-semantic-text-neutral-secondary text-micro-label leading-micro-label font-micro-label">
           적음
         </span>
         <div className="flex gap-1">
@@ -143,7 +143,7 @@ export function ActivityHeatmapCard() {
             <span key={color} className={cn("size-3 rounded-sm", color)} />
           ))}
         </div>
-        <span className="text-[10px] leading-3.75 font-medium text-(--color-semantic-text-neutral-secondary)">
+        <span className="text-semantic-text-neutral-secondary text-micro-label leading-micro-label font-micro-label">
           많음
         </span>
       </div>

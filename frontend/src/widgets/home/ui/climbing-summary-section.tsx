@@ -16,18 +16,18 @@ function ClimbingSummaryCard({ summary }: { summary: ClimbingSummary }) {
   const SummaryIcon = summary.icon;
 
   return (
-    <article className="flex min-h-36 flex-col items-center justify-center rounded-3xl border border-[#f0f0f0] bg-white p-5 shadow-[0_4px_10px_rgba(0,0,0,0.05)]">
-      <span className="flex size-10 items-center justify-center rounded-full bg-[#fff1e6] text-[#ff8a3d]">
+    <article className="border-semantic-border-neutral-extra-subtle bg-semantic-surface-container-default shadow-semantic-card-subtle flex min-h-36 flex-col items-center justify-center rounded-3xl border p-5">
+      <span className="bg-semantic-surface-brand-muted text-semantic-brand-accent flex size-10 items-center justify-center rounded-full">
         <SummaryIcon className="size-5" />
       </span>
-      <p className="mt-3 text-[10px] leading-[15px] font-bold tracking-[0.1em] text-[#a8a29e]">
+      <p className="text-semantic-text-neutral-tertiary text-micro-label leading-micro-label font-micro-label-strong tracking-stat-label mt-3">
         {summary.label}
       </p>
-      <p className="mt-1 flex items-end gap-0.5 text-[#191c1d]">
-        <strong className="text-2xl leading-none font-bold">
+      <p className="text-semantic-text-neutral-primary mt-1 flex items-end gap-0.5">
+        <strong className="text-screen-title leading-stat-value font-screen-title-bold">
           {summary.value}
         </strong>
-        <span className="text-xs leading-4 text-[#a8a29e]">
+        <span className="text-semantic-text-neutral-tertiary text-caption leading-caption">
           {summary.unit}
         </span>
       </p>

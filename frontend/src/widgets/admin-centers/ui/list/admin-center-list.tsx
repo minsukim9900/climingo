@@ -50,7 +50,7 @@ function getWallCount(centerId: string) {
 
 function AdminCenterListMessage({ message }: { message: string }) {
   return (
-    <div className="mt-8 rounded-[28px] bg-white px-5 py-8 text-center text-sm leading-5 text-(--color-semantic-text-neutral-secondary)">
+    <div className="bg-semantic-surface-container-default text-semantic-text-neutral-secondary rounded-semantic-surface-3xl text-body-sm leading-body-sm mt-8 px-5 py-8 text-center">
       {message}
     </div>
   );

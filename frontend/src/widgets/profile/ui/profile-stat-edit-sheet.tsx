@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 
-import { useUpdateHeight, useUpdateWeight, useUpdateReach } from "@/features/profile-edit";
+import {
+  useUpdateHeight,
+  useUpdateWeight,
+  useUpdateReach,
+} from "@/features/profile-edit";
 import { userValidation } from "@/entities/user";
 import {
   BottomSheet,
@@ -55,8 +59,7 @@ export function ProfileStatEditSheet({
     const num = Number(v);
     if (!v || isNaN(num)) return "올바른 숫자를 입력해주세요";
     const { min, max } = config.validation;
-    if (num < min || num > max)
-      return `${min}~${max} 사이의 값을 입력해주세요`;
+    if (num < min || num > max) return `${min}~${max} 사이의 값을 입력해주세요`;
     return undefined;
   };
 
@@ -81,7 +84,7 @@ export function ProfileStatEditSheet({
           <BottomSheetTitle>{config.label} 수정</BottomSheetTitle>
         </BottomSheetHeader>
         <BottomSheetDismiss />
-        <div className="flex flex-col gap-6 pb-2 pt-2">
+        <div className="flex flex-col gap-6 pt-2 pb-2">
           <Input
             label={config.label}
             value={value}
@@ -93,7 +96,9 @@ export function ProfileStatEditSheet({
             type="number"
             inputMode="decimal"
             trailing={
-              <span className="text-sm text-(--color-semantic-text-neutral-secondary)">{config.unit}</span>
+              <span className="text-semantic-text-neutral-secondary text-body-sm">
+                {config.unit}
+              </span>
             }
           />
           <Button
