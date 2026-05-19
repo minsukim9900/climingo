@@ -3,13 +3,13 @@ import * as React from "react";
 import { cn } from "@/shared/lib/cn";
 
 const iconButtonBase =
-  "inline-flex cursor-pointer shrink-0 items-center justify-center outline-none transition-colors";
+  "inline-flex cursor-pointer shrink-0 items-center justify-center outline-hidden transition-colors";
 const iconButtonShape =
-  "size-(--spacing-component-icon-button-size) rounded-(--radius-component-icon-button)";
+  "size-component-icon-button-size rounded-component-icon-button";
 const iconButtonState =
-  "bg-(--color-component-icon-button-default-background) text-(--color-component-icon-button-default-foreground) active:bg-component-icon-button-pressed-background active:text-(--color-component-icon-button-pressed-foreground) disabled:bg-(--color-component-icon-button-disabled-background) disabled:text-(--color-component-icon-button-disabled-foreground)";
+  "bg-component-icon-button-default-background text-component-icon-button-default-foreground active:bg-component-icon-button-pressed-background active:text-component-icon-button-pressed-foreground disabled:bg-component-icon-button-disabled-background disabled:text-component-icon-button-disabled-foreground";
 const iconButtonIcon =
-  "[&_svg]:size-(--spacing-component-icon-button-icon-size) [&_svg]:shrink-0";
+  "[&_svg]:size-component-icon-button-icon-size [&_svg]:shrink-0";
 
 export interface IconButtonProps extends Omit<
   React.ButtonHTMLAttributes<HTMLButtonElement>,

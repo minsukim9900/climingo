@@ -11,7 +11,7 @@ const meta = {
   args: {
     title: "알림 설정",
   },
-  render: (args) => <ListItem {...args} className="w-[360px]" />,
+  render: (args) => <ListItem {...args} className="w-90" />,
 } satisfies Meta<typeof ListItem>;
 
 export default meta;

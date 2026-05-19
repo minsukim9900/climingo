@@ -110,8 +110,8 @@ export function BottomNavLayout({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <main className="flex h-dvh justify-center overflow-hidden bg-(--color-semantic-surface-container-muted)">
-      <div className="flex h-full w-full max-w-172.5 flex-col overflow-hidden bg-(--color-semantic-surface-container-subtle)">
+    <main className="bg-semantic-surface-container-muted flex h-dvh justify-center overflow-hidden">
+      <div className="bg-semantic-surface-container-subtle flex h-full w-full max-w-(--width-layout-app-shell-max) flex-col overflow-hidden">
         <div className="mx-auto w-full max-w-120 shrink-0">
           <AppBar
             leading={appBarLeading}
@@ -122,7 +122,7 @@ export function BottomNavLayout({ children }: { children: React.ReactNode }) {
         <div className="mx-auto min-h-0 w-full max-w-120 flex-1 overflow-y-auto px-4 py-8">
           {children}
         </div>
-        <footer className="mx-auto w-full max-w-120 shrink-0 bg-(--color-component-bottom-nav-background)">
+        <footer className="bg-component-bottom-nav-background mx-auto w-full max-w-120 shrink-0">
           <BottomNav activeKey={navigationState.activeKey} />
         </footer>
       </div>

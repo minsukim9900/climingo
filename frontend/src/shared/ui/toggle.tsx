@@ -5,17 +5,17 @@ import * as React from "react";
 import { cn } from "@/shared/lib/cn";
 
 const toggleBase =
-  "inline-flex min-h-[88px] min-w-[163px] items-center gap-4 rounded-[24px] border-2 py-[22px] pl-[22px] pr-[49px] text-[18px] font-medium leading-[28px] transition-colors";
+  "inline-flex min-h-component-toggle-min-height min-w-component-toggle-min-width items-center gap-4 rounded-component-toggle border-2 py-component-toggle-padding-block pl-component-toggle-padding-inline-start pr-component-toggle-padding-inline-end text-toggle-label leading-toggle-label font-content transition-colors";
 const togglePressed =
-  "border-(--color-component-toggle-selected-border) bg-(--color-component-toggle-selected-background) text-(--color-component-toggle-selected-text) shadow-(--shadow-component-toggle-selected)";
+  "border-component-toggle-selected-border bg-component-toggle-selected-background text-component-toggle-selected-text shadow-component-toggle-selected";
 const toggleDefault =
-  "border-(--color-component-toggle-unselected-border) bg-(--color-component-toggle-unselected-background) text-(--color-component-toggle-unselected-text)";
+  "border-component-toggle-unselected-border bg-component-toggle-unselected-background text-component-toggle-unselected-text";
 const toggleLeadingSlot =
   "flex size-10 shrink-0 items-center justify-center rounded-full transition-colors [&_svg]:size-4";
 const toggleLeadingSlotPressed =
-  "bg-(--color-component-toggle-selected-border) text-(--color-semantic-text-on-brand-primary)";
+  "bg-component-toggle-selected-border text-semantic-text-on-brand-primary";
 const toggleLeadingSlotDefault =
-  "bg-(--color-component-toggle-unselected-border) text-(--color-component-toggle-unselected-text)";
+  "bg-component-toggle-unselected-border text-component-toggle-unselected-text";
 const toggleTrailingSlot = "shrink-0";
 const toggleLabel = "text-center whitespace-nowrap";
 

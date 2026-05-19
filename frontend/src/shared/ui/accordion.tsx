@@ -7,15 +7,15 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
 
 const accordionItemBase =
-  "overflow-hidden border-b border-(--color-component-accordion-border)";
+  "overflow-hidden border-b border-component-accordion-border";
 const accordionTriggerBase =
-  "group flex w-full cursor-pointer items-center justify-between gap-3 bg-(--color-component-accordion-header-background) px-(--spacing-component-accordion-horizontal) py-(--spacing-component-accordion-vertical) text-left text-(--color-component-accordion-header-text)";
+  "group flex w-full cursor-pointer items-center justify-between gap-3 bg-component-accordion-header-background px-component-accordion-horizontal py-component-accordion-vertical text-left text-component-accordion-header-text";
 const accordionIcon =
-  "size-5 shrink-0 text-(--color-component-accordion-header-icon) group-data-[state=open]:-scale-y-100";
+  "size-5 shrink-0 text-component-accordion-header-icon group-data-[state=open]:-scale-y-100";
 const accordionContentBase =
-  "overflow-hidden bg-(--color-component-accordion-content-background) text-(--color-component-accordion-content-text) data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down";
+  "overflow-hidden bg-component-accordion-content-background text-component-accordion-content-text data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down";
 const accordionContentPadding =
-  "px-(--spacing-component-accordion-horizontal) py-(--spacing-component-accordion-vertical)";
+  "px-component-accordion-horizontal py-component-accordion-vertical";
 
 export function Accordion({
   className,
