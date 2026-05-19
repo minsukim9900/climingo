@@ -16,25 +16,25 @@ export function RouteAnalysisCard({ analysis }: RouteAnalysisCardProps) {
       <article>
         <div
           className={cn(
-            "relative flex h-40 overflow-hidden rounded-2xl bg-[#e9ecef]",
+            "bg-component-route-analysis-thumbnail-background relative flex h-40 overflow-hidden rounded-2xl",
             imageClassName,
           )}
         >
-          <span className="absolute top-2 right-2 rounded bg-white px-2 py-0.5 text-sm leading-5 font-bold text-[#d9534f]">
+          <span className="bg-semantic-surface-container-default text-semantic-status-error-base text-body-sm leading-body-sm font-body-sm-bold absolute top-2 right-2 rounded px-2 py-0.5">
             {vGrade}
           </span>
           {wallName ? (
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-2 pt-12">
-              <span className="text-sm leading-5 font-bold text-white drop-shadow-sm">
+            <div className="absolute inset-x-0 bottom-0 [background-image:var(--background-image-component-route-analysis-overlay)] p-2 pt-12">
+              <span className="text-semantic-text-neutral-inverse text-body-sm leading-body-sm font-body-sm-bold drop-shadow-sm">
                 {wallName}
               </span>
             </div>
           ) : null}
         </div>
-        <h3 className="mt-2 truncate text-base leading-6 font-bold text-[#212529]">
+        <h3 className="text-semantic-text-neutral-primary text-body leading-body font-body-bold mt-2 truncate">
           {title}
         </h3>
-        <p className="text-sm leading-5 tracking-[0.04em] text-[#495057]">
+        <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm tracking-metadata">
           {date}
         </p>
       </article>

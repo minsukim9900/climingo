@@ -99,7 +99,7 @@ export function NotificationPermissionSheet({
 
           {message ? (
             <p
-              className="text-sm leading-5 font-medium text-(--color-semantic-status-error-fg)"
+              className="text-semantic-status-error-fg text-body-sm leading-body-sm font-body-sm"
               role="alert"
             >
               {message}
@@ -199,14 +199,14 @@ function NotificationSettingsNotice({
   title: string;
 }) {
   return (
-    <div className="rounded-3xl bg-(--color-semantic-surface-container-muted) p-5">
-      <div className="flex size-11 items-center justify-center rounded-full bg-white text-(--color-semantic-brand-primary)">
+    <div className="bg-semantic-surface-container-muted rounded-3xl p-5">
+      <div className="bg-semantic-surface-container-default text-semantic-brand-primary flex size-11 items-center justify-center rounded-full">
         {icon}
       </div>
-      <h3 className="mt-4 text-lg leading-6 font-semibold text-(--color-semantic-text-neutral-primary)">
+      <h3 className="text-semantic-text-neutral-primary text-card-title leading-card-title font-card-title-strong mt-4">
         {title}
       </h3>
-      <p className="mt-2 text-sm leading-5 font-medium text-(--color-semantic-text-neutral-secondary)">
+      <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm font-body-sm mt-2">
         {description}
       </p>
     </div>
@@ -215,8 +215,8 @@ function NotificationSettingsNotice({
 
 function NotificationSettingsGuide() {
   return (
-    <div className="rounded-2xl border border-(--color-component-list-item-border) bg-white p-4 text-sm leading-5 text-(--color-semantic-text-neutral-secondary)">
-      <p className="font-semibold text-(--color-semantic-text-neutral-primary)">
+    <div className="border-component-list-item-border bg-semantic-surface-container-default text-semantic-text-neutral-secondary text-body-sm leading-body-sm rounded-2xl border p-4">
+      <p className="text-semantic-text-neutral-primary font-content-strong">
         다시 켜는 방법
       </p>
       <ol className="mt-2 list-decimal space-y-1 pl-5">

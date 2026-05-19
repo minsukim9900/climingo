@@ -41,7 +41,7 @@ export function NicknameSection({
   return (
     <section aria-labelledby="nickname-section" className="space-y-4">
       <h2
-        className="text-sm leading-5 font-medium text-(--color-semantic-text-neutral-primary)"
+        className="text-semantic-text-neutral-primary text-body-sm leading-body-sm font-body-sm"
         id="nickname-section"
       >
         닉네임

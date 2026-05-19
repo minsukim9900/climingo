@@ -20,10 +20,10 @@ const routeLevels = Array.from({ length: 11 }, (_, index) => String(index + 1));
 export function RouteRegistrationHeader() {
   return (
     <div>
-      <p className="text-sm leading-5 font-semibold text-(--color-semantic-brand-primary)">
+      <p className="text-semantic-brand-primary text-body-sm leading-body-sm font-body-sm-strong">
         루트 등록
       </p>
-      <h2 className="mt-1 text-xl leading-7 font-semibold text-(--color-semantic-text-neutral-primary)">
+      <h2 className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-strong mt-1">
         TOP 이미지 업로드
       </h2>
     </div>
@@ -115,7 +115,7 @@ export function RouteProblemTypesField({
 }) {
   return (
     <div>
-      <p className="mb-2 text-sm leading-5 font-medium text-(--color-semantic-text-neutral-primary)">
+      <p className="text-semantic-text-neutral-primary text-body-sm leading-body-sm font-body-sm mb-2">
         문제 유형
       </p>
       <div className="grid grid-cols-2 gap-2">
@@ -127,10 +127,10 @@ export function RouteProblemTypesField({
               key={option.id}
               aria-pressed={isSelected}
               className={cn(
-                "rounded-2xl border px-4 py-3 text-sm leading-5 font-semibold transition-colors disabled:opacity-60",
+                "disabled:opacity-component-route-level-button-disabled text-body-sm leading-body-sm font-body-sm-strong rounded-2xl border px-4 py-3 transition-colors",
                 isSelected
-                  ? "border-(--color-semantic-brand-primary) bg-(--color-semantic-brand-primary) text-white"
-                  : "border-(--color-primitive-gray-200) bg-white text-(--color-semantic-text-neutral-secondary)",
+                  ? "border-semantic-brand-primary bg-semantic-brand-primary text-semantic-text-neutral-inverse"
+                  : "border-semantic-border-neutral-default bg-semantic-surface-container-default text-semantic-text-neutral-secondary",
               )}
               disabled={disabled}
               onClick={() => onToggle(option.id)}
@@ -151,7 +151,7 @@ export function RouteUploadMessage({ show }: { show: boolean }) {
   }
 
   return (
-    <p className="rounded-2xl bg-(--color-semantic-surface-container-muted) px-4 py-3 text-sm leading-5 text-(--color-semantic-brand-primary)">
+    <p className="bg-semantic-surface-container-muted text-semantic-brand-primary text-body-sm leading-body-sm rounded-2xl px-4 py-3">
       루트 등록이 완료됐어요. 다음 루트를 이어서 등록할 수 있어요.
     </p>
   );
