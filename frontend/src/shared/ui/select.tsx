@@ -2,25 +2,24 @@
 
 import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
-import { Check, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 import { cn } from "@/shared/lib/cn";
 
 const selectTriggerBase =
-  "flex h-component-select-height w-full items-center justify-between gap-3 rounded-component-select-card border bg-component-select-card-background px-4 text-left text-component-select-text [font-family:var(--font-select-trigger)] [font-weight:var(--font-weight-select-trigger)] text-select-trigger leading-select-trigger outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-semantic-border-focus data-[placeholder]:text-component-select-placeholder data-[disabled]:cursor-not-allowed data-[disabled]:border-component-select-disabled-border data-[disabled]:bg-component-select-disabled-background data-[disabled]:text-component-select-disabled-text [&[data-disabled][data-placeholder]]:text-component-select-disabled-text [&[data-disabled]>svg]:text-component-select-disabled-icon";
-const selectTriggerDefault =
-  "border-component-select-border-default focus:border-component-select-border-focus focus:shadow-component-select-focus";
+  "flex h-component-input-height w-full items-center justify-between gap-3 rounded-component-input-card border bg-component-input-card-background px-4 text-left text-component-input-text [font-family:var(--font-input-control)] [font-weight:var(--font-weight-input-control)] text-input-control leading-input-control outline-hidden transition-colors focus:border-2 focus:border-component-input-border-focus focus:shadow-component-select-focus data-[placeholder]:text-component-input-placeholder data-[disabled]:cursor-not-allowed";
+const selectTriggerDefault = "border-component-input-border-default";
 const selectTriggerError = "border-component-input-border-error";
 const selectContentBase =
-  "z-50 max-h-72 w-(--radix-select-trigger-width) overflow-auto rounded-component-select-content border border-component-select-border-default bg-component-select-content-background-default shadow-component-select-content-raised [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+  "border-component-select-border-default bg-semantic-surface-container-default shadow-component-select-content-raised z-20 max-h-60 w-(--radix-select-trigger-width) overflow-y-auto rounded-2xl border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 const selectItemBase =
-  "relative flex w-full cursor-default items-center rounded-semantic-surface-sm py-component-select-content-item-padding-vertical pr-10 pl-component-select-content-item-padding-horizontal text-component-select-content-text-default [font-family:var(--font-select-content)] [font-weight:var(--font-weight-select-content)] text-select-content leading-select-content outline-hidden data-[highlighted]:bg-component-select-content-background-pressed data-[state=checked]:bg-component-select-content-background-selected data-[state=checked]:text-component-select-content-text-selected";
-const selectFieldMessageDefault = "text-component-select-helper";
+  "text-semantic-text-neutral-primary text-body leading-body w-full cursor-pointer rounded-xl px-4 py-3 outline-hidden data-[highlighted]:bg-component-select-content-background-selected data-[state=checked]:bg-component-select-content-background-selected active:bg-component-select-content-background-pressed";
+const selectFieldMessageDefault = "text-component-input-helper";
 const selectFieldMessageError = "text-component-input-error";
 const selectFieldLabel =
-  "text-semantic-text-neutral-primary [font-family:var(--font-select-label)] [font-weight:var(--font-weight-select-label)] text-select-label leading-select-label";
+  "text-semantic-text-neutral-primary [font-family:var(--font-input-label)] [font-weight:var(--font-weight-input-label)] text-input-label leading-input-label";
 const selectFieldMessage =
-  "absolute top-full left-0 mt-1.5 [font-family:var(--font-select-helper)] [font-weight:var(--font-weight-select-helper)] text-select-helper leading-select-helper";
+  "absolute top-full left-0 mt-1.5 [font-family:var(--font-input-helper)] [font-weight:var(--font-weight-input-helper)] text-input-helper leading-input-helper";
 
 interface SelectFieldContextValue {
   hasError: boolean;
@@ -79,7 +78,7 @@ export function SelectTrigger({
       {...props}
     >
       {children}
-      <ChevronDown className="text-component-select-icon size-5 shrink-0" />
+      <ChevronDown className="text-component-input-icon size-5 shrink-0" />
     </SelectPrimitive.Trigger>
   );
 }
@@ -87,6 +86,7 @@ export function SelectTrigger({
 export function SelectContent({
   className,
   position = "popper",
+  sideOffset = 8,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
   return (
@@ -94,9 +94,10 @@ export function SelectContent({
       <SelectPrimitive.Content
         className={cn(selectContentBase, className)}
         position={position}
+        sideOffset={sideOffset}
         {...props}
       >
-        <SelectPrimitive.Viewport className="p-component-select-content-padding-vertical">
+        <SelectPrimitive.Viewport className="p-1">
           {props.children}
         </SelectPrimitive.Viewport>
       </SelectPrimitive.Content>
@@ -111,11 +112,6 @@ export function SelectItem({
 }: React.ComponentProps<typeof SelectPrimitive.Item>) {
   return (
     <SelectPrimitive.Item className={cn(selectItemBase, className)} {...props}>
-      <span className="absolute right-4 flex size-4 items-center justify-center">
-        <SelectPrimitive.ItemIndicator>
-          <Check className="size-4" />
-        </SelectPrimitive.ItemIndicator>
-      </span>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
   );
