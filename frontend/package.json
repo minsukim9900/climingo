@@ -5,7 +5,7 @@
   "packageManager": "pnpm@10.32.1",
   "scripts": {
     "dev": "next dev",
-    "dev:https": "next dev -H local.climingo.co.kr --port 3000 --experimental-https --experimental-https-key .cert/local.climingo.co.kr-key.pem --experimental-https-cert .cert/local.climingo.co.kr.pem",
+    "dev:https": "next dev --hostname 0.0.0.0 --port 3000 --experimental-https --experimental-https-key .cert/local.climingo.co.kr-key.pem --experimental-https-cert .cert/local.climingo.co.kr.pem",
     "build": "next build",
     "checkpoint": "scripts/agent-checkpoint.sh",
     "checkpoint:list": "scripts/agent-checkpoint.sh list",
