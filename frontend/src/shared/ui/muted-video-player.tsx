@@ -5,6 +5,8 @@ import { Pause, Play } from "lucide-react";
 
 import { cn } from "@/shared/lib/cn";
 
+const firstFrameThumbnailFragment = "#t=0.001";
+
 export interface MutedVideoPlayerProps extends Omit<
   React.VideoHTMLAttributes<HTMLVideoElement>,
   "children" | "className" | "controls" | "muted"
@@ -35,6 +37,8 @@ export function MutedVideoPlayer({
   onPlay,
   onTimeUpdate,
   overlay,
+  poster,
+  src,
   videoClassName,
   ...props
 }: MutedVideoPlayerProps) {
@@ -42,6 +46,11 @@ export function MutedVideoPlayer({
   const [currentTime, setCurrentTime] = React.useState(0);
   const [duration, setDuration] = React.useState(0);
   const [isPlaying, setIsPlaying] = React.useState(false);
+  const shouldLoadFirstFrameThumbnail =
+    typeof src === "string" && src.length > 0 && !poster && !src.includes("#");
+  const resolvedSrc = shouldLoadFirstFrameThumbnail
+    ? `${src}${firstFrameThumbnailFragment}`
+    : src;
 
   const syncVideoState = () => {
     const video = videoRef.current;
@@ -112,8 +121,10 @@ export function MutedVideoPlayer({
         className={cn("block h-auto w-full", videoClassName)}
         muted
         playsInline
+        poster={poster}
         preload="metadata"
         ref={videoRef}
+        src={resolvedSrc}
         onEnded={handleEnded}
         onLoadedMetadata={handleLoadedMetadata}
         onPause={handlePause}
