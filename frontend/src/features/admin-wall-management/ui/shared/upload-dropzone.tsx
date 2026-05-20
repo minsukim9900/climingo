@@ -57,7 +57,7 @@ export function UploadDropzone({
     <label
       aria-disabled={disabled}
       className={cn(
-        "border-semantic-border-neutral-default bg-semantic-surface-container-default shadow-semantic-card-low active:bg-component-interactive-pressed-background rounded-semantic-surface-3xl flex min-h-36 cursor-pointer flex-col items-center justify-center border-2 border-dashed px-5 py-8 text-center transition-colors",
+        "border-semantic-border-neutral-default bg-semantic-surface-container-default shadow-semantic-card-low active:bg-component-interactive-pressed-background focus-within:ring-semantic-border-focus rounded-semantic-surface-3xl relative flex min-h-36 cursor-pointer flex-col items-center justify-center overflow-hidden border-2 border-dashed px-5 py-8 text-center transition-colors focus-within:ring-2 focus-within:ring-offset-2",
         isDragging &&
           "border-semantic-brand-primary bg-semantic-surface-container-muted",
         disabled && "pointer-events-none cursor-not-allowed",
@@ -76,7 +76,7 @@ export function UploadDropzone({
       </span>
       <input
         accept="image/*"
-        className="sr-only"
+        className="absolute inset-0 size-full cursor-pointer opacity-0"
         disabled={disabled}
         id={inputId}
         multiple={multiple}

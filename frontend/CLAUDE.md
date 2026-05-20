@@ -72,4 +72,5 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ## Project Context
 
 - For Project context, read `./docs/*.md` before making UI/UX, IA, API, or data-model assumptions.
+- For UI/UX overhaul work, read `./docs/uiux-overhaul-context.md` before changing screens, shared UI, or design tokens.
 - Future UI/UX overhaul context: the frontend is expected to receive a broad UI/UX redesign later, and typography should be redesigned at the same time. Until then, keep typography tokens role-based and easy to replace rather than overfitting permanent visual decisions.

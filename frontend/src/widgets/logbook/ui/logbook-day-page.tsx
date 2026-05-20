@@ -41,12 +41,7 @@ function LogbookRecordList({
       />
       <div className="space-y-4">
         {records.map((record, index) => (
-          <LogbookRecordCard
-            key={record.id}
-            dateParam={dateParam}
-            index={index}
-            record={record}
-          />
+          <LogbookRecordCard key={record.id} index={index} record={record} />
         ))}
       </div>
       <AddRecordLink dateParam={dateParam} />

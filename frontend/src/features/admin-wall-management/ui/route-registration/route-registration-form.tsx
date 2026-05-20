@@ -53,6 +53,16 @@ export function RouteRegistrationForm({
     canSelectLevel &&
     level.length > 0 &&
     hasProblemType;
+  const sharedDisabledReason = !canSelectLevel
+    ? "대표 이미지와 다각도 이미지를 모두 추가하면 이어서 입력할 수 있어요."
+    : undefined;
+  const submitDisabledReason = getRouteSubmitDisabledReason({
+    canSelectLevel,
+    hasLevel: level.length > 0,
+    hasPoint: selectedPoint !== null,
+    hasProblemType,
+    isPending,
+  });
 
   const toggleProblemType = (problemTypeId: number) => {
     setSelectedProblemTypeIds((previousIds) =>
@@ -104,7 +114,7 @@ export function RouteRegistrationForm({
 
   return (
     <form
-      className="bg-semantic-surface-container-default rounded-semantic-surface-4xl space-y-5 p-5"
+      className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-default rounded-semantic-surface-4xl space-y-5 border p-5"
       onSubmit={handleSubmit}
     >
       <RouteRegistrationHeader />
@@ -115,24 +125,68 @@ export function RouteRegistrationForm({
       />
       <TopAngleImagesField
         disabled={!hasRepresentativeImage || isPending}
+        disabledReason={
+          !hasRepresentativeImage
+            ? "대표 이미지를 먼저 선택하면 다각도 이미지를 추가할 수 있어요."
+            : undefined
+        }
         files={angleImages}
         onFilesChange={setAngleImages}
       />
       <RouteLevelField
         disabled={!canSelectLevel || isPending}
+        disabledReason={sharedDisabledReason}
         onValueChange={setLevel}
         value={level}
       />
       <RouteProblemTypesField
         disabled={!canSelectLevel || isPending}
+        disabledReason={sharedDisabledReason}
         onToggle={toggleProblemType}
         options={adminRouteProblemTypeOptions}
         selectedIds={selectedProblemTypeIds}
       />
       <SubmitRouteButton
         disabled={!canSubmit || isPending}
+        disabledReason={submitDisabledReason}
         isSubmitting={isPending}
       />
     </form>
   );
+}
+
+function getRouteSubmitDisabledReason({
+  canSelectLevel,
+  hasLevel,
+  hasPoint,
+  hasProblemType,
+  isPending,
+}: {
+  canSelectLevel: boolean;
+  hasLevel: boolean;
+  hasPoint: boolean;
+  hasProblemType: boolean;
+  isPending: boolean;
+}) {
+  if (isPending) {
+    return "업로드가 끝나면 다음 루트를 이어서 등록할 수 있어요.";
+  }
+
+  if (!hasPoint) {
+    return "벽 이미지에서 TOP 위치를 먼저 선택해 주세요.";
+  }
+
+  if (!canSelectLevel) {
+    return "대표 이미지와 다각도 이미지를 추가하면 업로드할 수 있어요.";
+  }
+
+  if (!hasLevel) {
+    return "난이도를 선택해 주세요.";
+  }
+
+  if (!hasProblemType) {
+    return "문제 유형을 하나 이상 선택해 주세요.";
+  }
+
+  return undefined;
 }

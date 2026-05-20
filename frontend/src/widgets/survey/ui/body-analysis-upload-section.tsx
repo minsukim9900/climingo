@@ -14,10 +14,10 @@ import { hasBodyEmbedding, userQueries } from "@/entities/user";
 import { useBodyImageUpload } from "@/features/body-image-upload";
 import { Button } from "@/shared/ui";
 
-const bodyAnalysisInstructions = `ai가 체형을 분석해줘요!
-A 포즈를 한 본인의 사진을 올려주세요
-다른 인물이 보이면 분석이 부정확 할 수 있어요.
-대상자만 화면에 담아주세요`;
+const bodyAnalysisInstructions = `선택 사항이에요. 사진 없이도 온보딩을 완료할 수 있어요.
+추천 정확도를 높이기 위해 전신 비율을 분석해요.
+양팔을 살짝 벌린 A 포즈로 혼자 나온 사진을 올려 주세요.
+사진은 맞춤 추천 계산에만 사용돼요.`;
 
 export function BodyAnalysisUploadSection() {
   const [hasCheckedAnalysisStatus, setHasCheckedAnalysisStatus] =
@@ -54,20 +54,25 @@ export function BodyAnalysisUploadSection() {
       : "갤러리에서 선택";
 
   return (
-    <section aria-labelledby="body-analysis-section" className="pt-2">
+    <section aria-labelledby="body-analysis-section">
       <div className="flex items-center gap-4">
-        <h2
-          className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-strong shrink-0"
-          id="body-analysis-section"
-        >
-          체형 분석
-        </h2>
+        <div className="flex shrink-0 items-center gap-2">
+          <h2
+            className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-strong"
+            id="body-analysis-section"
+          >
+            4. 체형 분석
+          </h2>
+          <span className="border-semantic-border-neutral-default bg-semantic-surface-container-subtle text-semantic-text-neutral-secondary text-caption leading-caption font-caption rounded-full border px-2.5 py-1">
+            선택
+          </span>
+        </div>
         <span className="bg-semantic-border-neutral-default h-0.5 flex-1 rounded-full" />
       </div>
-      <p className="text-semantic-text-neutral-secondary text-body leading-body font-body mt-8 whitespace-pre-line">
+      <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm mt-4 whitespace-pre-line">
         {bodyAnalysisInstructions}
       </p>
-      <div className="border-component-body-analysis-upload-border bg-semantic-surface-container-default shadow-component-body-analysis-upload rounded-semantic-surface-4xl relative mt-10 flex h-74 w-full items-center justify-center overflow-hidden border-2 border-dashed">
+      <div className="border-component-body-analysis-upload-border bg-semantic-surface-container-subtle shadow-component-body-analysis-upload relative mt-6 flex h-74 w-full items-center justify-center overflow-hidden rounded-[2rem] border-2 border-dashed">
         {previewUrl ? (
           <>
             <Image
@@ -104,7 +109,7 @@ export function BodyAnalysisUploadSection() {
             onClick={pickFile}
             raised
             shape="pill"
-            size="sm"
+            size="md"
             type="button"
             width="full"
           >
@@ -143,7 +148,7 @@ export function BodyAnalysisUploadSection() {
                   className="text-semantic-icon-status-success size-4"
                 />
                 <span className="text-semantic-icon-status-success">
-                  체형 임베딩값이 존재합니다
+                  체형 분석 준비 완료
                 </span>
               </>
             ) : isSuccess ? (
@@ -163,13 +168,13 @@ export function BodyAnalysisUploadSection() {
                   className="text-semantic-icon-neutral-subtle size-4"
                 />
                 <span className="text-semantic-text-neutral-secondary">
-                  체형 임베딩값이 아직 없습니다
+                  체형 분석이 아직 없습니다
                 </span>
               </>
             )}
             {!hasAnalysis ? (
               <button
-                className="text-semantic-text-neutral-secondary active:text-semantic-text-neutral-primary disabled:text-semantic-text-neutral-disabled text-caption leading-caption font-caption inline-flex items-center gap-1 rounded-full px-2 py-0.5 transition-colors"
+                className="text-semantic-text-neutral-secondary active:text-semantic-text-neutral-primary disabled:text-semantic-text-neutral-disabled text-caption leading-caption font-caption focus-visible:outline-semantic-border-focus inline-flex min-h-11 items-center gap-1 rounded-full px-3 outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                 disabled={isCheckingAnalysis}
                 onClick={() => void handleRefreshAnalysis()}
                 type="button"
@@ -187,12 +192,12 @@ export function BodyAnalysisUploadSection() {
 
           {isSuccess && !hasAnalysis ? (
             <p className="text-semantic-text-neutral-secondary text-caption leading-caption font-caption">
-              임베딩 생성은 잠시 후 반영될 수 있어요
+              분석 결과는 잠시 후 추천에 반영될 수 있어요
             </p>
           ) : null}
           {showPendingEmbeddingMessage ? (
             <p className="text-semantic-text-neutral-secondary text-caption leading-caption font-caption">
-              아직 임베딩 생성 중입니다
+              아직 분석 결과를 추천에 반영하는 중입니다
             </p>
           ) : null}
         </div>

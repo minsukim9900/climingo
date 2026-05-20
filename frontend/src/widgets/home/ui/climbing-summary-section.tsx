@@ -16,11 +16,11 @@ function ClimbingSummaryCard({ summary }: { summary: ClimbingSummary }) {
   const SummaryIcon = summary.icon;
 
   return (
-    <article className="border-semantic-border-neutral-extra-subtle bg-semantic-surface-container-default shadow-semantic-card-subtle flex min-h-36 flex-col items-center justify-center rounded-3xl border p-5">
-      <span className="bg-semantic-surface-brand-muted text-semantic-brand-accent flex size-10 items-center justify-center rounded-full">
+    <article className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-subtle flex min-h-34 flex-col justify-between rounded-3xl border p-5">
+      <span className="bg-semantic-surface-brand-muted text-semantic-brand-primary flex size-11 items-center justify-center rounded-2xl">
         <SummaryIcon className="size-5" />
       </span>
-      <p className="text-semantic-text-neutral-tertiary text-micro-label leading-micro-label font-micro-label-strong tracking-stat-label mt-3">
+      <p className="text-semantic-text-neutral-tertiary text-micro-label leading-micro-label font-micro-label-strong tracking-stat-label mt-5">
         {summary.label}
       </p>
       <p className="text-semantic-text-neutral-primary mt-1 flex items-end gap-0.5">
@@ -54,7 +54,7 @@ export function ClimbingSummarySection() {
   ];
 
   return (
-    <section className="grid grid-cols-2 gap-4">
+    <section aria-label="등반 요약" className="grid grid-cols-2 gap-3">
       {climbingSummaries.map((summary) => (
         <ClimbingSummaryCard key={summary.label} summary={summary} />
       ))}

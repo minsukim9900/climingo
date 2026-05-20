@@ -11,7 +11,7 @@ interface AdminRouteCardProps {
 
 export function AdminRouteCard({ onDelete, route }: AdminRouteCardProps) {
   return (
-    <article className="bg-semantic-surface-container-default shadow-semantic-card-default flex items-center gap-3 rounded-3xl p-3">
+    <article className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-low flex items-center gap-3 rounded-3xl border p-3">
       <RouteThumbnail route={route} />
       <RouteSummary route={route} />
       <RouteDeleteButton onDelete={onDelete} route={route} />
@@ -54,7 +54,7 @@ function RouteDeleteButton({
   return (
     <button
       aria-label={`난이도 ${route.level} 루트 삭제`}
-      className="text-semantic-text-neutral-secondary active:bg-component-interactive-pressed-background active:text-semantic-text-neutral-primary flex size-10 shrink-0 items-center justify-center rounded-full transition-colors"
+      className="text-semantic-text-neutral-secondary active:bg-component-interactive-pressed-background active:text-semantic-text-neutral-primary focus-visible:outline-semantic-border-focus flex size-11 shrink-0 items-center justify-center rounded-full outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
       onClick={onDelete}
       type="button"
     >
