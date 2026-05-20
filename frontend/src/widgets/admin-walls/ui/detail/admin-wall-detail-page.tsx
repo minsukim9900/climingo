@@ -105,7 +105,7 @@ export function AdminWallDetailPage({
   return (
     <AdminPageShell
       appBar={<AdminBackAppBar href={centerHref} title="벽 상세" />}
-      contentClassName="px-0 pt-0 pb-0"
+      contentClassName="flex min-h-0 flex-1 flex-col px-0 pt-0 pb-0"
     >
       <WallDetailApiNotice />
       <WallRoutePlacement
@@ -161,7 +161,7 @@ export function AdminWallDetailPage({
 
 function WallDetailApiNotice() {
   return (
-    <div className="bg-(--color-semantic-surface-container-muted) px-5 py-3 text-sm leading-5 text-(--color-semantic-text-neutral-secondary)">
+    <div className="bg-semantic-surface-container-muted text-semantic-text-neutral-secondary text-body-sm leading-body-sm px-5 py-3">
       벽 상세와 기존 루트 목록 조회 API가 아직 없어 임시 화면으로 표시합니다. 새
       루트 TOP 등록 API는 연결되어 있어요.
     </div>
@@ -180,11 +180,11 @@ function WallRoutePlacement({
   wall: AdminWall;
 }) {
   return (
-    <section className="min-h-[calc(100dvh-3.5rem)] bg-black px-4 py-4">
-      <div className="mx-auto flex min-h-[calc(100dvh-5.5rem)] max-w-120 flex-col justify-center">
+    <section className="bg-semantic-surface-container-inverse flex flex-1 items-center justify-center px-4 py-4">
+      <div className="mx-auto w-full max-w-120">
         <div
           className={cn(
-            "relative aspect-[3/4] w-full overflow-hidden rounded-[32px] bg-[#d8dce2] bg-cover bg-center shadow-[0_24px_64px_rgba(0,0,0,0.34)]",
+            "bg-component-wall-image-placeholder shadow-component-wall-editor-preview rounded-semantic-surface-4xl relative aspect-3/4 w-full overflow-hidden bg-cover bg-center",
             wall.thumbnailClassName,
           )}
           style={getThumbnailStyle(wall.thumbnailUrl)}
@@ -217,14 +217,14 @@ function WallImageGuide({
   wall: AdminWall;
 }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/70 via-black/35 to-transparent p-5 text-white">
-      <p className="text-sm leading-5 font-semibold text-white/75">
+    <div className="text-semantic-text-neutral-inverse pointer-events-none absolute inset-x-0 top-0 [background-image:var(--background-image-component-admin-wall-detail-guide-overlay)] p-5">
+      <p className="text-semantic-text-neutral-inverse-subtle text-body-sm leading-body-sm font-body-sm-strong">
         {wall.gymName}
       </p>
-      <h1 className="mt-1 text-2xl leading-8 font-bold">
+      <h1 className="text-screen-title leading-screen-title-tight font-screen-title-bold mt-1">
         TOP 위치를 눌러 루트 등록
       </h1>
-      <p className="mt-2 text-sm leading-5 text-white/80">
+      <p className="text-semantic-text-neutral-inverse-muted text-body-sm leading-body-sm mt-2">
         등록된 루트 {routeCount}개 · 기준 좌표 {wallImageWidth}x
         {wallImageHeight}
       </p>
@@ -242,7 +242,7 @@ function RouteMarker({
   return (
     <button
       aria-label={`난이도 ${route.level} 루트 삭제 확인`}
-      className="absolute z-10 flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-white bg-(--color-semantic-brand-primary) text-xs leading-4 font-bold text-white shadow-[0_8px_24px_rgba(0,0,0,0.32)] transition-transform active:scale-95"
+      className="border-semantic-text-neutral-inverse bg-semantic-brand-primary text-semantic-text-neutral-inverse shadow-component-route-hold-marker text-caption leading-caption font-caption-bold absolute z-10 flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 transition-transform active:scale-95"
       onClick={(event) => {
         event.stopPropagation();
         onClick();
@@ -274,14 +274,14 @@ function DeleteRouteDialog({
   return (
     <div
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-5"
+      className="bg-semantic-surface-scrim fixed inset-0 z-50 flex items-center justify-center px-5"
       role="dialog"
     >
-      <div className="w-full max-w-85 rounded-[32px] bg-white p-6 shadow-[0_24px_64px_rgba(0,0,0,0.22)]">
-        <h2 className="text-xl leading-7 font-semibold text-(--color-semantic-text-neutral-primary)">
+      <div className="bg-semantic-surface-container-default shadow-semantic-dialog rounded-semantic-surface-4xl w-full max-w-85 p-6">
+        <h2 className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-strong">
           루트를 삭제할까요?
         </h2>
-        <p className="mt-2 text-sm leading-5 text-(--color-semantic-text-neutral-secondary)">
+        <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm mt-2">
           난이도 {route.level} 루트와 벽 사진 위 TOP 표시를 삭제합니다.
         </p>
         <div className="mt-6 grid grid-cols-2 gap-3">
@@ -289,7 +289,7 @@ function DeleteRouteDialog({
             취소
           </Button>
           <Button
-            className="border-red-500 bg-red-500 text-white active:border-red-600 active:bg-red-600 active:text-white"
+            className="border-semantic-status-error-base bg-semantic-status-error-base text-semantic-text-neutral-inverse active:border-semantic-status-error-base active:bg-semantic-status-error-base active:text-semantic-text-neutral-inverse"
             onClick={onConfirm}
             type="button"
           >

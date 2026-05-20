@@ -27,10 +27,10 @@ function SectionHeading({
 }) {
   return (
     <div>
-      <p className="text-sm leading-5 font-semibold text-(--color-semantic-brand-primary)">
+      <p className="text-semantic-brand-primary text-body-sm leading-body-sm font-body-sm-strong">
         {eyebrow}
       </p>
-      <h2 className="mt-1 text-xl leading-7 font-semibold text-(--color-semantic-text-neutral-primary)">
+      <h2 className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-strong mt-1">
         {title}
       </h2>
     </div>

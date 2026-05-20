@@ -59,7 +59,7 @@ export function RouteImageUploadForm() {
 
   if (isUserPending) {
     return (
-      <div className="mt-8 rounded-3xl bg-(--color-primitive-gray-50) p-5 text-center text-base leading-6 font-medium text-(--color-semantic-text-neutral-secondary)">
+      <div className="bg-component-empty-state-background text-semantic-text-neutral-secondary text-body leading-body font-body mt-8 rounded-3xl p-5 text-center">
         체형 등록 정보를 확인하고 있습니다.
       </div>
     );
@@ -67,7 +67,7 @@ export function RouteImageUploadForm() {
 
   if (!hasAnalysis) {
     return (
-      <div className="mt-8 rounded-3xl bg-(--color-primitive-gray-50) p-5 text-center text-base leading-6 font-medium text-(--color-semantic-text-neutral-secondary)">
+      <div className="bg-component-empty-state-background text-semantic-text-neutral-secondary text-body leading-body font-body mt-8 rounded-3xl p-5 text-center">
         탐색 기능을 사용하려면 먼저 체형을 등록해 주세요.
       </div>
     );
@@ -117,18 +117,18 @@ function FindingTopLoadingModal({ open }: { open: boolean }) {
   return (
     <div
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-5"
+      className="bg-semantic-surface-scrim fixed inset-0 z-50 flex items-center justify-center px-5"
       role="dialog"
     >
-      <div className="w-full max-w-85 rounded-[32px] bg-white p-6 text-center shadow-[0_24px_64px_rgba(0,0,0,0.22)]">
+      <div className="bg-semantic-surface-container-default shadow-semantic-dialog rounded-semantic-surface-4xl w-full max-w-85 p-6 text-center">
         <div
           aria-hidden="true"
-          className="mx-auto size-12 animate-spin rounded-full border-4 border-(--color-primitive-gray-100) border-t-(--color-semantic-brand-primary)"
+          className="border-component-spinner-track border-t-semantic-brand-primary mx-auto size-12 animate-spin rounded-full border-4"
         />
-        <h2 className="mt-5 text-xl leading-7 font-semibold text-(--color-semantic-text-neutral-primary)">
+        <h2 className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-strong mt-5">
           TOP을 찾고 있어요
         </h2>
-        <p className="mt-2 text-sm leading-5 text-(--color-semantic-text-neutral-secondary)">
+        <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm mt-2">
           벽 사진을 분석하는 동안 잠시만 기다려 주세요.
         </p>
       </div>

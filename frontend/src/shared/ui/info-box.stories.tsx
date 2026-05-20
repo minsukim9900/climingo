@@ -8,7 +8,7 @@ const meta = {
   component: InfoBox,
   tags: ["autodocs"],
   render: (args) => (
-    <div className="w-[360px]">
+    <div className="w-90">
       <InfoBox {...args} />
     </div>
   ),

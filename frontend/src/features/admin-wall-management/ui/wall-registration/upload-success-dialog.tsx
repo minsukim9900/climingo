@@ -18,15 +18,15 @@ export function UploadSuccessDialog({
   return (
     <div
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-5"
+      className="bg-semantic-surface-scrim fixed inset-0 z-50 flex items-center justify-center px-5"
       role="dialog"
     >
-      <div className="w-full max-w-85 rounded-[32px] bg-white p-6 text-center shadow-[0_24px_64px_rgba(0,0,0,0.22)]">
+      <div className="bg-semantic-surface-container-default shadow-semantic-dialog rounded-semantic-surface-4xl w-full max-w-85 p-6 text-center">
         <SuccessDialogIcon />
-        <h2 className="mt-5 text-xl leading-7 font-semibold text-(--color-semantic-text-neutral-primary)">
+        <h2 className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-strong mt-5">
           벽 업로드 완료
         </h2>
-        <p className="mt-2 text-sm leading-5 text-(--color-semantic-text-neutral-secondary)">
+        <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm mt-2">
           대표 이미지와 다각도 사진, 암장 위치 정보가 등록됐어요.
         </p>
         <Button className="mt-6" onClick={onConfirm} type="button" width="full">
@@ -39,7 +39,7 @@ export function UploadSuccessDialog({
 
 function SuccessDialogIcon() {
   return (
-    <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-(--color-semantic-brand-primary) text-white">
+    <div className="bg-semantic-brand-primary text-semantic-text-neutral-inverse mx-auto flex size-14 items-center justify-center rounded-full">
       <CheckCircle2 className="size-7" />
     </div>
   );

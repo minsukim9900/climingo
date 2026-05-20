@@ -62,17 +62,17 @@ export function HomeNotificationPermissionCard() {
 
       {showProfileHint ? (
         <button
-          className="fixed bottom-[calc(var(--spacing-component-bottom-nav-height)+16px)] left-1/2 z-40 flex w-[calc(100%-32px)] max-w-[28rem] -translate-x-1/2 items-center gap-3 rounded-full bg-(--color-semantic-text-neutral-primary) px-4 py-3 text-left text-white shadow-[0_12px_32px_rgba(0,0,0,0.18)]"
+          className="inset-x-component-home-notification-hint-inline-offset bottom-component-home-notification-hint-bottom-offset bg-semantic-text-neutral-primary text-semantic-text-neutral-inverse shadow-semantic-floating fixed z-40 mx-auto flex max-w-(--width-component-home-notification-hint-max) items-center gap-3 rounded-full px-4 py-3 text-left"
           onClick={moveToProfile}
           type="button"
         >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/12">
+          <span className="bg-component-icon-on-inverse-subtle-background flex size-9 shrink-0 items-center justify-center rounded-full">
             <Bell className="size-5" />
           </span>
-          <span className="min-w-0 flex-1 text-sm leading-5 font-medium">
+          <span className="text-body-sm leading-body-sm font-body-sm min-w-0 flex-1">
             프로필에서 알림 설정을 다시 켤 수 있어요.
           </span>
-          <span className="shrink-0 text-sm leading-5 font-semibold text-(--color-semantic-brand-primary)">
+          <span className="text-semantic-brand-primary text-body-sm leading-body-sm font-body-sm-strong shrink-0">
             설정하기
           </span>
         </button>

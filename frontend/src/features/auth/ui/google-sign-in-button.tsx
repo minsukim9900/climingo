@@ -29,7 +29,7 @@ export function GoogleSignInButton({
   return (
     <button
       className={cn(
-        "inline-flex h-12.75 w-54 items-center justify-center gap-2.5 rounded-(--radius-primitive-sm) border border-[#747775] bg-(--color-primitive-white) px-3 [font-family:var(--font-primary)] text-sm leading-5 font-medium text-[#1f1f1f] shadow-none transition-colors hover:bg-[#f8fafd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-semantic-border-focus) active:bg-[#f1f3f4] disabled:cursor-not-allowed disabled:opacity-60",
+        "h-component-google-sign-in-height w-component-google-sign-in-width gap-component-google-sign-in-gap rounded-component-google-sign-in border-component-google-sign-in-border bg-component-google-sign-in-background px-component-google-sign-in-padding-horizontal text-google-sign-in-label leading-google-sign-in-label text-component-google-sign-in-text hover:bg-component-google-sign-in-hover-background focus-visible:outline-semantic-border-focus active:bg-component-google-sign-in-pressed-background disabled:opacity-component-google-sign-in-disabled inline-flex items-center justify-center border [font-family:var(--font-google-sign-in-label)] [font-weight:var(--font-weight-google-sign-in-label)] shadow-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed",
         className,
       )}
       onClick={onClick ?? startGoogleSignIn}
@@ -37,7 +37,7 @@ export function GoogleSignInButton({
     >
       <span
         aria-hidden="true"
-        className="size-5 shrink-0 bg-[url('https://developers.google.com/static/identity/images/g-logo.png')] bg-contain bg-center bg-no-repeat"
+        className="size-component-google-sign-in-icon-size shrink-0 [background-image:var(--background-image-component-google-sign-in-logo)] bg-contain bg-center bg-no-repeat"
       />
       <span>Google로 시작하기</span>
     </button>

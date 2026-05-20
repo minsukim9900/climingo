@@ -21,10 +21,10 @@ export function VideoUploadField({
   return (
     <label
       className={cn(
-        "mt-4 flex h-40 flex-col items-center justify-center rounded-3xl border-2 border-dashed border-(--color-semantic-border-neutral-default) bg-white px-6 text-center transition-colors",
+        "border-semantic-border-neutral-default bg-semantic-surface-container-default mt-4 flex h-40 flex-col items-center justify-center rounded-3xl border-2 border-dashed px-6 text-center transition-colors",
         disabled
-          ? "cursor-not-allowed opacity-60"
-          : "cursor-pointer active:bg-(--color-primitive-gray-100)",
+          ? "opacity-component-video-upload-disabled cursor-not-allowed"
+          : "active:bg-component-interactive-pressed-background cursor-pointer",
       )}
     >
       <input
@@ -34,8 +34,8 @@ export function VideoUploadField({
         disabled={disabled}
         onChange={handleVideoChange}
       />
-      <CloudUpload className="size-7 text-(--color-semantic-brand-primary)" />
-      <span className="mt-3 text-base leading-6 font-medium text-(--color-semantic-text-neutral-primary)">
+      <CloudUpload className="text-semantic-brand-primary size-7" />
+      <span className="text-semantic-text-neutral-primary text-body leading-body font-body mt-3">
         등반 영상 선택
       </span>
     </label>

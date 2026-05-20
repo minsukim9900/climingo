@@ -24,8 +24,8 @@ export function WallImageSelectButton({
   return (
     <div className="flex flex-col">
       {selectedImage ? (
-        <div className="overflow-hidden rounded-3xl bg-white">
-          <div className="relative aspect-[4/3] w-full">
+        <div className="bg-semantic-surface-container-default overflow-hidden rounded-3xl">
+          <div className="relative aspect-4/3 w-full">
             <Image
               alt="선택한 벽 사진 미리보기"
               className="object-cover"
@@ -35,7 +35,7 @@ export function WallImageSelectButton({
               unoptimized
             />
           </div>
-          <p className="truncate px-4 py-3 text-sm font-medium text-(--color-semantic-text-neutral-secondary)">
+          <p className="text-semantic-text-neutral-secondary text-body-sm font-body-sm truncate px-4 py-3">
             {selectedImage.file.name}
           </p>
         </div>

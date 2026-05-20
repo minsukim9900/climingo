@@ -55,7 +55,7 @@ export function BottomNav({
   return (
     <nav
       className={cn(
-        "grid h-(--spacing-component-bottom-nav-height) w-full grid-cols-[repeat(var(--item-count),minmax(0,1fr))] border-t border-(--color-component-app-bar-border) bg-(--color-component-bottom-nav-background)",
+        "h-component-bottom-nav-height border-component-app-bar-border bg-component-bottom-nav-background grid w-full grid-cols-[repeat(var(--item-count),minmax(0,1fr))] border-t",
         className,
       )}
       style={{ ["--item-count" as string]: items.length }}
@@ -68,28 +68,28 @@ export function BottomNav({
           <>
             <span
               className={cn(
-                "absolute top-0 h-1 w-10 rounded-b-(--radius-component-bottom-nav-indicator)",
+                "rounded-b-component-bottom-nav-indicator absolute top-0 h-1 w-10",
                 isActive
-                  ? "bg-(--color-component-bottom-nav-indicator)"
-                  : "bg-transparent",
+                  ? "bg-component-bottom-nav-indicator"
+                  : "bg-component-bottom-nav-indicator-inactive",
               )}
             />
             <span
               className={cn(
-                "text-sm",
+                "text-body-sm",
                 isActive
-                  ? "text-(--color-component-bottom-nav-icon-active)"
-                  : "text-(--color-component-bottom-nav-icon-inactive)",
+                  ? "text-component-bottom-nav-icon-active"
+                  : "text-component-bottom-nav-icon-inactive",
               )}
             >
               {item.icon}
             </span>
             <span
               className={cn(
-                "text-xs font-medium",
+                "text-caption font-caption",
                 isActive
-                  ? "text-(--color-component-bottom-nav-text-active)"
-                  : "text-(--color-component-bottom-nav-text-inactive)",
+                  ? "text-component-bottom-nav-text-active"
+                  : "text-component-bottom-nav-text-inactive",
               )}
             >
               {item.label}

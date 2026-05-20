@@ -27,6 +27,9 @@
   --spacing-semantic-icon-sm: var(--spacing-primitive-16);
   --spacing-semantic-icon-md: var(--spacing-primitive-20);
   --spacing-semantic-icon-lg: var(--spacing-primitive-24);
+  --width-layout-app-shell-max: 690px;
+  --width-layout-onboarding-shell-max: 390px;
+  --width-component-home-notification-hint-max: 28rem;
   --spacing-component-accordion-vertical: var(--spacing-primitive-12);
   --spacing-component-accordion-horizontal: var(--spacing-primitive-12);
   --spacing-component-button-sm-padding-vertical: var(
@@ -55,6 +58,14 @@
   --spacing-component-icon-button-size: var(--spacing-primitive-48);
   --spacing-component-icon-button-icon-size: var(--spacing-semantic-icon-md);
   --spacing-component-bottom-nav-height: 56px;
+  --spacing-component-bottom-sheet-max-height: 85vh;
+  --spacing-component-home-notification-hint-inline-offset: var(
+    --spacing-semantic-space-md
+  );
+  --spacing-component-home-notification-hint-bottom-offset: calc(
+    var(--spacing-component-bottom-nav-height) +
+      var(--spacing-semantic-space-md)
+  );
   --spacing-component-input-height: var(--spacing-primitive-48);
   --spacing-component-calendar-day-diameter: 38px;
   --spacing-component-calendar-day-spacing: 8px;
@@ -63,7 +74,19 @@
   --spacing-component-avatar-diameter-sm: var(--spacing-primitive-64);
   --spacing-component-avatar-diameter-lg: 120px;
   --spacing-component-navigation-item-icon: 24px;
-  --spacing-component-bottom-sheet-corner-radius: 24px;
+  --spacing-component-google-sign-in-height: 51px;
+  --spacing-component-google-sign-in-width: 216px;
+  --spacing-component-google-sign-in-gap: 10px;
+  --spacing-component-google-sign-in-padding-horizontal: var(
+    --spacing-semantic-space-sm
+  );
+  --spacing-component-google-sign-in-icon-size: var(--spacing-semantic-icon-md);
+  --spacing-component-toggle-min-height: 88px;
+  --spacing-component-toggle-min-width: 160px;
+  --spacing-component-toggle-padding-block: var(--spacing-primitive-24);
+  --spacing-component-toggle-padding-inline-start: var(--spacing-primitive-24);
+  --spacing-component-toggle-padding-inline-end: var(--spacing-primitive-48);
+  --spacing-component-profile-menu-icon: 18px;
   --spacing-component-select-height: var(--spacing-primitive-48);
   --spacing-component-select-content-padding-vertical: var(
     --spacing-semantic-space-xxs
