@@ -1,5 +1,8 @@
 import type { MetadataRoute } from "next";
 
+const pwaBackgroundColor = "#f5efe4";
+const pwaThemeColor = "#e69117";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Climingo",
@@ -9,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#ffffff",
-    theme_color: "#e69117",
+    background_color: pwaBackgroundColor,
+    theme_color: pwaThemeColor,
     icons: [
       {
         src: "/icons/icon-48x48.png",
