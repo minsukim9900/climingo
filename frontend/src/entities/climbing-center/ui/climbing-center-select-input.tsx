@@ -3,13 +3,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { MapPin } from "lucide-react";
 
-import { SearchSelect } from "@/shared/ui";
+import {
+  Select,
+  SelectContent,
+  SelectField,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui";
 
 import { climbingCenterQueries } from "../api/climbing-center.queries";
 
 interface ClimbingCenterSelectInputProps {
   disabled?: boolean;
-  inputName?: string;
   name?: string;
   onValueChange: (value: string) => void;
   value: string;
@@ -35,7 +41,6 @@ function getClimbingCenterSelectHelperText({
 
 export function ClimbingCenterSelectInput({
   disabled = false,
-  inputName = "climbingCenterSearch",
   name,
   onValueChange,
   value,
@@ -56,18 +61,31 @@ export function ClimbingCenterSelectInput({
   const isDisabled = disabled || isPending || isError || centers.length === 0;
 
   return (
-    <SearchSelect
-      disabled={isDisabled}
+    <SelectField
       error={isError ? "암장 목록을 불러오지 못했어요." : undefined}
       helperText={helperText}
-      inputName={inputName}
       label="암장"
-      leading={<MapPin className="size-5" />}
-      name={name}
-      onValueChange={onValueChange}
-      options={centerOptions}
-      placeholder="암장 이름을 검색하세요"
-      value={value}
-    />
+    >
+      <Select
+        disabled={isDisabled}
+        name={name}
+        onValueChange={onValueChange}
+        value={value}
+      >
+        <SelectTrigger>
+          <span className="flex min-w-0 items-center gap-2">
+            <MapPin className="size-5 shrink-0" />
+            <SelectValue placeholder="암장을 선택하세요" />
+          </span>
+        </SelectTrigger>
+        <SelectContent>
+          {centerOptions.map((centerOption) => (
+            <SelectItem key={centerOption.value} value={centerOption.value}>
+              {centerOption.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </SelectField>
   );
 }
