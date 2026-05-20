@@ -14,29 +14,29 @@ export function SelectedVideoFile({
   onRemove,
 }: SelectedVideoFileProps) {
   return (
-    <div className="rounded-2xl bg-(--color-semantic-surface-container-muted) p-3">
-      <p className="text-xs leading-4 font-semibold text-(--color-semantic-text-neutral-secondary)">
+    <div className="bg-semantic-surface-container-muted rounded-2xl p-3">
+      <p className="text-semantic-text-neutral-secondary text-caption leading-caption font-caption-strong">
         선택된 영상
       </p>
-      <div className="mt-2 flex items-center gap-3 rounded-xl bg-white p-2">
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-(--color-primitive-gray-100) text-(--color-semantic-brand-primary)">
+      <div className="bg-semantic-surface-container-default mt-2 flex items-center gap-3 rounded-xl p-2">
+        <span className="bg-semantic-surface-container-muted text-semantic-brand-primary flex size-14 shrink-0 items-center justify-center rounded-xl">
           <FileVideo className="size-6" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm leading-5 font-medium text-(--color-semantic-text-neutral-primary)">
+          <p className="text-semantic-text-neutral-primary text-body-sm leading-body-sm font-body-sm truncate">
             {file.name}
           </p>
-          <p className="mt-0.5 text-xs leading-4 text-(--color-semantic-text-neutral-secondary)">
+          <p className="text-semantic-text-neutral-secondary text-caption leading-caption mt-0.5">
             {formatFileSize(file.size)}
           </p>
         </div>
         <button
           aria-label={`${file.name} 영상 제거`}
           className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-full text-(--color-semantic-text-neutral-secondary) transition-colors",
+            "text-semantic-text-neutral-secondary flex size-9 shrink-0 items-center justify-center rounded-full transition-colors",
             disabled
-              ? "cursor-not-allowed opacity-60"
-              : "active:bg-(--color-primitive-gray-100) active:text-(--color-semantic-text-neutral-primary)",
+              ? "opacity-component-video-upload-disabled cursor-not-allowed"
+              : "active:bg-component-interactive-pressed-background active:text-semantic-text-neutral-primary",
           )}
           disabled={disabled}
           onClick={onRemove}

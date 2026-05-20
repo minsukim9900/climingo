@@ -21,7 +21,7 @@ export function GenderSection() {
   return (
     <section aria-labelledby="gender-section" className="space-y-4">
       <h2
-        className="text-sm leading-5 font-medium text-(--color-semantic-text-neutral-primary)"
+        className="text-semantic-text-neutral-primary text-body-sm leading-body-sm font-body-sm"
         id="gender-section"
       >
         성별
@@ -30,7 +30,7 @@ export function GenderSection() {
       <div className="grid grid-cols-2 gap-3">
         {genderOptions.map((option) => (
           <Toggle
-            className="min-h-12 min-w-0 justify-center rounded-2xl px-4 py-3 text-base leading-6"
+            className="text-body leading-body min-h-12 min-w-0 justify-center rounded-2xl px-4 py-3"
             key={option.value}
             onPressedChange={() => setSelectedGender(option.value)}
             pressed={selectedGender === option.value}

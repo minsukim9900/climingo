@@ -32,7 +32,7 @@ export function BodyProfileSection() {
   return (
     <section aria-labelledby="body-profile-section" className="space-y-4">
       <h2
-        className="text-sm leading-5 font-medium text-(--color-semantic-text-neutral-primary)"
+        className="text-semantic-text-neutral-primary text-body-sm leading-body-sm font-body-sm"
         id="body-profile-section"
       >
         신체 정보

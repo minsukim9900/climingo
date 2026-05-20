@@ -48,7 +48,7 @@ function RouteProblemCard({
 
 export function RouteProblemGrid({ problems, wallId }: RouteProblemGridProps) {
   return (
-    <div className="grid grid-cols-3 gap-2.5 bg-white">
+    <div className="bg-semantic-surface-container-default grid grid-cols-3 gap-2.5">
       {problems.map((problem) => (
         <RouteProblemCard
           key={problem.problemId}

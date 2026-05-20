@@ -35,8 +35,8 @@ import { LogbookRecordVideo } from "./logbook-record-video";
 import { RecordStateIconBadge } from "./logbook-record-state-icon";
 
 const recordCardClassName =
-  "relative overflow-hidden rounded-3xl bg-white shadow-[0_12px_32px_rgba(0,0,0,0.08)]";
-const metadataTagClassName = "min-h-0 px-2.5 py-1 text-xs font-medium";
+  "relative overflow-hidden rounded-3xl bg-semantic-surface-container-default shadow-semantic-card-raised";
+const metadataTagClassName = "min-h-0 px-2.5 py-1 text-caption font-caption";
 
 function LogbookRecordMetadata({ record }: { record: LogbookRecord }) {
   const metadataLabels = getRecordMetadataLabels(record);
@@ -76,11 +76,7 @@ function DeleteConfirmSheet({
         </BottomSheetDescription>
       </BottomSheetHeader>
       <div className="mt-2 flex flex-col gap-3">
-        <Button
-          disabled={isPending}
-          width="full"
-          onClick={onConfirm}
-        >
+        <Button disabled={isPending} width="full" onClick={onConfirm}>
           삭제
         </Button>
         <BottomSheetClose asChild>
@@ -130,7 +126,7 @@ export function LogbookRecordCard({
         <BottomSheetTrigger asChild>
           <button
             aria-label="기록 삭제"
-            className="absolute right-3 top-3 z-10 flex size-8 items-center justify-center rounded-full bg-black/50 text-white disabled:opacity-50"
+            className="bg-semantic-surface-scrim-muted text-semantic-text-neutral-inverse disabled:opacity-component-logbook-record-action-disabled absolute top-3 right-3 z-10 flex size-8 items-center justify-center rounded-full"
             disabled={deleteMutation.isPending}
           >
             <X className="size-4" />
@@ -150,18 +146,18 @@ export function LogbookRecordCard({
           )}
         >
           <RecordStateIconBadge
-            className="size-10 bg-white"
+            className="bg-semantic-surface-container-default size-10"
             iconClassName="size-5"
             state={record.state}
           />
           <div className="min-w-0">
-            <p className="text-xs leading-4 font-medium text-(--color-semantic-text-neutral-secondary)">
+            <p className="text-semantic-text-neutral-secondary text-caption leading-caption font-caption">
               {index + 1}번째 영상 · {getRecordTitleLabel(record)}
             </p>
-            <h2 className="mt-1 text-lg leading-7 font-semibold text-(--color-semantic-text-neutral-primary)">
+            <h2 className="text-semantic-text-neutral-primary text-section-title leading-section-title font-section-title-strong mt-1">
               {getRecordStateLabel(record)}
             </h2>
-            <p className="mt-1 text-sm leading-5 font-medium text-(--color-semantic-text-neutral-secondary)">
+            <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm font-body-sm mt-1">
               {getRecordStateDescription(record)}
             </p>
           </div>
@@ -171,7 +167,7 @@ export function LogbookRecordCard({
           record.reviewStatus !== "APPROVE" &&
           record.reviewStatus !== "REJECT" && (
             <div className="space-y-3">
-              <p className="text-xs font-medium text-(--color-semantic-text-neutral-secondary)">
+              <p className="text-semantic-text-neutral-secondary text-caption font-caption">
                 결과가 잘못됐나요? 문의해 주세요.
               </p>
               <Button

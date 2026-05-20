@@ -3,21 +3,21 @@ import * as React from "react";
 import { cn } from "@/shared/lib/cn";
 
 const inputFieldBase =
-  "flex h-(--spacing-component-input-height) w-full items-center gap-3 rounded-(--radius-component-input-card) border bg-(--color-component-input-card-background) px-4 transition-colors focus-within:border-(--color-component-input-border-focus) focus-within:border-2";
-const inputFieldDefault = "border-(--color-component-input-border-default)";
-const inputFieldError = "border-(--color-component-input-border-error)";
+  "flex h-component-input-height w-full items-center gap-3 rounded-component-input-card border bg-component-input-card-background px-4 transition-colors focus-within:border-component-input-border-focus focus-within:border-2";
+const inputFieldDefault = "border-component-input-border-default";
+const inputFieldError = "border-component-input-border-error";
 const inputLabel =
-  "text-(--color-semantic-text-neutral-primary) [font-family:var(--font-input-label)] [font-weight:var(--font-weight-input-label)] text-(length:--text-input-label) leading-(--leading-input-label)";
+  "text-semantic-text-neutral-primary [font-family:var(--font-input-label)] [font-weight:var(--font-weight-input-label)] text-input-label leading-input-label";
 const inputElementBase =
-  "w-full border-0 bg-transparent text-(--color-component-input-text) [font-family:var(--font-input-label)] [font-weight:var(--font-weight-regular)] text-(length:--text-md) leading-(--leading-md) outline-none placeholder:text-(--color-component-input-placeholder)";
+  "w-full border-0 bg-component-input-control-background text-component-input-text [font-family:var(--font-input-control)] [font-weight:var(--font-weight-input-control)] text-input-control leading-input-control outline-hidden placeholder:text-component-input-placeholder";
 const inputAlign = {
   end: "text-right",
   start: "",
 } as const;
-const inputMessageDefault = "text-(--color-component-input-helper)";
-const inputMessageError = "text-(--color-component-input-error)";
+const inputMessageDefault = "text-component-input-helper";
+const inputMessageError = "text-component-input-error";
 const inputMessage =
-  "absolute top-full left-0 mt-1.5 [font-family:var(--font-input-helper)] [font-weight:var(--font-weight-input-helper)] text-(length:--text-input-helper) leading-(--leading-input-helper)";
+  "absolute top-full left-0 mt-1.5 [font-family:var(--font-input-helper)] [font-weight:var(--font-weight-input-helper)] text-input-helper leading-input-helper";
 
 export interface InputProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
@@ -87,7 +87,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           onClick={handleInputFieldClick}
         >
           {leading ? (
-            <span className="pointer-events-none text-(--color-component-input-icon)">
+            <span className="text-component-input-icon pointer-events-none">
               {leading}
             </span>
           ) : null}
@@ -99,7 +99,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             {...props}
           />
           {trailing ? (
-            <span className="pointer-events-none text-(--color-component-input-icon)">
+            <span className="text-component-input-icon pointer-events-none">
               {trailing}
             </span>
           ) : null}

@@ -30,7 +30,7 @@ export function RecentAnalysisSection() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between px-1">
-        <h2 className="text-xl leading-7 font-medium text-[#212529]">
+        <h2 className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title">
           최근 분석 기록
         </h2>
       </div>

@@ -33,10 +33,10 @@ function SectionHeading({
 }) {
   return (
     <div>
-      <h2 className="mt-1 text-xl leading-7 font-semibold text-(--color-semantic-text-neutral-primary)">
+      <h2 className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-strong mt-1">
         {title}
       </h2>
-      <p className="mt-1 text-sm leading-5 text-(--color-semantic-text-neutral-secondary)">
+      <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm mt-1">
         {description}
       </p>
     </div>
@@ -45,7 +45,7 @@ function SectionHeading({
 
 function RouteCountBadge({ count }: { count: number }) {
   return (
-    <span className="rounded-full bg-white px-3 py-1 text-sm leading-5 font-semibold text-(--color-semantic-brand-primary)">
+    <span className="bg-semantic-surface-container-default text-semantic-brand-primary text-body-sm leading-body-sm font-body-sm-strong rounded-full px-3 py-1">
       {count}개
     </span>
   );
@@ -77,7 +77,7 @@ function RouteList({
 
 function EmptyRouteList() {
   return (
-    <div className="rounded-[28px] bg-white px-5 py-8 text-center text-sm leading-5 text-(--color-semantic-text-neutral-secondary)">
+    <div className="bg-semantic-surface-container-default text-semantic-text-neutral-secondary rounded-semantic-surface-3xl text-body-sm leading-body-sm px-5 py-8 text-center">
       아직 등록된 루트가 없어요. 아래에서 첫 루트를 등록하세요.
     </div>
   );

@@ -20,12 +20,12 @@ function BottomSheetContent({
       <DialogPrimitive.Overlay className="bg-semantic-surface-overlay fixed inset-0 z-50" />
       <DialogPrimitive.Content
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col rounded-t-(--spacing-component-bottom-sheet-corner-radius) bg-(--color-component-bottom-sheet-background) px-4 pb-6 shadow-(--shadow-component-bottom-sheet-default) outline-none",
+          "bg-component-bottom-sheet-background shadow-component-bottom-sheet-default rounded-t-component-bottom-sheet-corner max-h-component-bottom-sheet-max-height fixed inset-x-0 bottom-0 z-50 flex flex-col px-4 pb-6 outline-hidden",
           className,
         )}
         {...props}
       >
-        <div className="mx-auto my-3 h-1.5 w-12 rounded-full bg-(--color-component-bottom-sheet-handle)" />
+        <div className="bg-component-bottom-sheet-handle mx-auto my-3 h-1.5 w-12 rounded-full" />
         {children}
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
@@ -48,7 +48,7 @@ function BottomSheetTitle({
   return (
     <DialogPrimitive.Title
       className={cn(
-        "text-lg font-semibold text-(--color-component-bottom-sheet-text)",
+        "text-component-bottom-sheet-text text-section-title font-section-title-strong",
         className,
       )}
       {...props}
@@ -63,7 +63,7 @@ function BottomSheetDescription({
   return (
     <DialogPrimitive.Description
       className={cn(
-        "text-sm text-(--color-semantic-text-neutral-secondary)",
+        "text-semantic-text-neutral-secondary text-body-sm",
         className,
       )}
       {...props}
@@ -78,7 +78,7 @@ function BottomSheetDismiss({
   return (
     <DialogPrimitive.Close
       className={cn(
-        "absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-full text-(--color-component-bottom-sheet-text)",
+        "text-component-bottom-sheet-text absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-full",
         className,
       )}
       {...props}

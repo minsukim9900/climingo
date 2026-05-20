@@ -17,13 +17,15 @@ type TokenSection = {
 const colorSections: TokenSection[] = [
   {
     title: "Primitive",
-    description: "색상 팔레트 원재료입니다. 제품 코드에서는 semantic/component 토큰을 우선 사용합니다.",
+    description:
+      "색상 팔레트 원재료입니다. 제품 코드에서는 semantic/component 토큰을 우선 사용합니다.",
     prefixes: ["--color-primitive-"],
     preview: "color",
   },
   {
     title: "Semantic",
-    description: "브랜드, 텍스트, 표면, 상태처럼 제품 의미를 담은 색상 토큰입니다.",
+    description:
+      "브랜드, 텍스트, 표면, 상태처럼 제품 의미를 담은 색상 토큰입니다.",
     prefixes: ["--color-semantic-", "--color-background", "--color-foreground"],
     preview: "color",
   },
@@ -211,14 +213,14 @@ function TokenPage({
   const tokens = useDesignTokens();
 
   return (
-    <main className="min-h-screen bg-(--color-background) px-8 py-10 text-(--color-foreground)">
+    <main className="bg-background text-foreground min-h-screen px-8 py-10">
       <div className="mx-auto flex max-w-7xl flex-col gap-10">
         <header className="flex flex-col gap-3">
-          <p className="text-sm font-medium text-(--color-semantic-brand-primary)">
+          <p className="text-semantic-brand-primary text-body-sm font-body-sm">
             Design Tokens
           </p>
-          <h1 className="text-3xl font-bold">{title}</h1>
-          <p className="max-w-3xl text-base leading-7 text-(--color-semantic-text-neutral-secondary)">
+          <h1 className="text-display-sm font-display-strong">{title}</h1>
+          <p className="text-semantic-text-neutral-secondary text-body leading-body-relaxed max-w-3xl">
             {description}
           </p>
         </header>
@@ -245,8 +247,10 @@ function TokenSectionView({
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-semibold">{section.title}</h2>
-        <p className="text-sm leading-6 text-(--color-semantic-text-neutral-secondary)">
+        <h2 className="text-section-title-lg font-section-title-strong">
+          {section.title}
+        </h2>
+        <p className="text-semantic-text-neutral-secondary text-body-sm leading-body">
           {section.description}
         </p>
       </div>
@@ -254,11 +258,15 @@ function TokenSectionView({
       {tokens.length > 0 ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {tokens.map((token) => (
-            <TokenCard key={token.name} preview={section.preview} token={token} />
+            <TokenCard
+              key={token.name}
+              preview={section.preview}
+              token={token}
+            />
           ))}
         </div>
       ) : (
-        <p className="rounded-lg border border-(--color-semantic-border-neutral-default) bg-(--color-semantic-surface-container-subtle) p-4 text-sm text-(--color-semantic-text-neutral-secondary)">
+        <p className="border-semantic-border-neutral-default bg-semantic-surface-container-subtle text-semantic-text-neutral-secondary text-body-sm rounded-lg border p-4">
           이 prefix에 해당하는 토큰을 찾지 못했습니다.
         </p>
       )}
@@ -274,17 +282,17 @@ function TokenCard({
   token: Token;
 }) {
   return (
-    <article className="flex min-h-24 items-center gap-4 rounded-xl border border-(--color-semantic-border-neutral-default) bg-(--color-semantic-surface-container-default) p-4">
+    <article className="border-semantic-border-neutral-default bg-semantic-surface-container-default flex min-h-24 items-center gap-4 rounded-xl border p-4">
       <TokenPreview preview={preview} token={token} />
       <div className="min-w-0 flex-1">
-        <code className="block truncate text-sm font-semibold text-(--color-semantic-text-neutral-primary)">
+        <code className="text-semantic-text-neutral-primary text-body-sm font-body-sm-strong block truncate">
           {token.name}
         </code>
-        <p className="mt-1 truncate text-xs text-(--color-semantic-text-neutral-secondary)">
+        <p className="text-semantic-text-neutral-secondary text-caption mt-1 truncate">
           {token.value}
         </p>
         {token.resolvedValue && token.resolvedValue !== token.value ? (
-          <p className="mt-1 truncate text-xs text-(--color-semantic-text-neutral-tertiary)">
+          <p className="text-semantic-text-neutral-tertiary text-caption mt-1 truncate">
             resolved: {token.resolvedValue}
           </p>
         ) : null}
@@ -303,7 +311,7 @@ function TokenPreview({
   if (preview === "color") {
     return (
       <div
-        className="size-12 shrink-0 rounded-lg border border-(--color-semantic-border-neutral-default)"
+        className="border-semantic-border-neutral-default size-12 shrink-0 rounded-lg border"
         style={{ background: `var(${token.name})` }}
       />
     );
@@ -313,7 +321,7 @@ function TokenPreview({
     return (
       <div className="flex h-12 w-20 shrink-0 items-center">
         <div
-          className="h-4 max-w-20 rounded-full bg-(--color-semantic-brand-primary)"
+          className="bg-semantic-brand-primary h-4 max-w-20 rounded-full"
           style={{ width: `min(var(${token.name}), 80px)` }}
         />
       </div>
@@ -323,7 +331,7 @@ function TokenPreview({
   if (preview === "radius") {
     return (
       <div
-        className="size-12 shrink-0 border-2 border-(--color-semantic-brand-primary) bg-(--color-semantic-surface-container-subtle)"
+        className="border-semantic-brand-primary bg-semantic-surface-container-subtle size-12 shrink-0 border-2"
         style={{ borderRadius: `var(${token.name})` }}
       />
     );
@@ -331,7 +339,7 @@ function TokenPreview({
 
   if (preview === "typography") {
     return (
-      <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-(--color-semantic-surface-container-subtle) text-(--color-semantic-brand-primary)">
+      <div className="bg-semantic-surface-container-subtle text-semantic-brand-primary flex size-12 shrink-0 items-center justify-center rounded-lg">
         Aa
       </div>
     );
@@ -339,15 +347,15 @@ function TokenPreview({
 
   if (preview === "shadow") {
     return (
-      <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-(--color-semantic-surface-container-default) shadow-[0_2px_8px_rgba(0,0,0,0.1)]">
-        <div className="size-5 rounded-full bg-(--color-semantic-brand-primary)" />
+      <div className="bg-semantic-surface-container-default shadow-component-token-sample flex size-12 shrink-0 items-center justify-center rounded-lg">
+        <div className="bg-semantic-brand-primary size-5 rounded-full" />
       </div>
     );
   }
 
   return (
-    <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-(--color-semantic-surface-container-subtle)">
-      <div className="h-1 w-8 rounded-full bg-(--color-semantic-brand-primary)" />
+    <div className="bg-semantic-surface-container-subtle flex size-12 shrink-0 items-center justify-center rounded-lg">
+      <div className="bg-semantic-brand-primary h-1 w-8 rounded-full" />
     </div>
   );
 }
@@ -430,7 +438,9 @@ function isDesignToken(property: string) {
 
 function filterTokens(tokens: Token[], prefixes: string[]) {
   return tokens.filter((token) =>
-    prefixes.some((prefix) => token.name.startsWith(prefix) || token.name === prefix),
+    prefixes.some(
+      (prefix) => token.name.startsWith(prefix) || token.name === prefix,
+    ),
   );
 }
 
@@ -444,11 +454,15 @@ function resolveTokenValue(
     return value;
   }
 
-  const resolved = value.replace(/var\((--[\w-]+)(?:,[^)]+)?\)/g, (_, tokenName) => {
-    const nestedValue = tokenMap.get(tokenName) ?? rootStyle.getPropertyValue(tokenName).trim();
+  const resolved = value.replace(
+    /var\((--[\w-]+)(?:,[^)]+)?\)/g,
+    (_, tokenName) => {
+      const nestedValue =
+        tokenMap.get(tokenName) ?? rootStyle.getPropertyValue(tokenName).trim();
 
-    return nestedValue || tokenName;
-  });
+      return nestedValue || tokenName;
+    },
+  );
 
   return resolveTokenValue(resolved, tokenMap, rootStyle, depth + 1);
 }
