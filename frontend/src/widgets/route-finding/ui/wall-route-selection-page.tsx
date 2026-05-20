@@ -22,21 +22,21 @@ export function WallRouteSelectionPage({
   return (
     <div className="space-y-5 pb-8">
       <header className="space-y-1">
-        <p className="text-sm font-medium text-(--color-semantic-brand-primary)">
+        <p className="text-semantic-brand-primary text-body-sm font-body-sm">
           {"선택한 암장"}
         </p>
-        <h1 className="text-(length:--text-2xl) leading-(--leading-2xl) font-medium text-(--color-semantic-text-neutral-primary)">
+        <h1 className="leading-screen-title text-semantic-text-neutral-primary text-screen-title font-screen-title">
           TOP 홀드 선택
         </h1>
       </header>
 
       {wallImageUrl ? (
         <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-(--color-semantic-text-neutral-secondary)">
+          <h2 className="text-semantic-text-neutral-secondary text-body-sm font-body-sm-strong">
             대표 이미지
           </h2>
-          <div className="overflow-hidden rounded-3xl bg-(--color-semantic-surface-container-muted)">
-            <div className="relative aspect-[3/4] w-full">
+          <div className="bg-semantic-surface-container-muted overflow-hidden rounded-3xl">
+            <div className="relative aspect-3/4 w-full">
               <Image
                 alt="검색된 벽 대표 이미지"
                 className="object-cover"
@@ -51,7 +51,7 @@ export function WallRouteSelectionPage({
       ) : null}
 
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-(--color-semantic-text-neutral-secondary)">
+        <h2 className="text-semantic-text-neutral-secondary text-body-sm font-body-sm-strong">
           루트 TOP
         </h2>
         <RouteProblemGrid

@@ -6,9 +6,9 @@ import { getRecordStateDisplay } from "../lib/logbook-record-state";
 import { RecordStateIconBadge } from "./logbook-record-state-icon";
 
 const videoFrameClassName =
-  "relative overflow-hidden bg-(--color-primitive-gray-200)";
+  "relative overflow-hidden bg-component-media-placeholder";
 const floatingBadgeClassName =
-  "min-h-0 px-2.5 py-1 text-xs font-medium shadow-[0_6px_16px_rgba(0,0,0,0.12)]";
+  "min-h-0 px-2.5 py-1 text-caption font-caption shadow-component-floating-badge";
 
 function LogbookRecordVideoBadges({ record }: { record: LogbookRecord }) {
   const stateDisplay = getRecordStateDisplay(record);
@@ -39,14 +39,14 @@ function LogbookRecordVideoPlaceholder({ record }: { record: LogbookRecord }) {
     >
       <div>
         <RecordStateIconBadge
-          className="mx-auto size-12 bg-white"
+          className="bg-semantic-surface-container-default mx-auto size-12"
           iconClassName="size-6"
           state={record.state}
         />
-        <p className="mt-4 text-base leading-6 font-semibold text-(--color-semantic-text-neutral-primary)">
+        <p className="text-semantic-text-neutral-primary text-body leading-body font-body-strong mt-4">
           영상을 준비 중입니다.
         </p>
-        <p className="mt-1 text-sm leading-5 font-medium text-(--color-semantic-text-neutral-secondary)">
+        <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm font-body-sm mt-1">
           {stateDisplay.description}
         </p>
       </div>
@@ -68,7 +68,7 @@ export function LogbookRecordVideo({ record }: { record: LogbookRecord }) {
         preload="metadata"
         src={record.videoUrl}
       />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/45 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-24 [background-image:var(--background-image-component-logbook-record-video-overlay)]" />
       <LogbookRecordVideoBadges record={record} />
     </div>
   );

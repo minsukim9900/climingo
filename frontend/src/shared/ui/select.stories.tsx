@@ -14,7 +14,7 @@ function InteractiveSelect() {
   const [value, setValue] = useState("");
 
   return (
-    <div className="w-[320px]">
+    <div className="w-80">
       <SelectField helperText="국가를 선택해주세요." label="국가">
         <Select onValueChange={setValue} value={value}>
           <SelectTrigger aria-label="국가 선택">
@@ -46,7 +46,7 @@ export const Default: Story = {};
 
 export const ErrorState: Story = {
   render: () => (
-    <div className="w-[320px]">
+    <div className="w-80">
       <SelectField error="필수 항목입니다." label="직무">
         <Select>
           <SelectTrigger aria-label="직무 선택" hasError>

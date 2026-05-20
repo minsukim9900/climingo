@@ -5,13 +5,17 @@ interface ProblemTypeStatRowProps {
 
 function ProblemTypeStatRow({ name, count }: ProblemTypeStatRowProps) {
   return (
-    <div className="flex items-center justify-between border-b border-[#f5f5f4] px-4 py-4 last:border-b-0">
-      <span className="text-sm leading-5 font-medium text-[#57534e]">
+    <div className="border-semantic-border-neutral-warm-subtle flex items-center justify-between border-b px-4 py-4 last:border-b-0">
+      <span className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm font-body-sm">
         {name}
       </span>
-      <span className="flex items-end gap-0.5 text-[#191c1d]">
-        <strong className="text-base leading-6 font-bold">{count}</strong>
-        <span className="text-[10px] leading-4 text-[#a8a29e]">회</span>
+      <span className="text-semantic-text-neutral-primary flex items-end gap-0.5">
+        <strong className="text-body leading-body font-body-bold">
+          {count}
+        </strong>
+        <span className="text-semantic-text-neutral-tertiary text-micro-label leading-micro-label">
+          회
+        </span>
       </span>
     </div>
   );
@@ -27,7 +31,7 @@ export function ProblemTypeStatList({
   completedProblems,
 }: ProblemTypeStatListProps) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#f5f5f4] bg-[#fafaf9]/30">
+    <div className="border-semantic-border-neutral-warm-subtle bg-semantic-surface-container-warm-subtle-alpha overflow-hidden rounded-2xl border">
       {Object.entries(completedProblems).map(([key, count]) => (
         <ProblemTypeStatRow
           key={key}

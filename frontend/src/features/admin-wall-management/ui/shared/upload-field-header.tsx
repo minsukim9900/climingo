@@ -9,10 +9,10 @@ export function UploadFieldHeader({
 }: UploadFieldHeaderProps) {
   return (
     <div>
-      <h3 className="text-base leading-6 font-semibold text-(--color-semantic-text-neutral-primary)">
+      <h3 className="text-semantic-text-neutral-primary text-body leading-body font-body-strong">
         {title}
       </h3>
-      <p className="mt-1 text-sm leading-5 text-(--color-semantic-text-neutral-secondary)">
+      <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm mt-1">
         {description}
       </p>
     </div>

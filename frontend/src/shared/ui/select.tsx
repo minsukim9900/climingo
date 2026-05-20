@@ -7,20 +7,20 @@ import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
 
 const selectTriggerBase =
-  "flex h-(--spacing-component-select-height) w-full items-center justify-between gap-3 rounded-(--radius-component-select-card) border bg-(--color-component-select-card-background) px-4 text-left text-(--color-component-select-text) [font-family:var(--font-select-label)] [font-weight:var(--font-weight-regular)] text-(length:--text-md) leading-(--leading-md) outline-none transition-colors data-[placeholder]:text-(--color-component-select-placeholder) data-[disabled]:cursor-not-allowed data-[disabled]:border-(--color-component-select-disabled-border) data-[disabled]:bg-(--color-component-select-disabled-background) data-[disabled]:text-(--color-component-select-disabled-text) [&[data-disabled][data-placeholder]]:text-(--color-component-select-disabled-text) [&[data-disabled]>svg]:text-(--color-component-select-disabled-icon)";
+  "flex h-component-select-height w-full items-center justify-between gap-3 rounded-component-select-card border bg-component-select-card-background px-4 text-left text-component-select-text [font-family:var(--font-select-trigger)] [font-weight:var(--font-weight-select-trigger)] text-select-trigger leading-select-trigger outline-hidden transition-colors data-[placeholder]:text-component-select-placeholder data-[disabled]:cursor-not-allowed data-[disabled]:border-component-select-disabled-border data-[disabled]:bg-component-select-disabled-background data-[disabled]:text-component-select-disabled-text [&[data-disabled][data-placeholder]]:text-component-select-disabled-text [&[data-disabled]>svg]:text-component-select-disabled-icon";
 const selectTriggerDefault =
-  "border-(--color-component-select-border-default) focus:border-(--color-component-select-border-focus) focus:shadow-[0_0_0_1px_var(--color-component-select-border-focus)]";
-const selectTriggerError = "border-(--color-component-input-border-error)";
+  "border-component-select-border-default focus:border-component-select-border-focus focus:shadow-component-select-focus";
+const selectTriggerError = "border-component-input-border-error";
 const selectContentBase =
-  "z-50 max-h-72 w-(--radix-select-trigger-width) overflow-auto rounded-(--radius-component-select-content) border border-(--color-component-select-border-default) bg-(--color-component-select-content-background-default) shadow-(--shadow-component-select-content-raised) [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+  "z-50 max-h-72 w-(--radix-select-trigger-width) overflow-auto rounded-component-select-content border border-component-select-border-default bg-component-select-content-background-default shadow-component-select-content-raised [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 const selectItemBase =
-  "relative flex w-full cursor-default items-center rounded-(--radius-semantic-surface-sm) py-(--spacing-component-select-content-item-padding-vertical) pr-10 pl-(--spacing-component-select-content-item-padding-horizontal) text-(--color-component-select-content-text-default) [font-family:var(--font-select-label)] [font-weight:var(--font-weight-regular)] text-(length:--text-md) leading-(--leading-md) outline-none data-[highlighted]:bg-(--color-component-select-content-background-pressed) data-[state=checked]:bg-(--color-component-select-content-background-selected) data-[state=checked]:text-(--color-component-select-content-text-selected)";
-const selectFieldMessageDefault = "text-(--color-component-select-helper)";
-const selectFieldMessageError = "text-(--color-component-input-error)";
+  "relative flex w-full cursor-default items-center rounded-semantic-surface-sm py-component-select-content-item-padding-vertical pr-10 pl-component-select-content-item-padding-horizontal text-component-select-content-text-default [font-family:var(--font-select-content)] [font-weight:var(--font-weight-select-content)] text-select-content leading-select-content outline-hidden data-[highlighted]:bg-component-select-content-background-pressed data-[state=checked]:bg-component-select-content-background-selected data-[state=checked]:text-component-select-content-text-selected";
+const selectFieldMessageDefault = "text-component-select-helper";
+const selectFieldMessageError = "text-component-input-error";
 const selectFieldLabel =
-  "text-(--color-semantic-text-neutral-primary) [font-family:var(--font-select-label)] [font-weight:var(--font-weight-select-label)] text-(length:--text-select-label) leading-(--leading-select-label)";
+  "text-semantic-text-neutral-primary [font-family:var(--font-select-label)] [font-weight:var(--font-weight-select-label)] text-select-label leading-select-label";
 const selectFieldMessage =
-  "absolute top-full left-0 mt-1.5 [font-family:var(--font-select-helper)] [font-weight:var(--font-weight-select-helper)] text-(length:--text-select-helper) leading-(--leading-select-helper)";
+  "absolute top-full left-0 mt-1.5 [font-family:var(--font-select-helper)] [font-weight:var(--font-weight-select-helper)] text-select-helper leading-select-helper";
 
 export function Select({
   ...props
@@ -52,7 +52,7 @@ export function SelectTrigger({
       {...props}
     >
       {children}
-      <ChevronDown className="size-5 shrink-0 text-(--color-component-select-icon)" />
+      <ChevronDown className="text-component-select-icon size-5 shrink-0" />
     </SelectPrimitive.Trigger>
   );
 }

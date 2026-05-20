@@ -1,12 +1,23 @@
 @theme static {
-  --shadow-component-bottom-sheet-default: 0 -2 8 rgba(0, 0, 0, 0.1);
-  --shadow-component-button-raised: 0 2 4 rgba(0, 0, 0, 0.06);
-  --shadow-component-select-content-raised: 0 2 4 rgba(0, 0, 0, 0.06);
-  --shadow-component-toggle-selected: 0 0 0 4px color-mix(
-      in srgb,
-      var(--color-semantic-brand-primary) 5%,
-      transparent
-    );
+  --shadow-semantic-card-low: 0 8px 24px rgba(0, 0, 0, 0.04);
+  --shadow-semantic-card-subtle: 0 4px 10px rgba(0, 0, 0, 0.05);
+  --shadow-semantic-card-default: 0 8px 24px rgba(0, 0, 0, 0.06);
+  --shadow-semantic-card-raised: 0 12px 32px rgba(0, 0, 0, 0.08);
+  --shadow-semantic-floating: 0 12px 32px rgba(0, 0, 0, 0.18);
+  --shadow-semantic-dialog: 0 24px 64px rgba(0, 0, 0, 0.22);
+  --shadow-semantic-control-subtle: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-component-body-analysis-upload: 0 1px 1px rgba(0, 0, 0, 0.05);
+  --shadow-component-floating-badge: 0 6px 16px rgba(0, 0, 0, 0.12);
+  --shadow-component-wall-editor-preview: 0 24px 64px rgba(0, 0, 0, 0.34);
+  --shadow-component-route-hold-marker: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --shadow-component-select-focus: 0 0 0 1px
+    var(--color-component-select-border-focus);
+  --shadow-component-token-sample: 0 2px 8px rgba(0, 0, 0, 0.1);
+  --shadow-component-bottom-sheet-default: 0 -2px 8px rgba(0, 0, 0, 0.1);
+  --shadow-component-button-raised: 0 2px 4px rgba(0, 0, 0, 0.06);
+  --shadow-component-select-content-raised: 0 2px 4px rgba(0, 0, 0, 0.06);
+  --shadow-component-toggle-selected: 0 0 0 4px
+    color-mix(in srgb, var(--color-semantic-brand-primary) 5%, transparent);
   --opacity-primitive-10: 10%;
   --opacity-primitive-20: 20%;
   --opacity-primitive-30: 30%;
@@ -20,4 +31,18 @@
   --opacity-semantic-disabled: var(--opacity-primitive-30);
   --opacity-semantic-overlay: var(--opacity-primitive-60);
   --opacity-semantic-muted: var(--opacity-primitive-80);
+  --opacity-component-body-analysis-upload-preview-background: var(
+    --opacity-primitive-80
+  );
+  --opacity-component-body-analysis-upload-placeholder: var(
+    --opacity-primitive-20
+  );
+  --opacity-component-image-upload-disabled: 45%;
+  --opacity-component-route-level-button-disabled: var(--opacity-primitive-60);
+  --opacity-component-logbook-record-action-disabled: var(
+    --opacity-primitive-50
+  );
+  --opacity-component-video-upload-disabled: var(--opacity-primitive-60);
+  --opacity-component-button-disabled: var(--opacity-primitive-100);
+  --opacity-component-google-sign-in-disabled: var(--opacity-primitive-60);
 }

@@ -36,8 +36,8 @@ function SimilarProblemVideoStatus({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-3xl bg-white p-6 text-center shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
-      <p className="text-base leading-6 font-medium text-(--color-semantic-text-neutral-secondary)">
+    <section className="bg-semantic-surface-container-default shadow-semantic-card-default rounded-3xl p-6 text-center">
+      <p className="text-semantic-text-neutral-secondary text-body leading-body font-body">
         {children}
       </p>
     </section>
@@ -50,9 +50,9 @@ function SimilarProblemVideoCard({ video }: { video: SimilarProblemVideo }) {
   return (
     <article
       aria-label={videoLabel}
-      className="overflow-hidden rounded-3xl bg-white shadow-[0_12px_32px_rgba(0,0,0,0.08)]"
+      className="bg-semantic-surface-container-default shadow-semantic-card-raised overflow-hidden rounded-3xl"
     >
-      <div className="overflow-hidden bg-(--color-primitive-gray-200)">
+      <div className="bg-component-media-placeholder overflow-hidden">
         <video
           aria-label={videoLabel}
           className="block h-auto w-full"
@@ -63,10 +63,10 @@ function SimilarProblemVideoCard({ video }: { video: SimilarProblemVideo }) {
         />
       </div>
       <div className="space-y-1 p-4">
-        <h2 className="text-base leading-6 font-medium text-(--color-semantic-text-neutral-primary)">
+        <h2 className="text-semantic-text-neutral-primary text-body leading-body font-body">
           {videoLabel}
         </h2>
-        <p className="text-sm leading-5 text-(--color-semantic-text-neutral-secondary)">
+        <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm">
           나와 비슷한 체형의 클라이머가 해결한 흐름을 확인해보세요.
         </p>
       </div>
@@ -77,12 +77,9 @@ function SimilarProblemVideoCard({ video }: { video: SimilarProblemVideo }) {
 export function SimilarProblemVideoList({
   problemId,
 }: SimilarProblemVideoListProps) {
-  const {
-    data,
-    error,
-    isError,
-    isPending,
-  } = useQuery(problemQueries.similarVideos(problemId));
+  const { data, error, isError, isPending } = useQuery(
+    problemQueries.similarVideos(problemId),
+  );
 
   const videos = data?.videos ?? [];
 

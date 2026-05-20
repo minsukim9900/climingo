@@ -13,20 +13,20 @@ function StatCard({ label, value, unit, onClick }: StatCardProps) {
   return (
     <button
       type="button"
-      className="flex w-full flex-col items-center justify-center gap-1 rounded-xl border border-(--color-semantic-border-neutral-default) bg-white px-4 py-4 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+      className="border-semantic-border-neutral-default bg-semantic-surface-container-default shadow-semantic-control-subtle flex w-full flex-col items-center justify-center gap-1 rounded-xl border px-4 py-4"
       onClick={onClick}
     >
-      <span className="text-sm leading-5 font-medium text-(--color-semantic-text-neutral-secondary)">
+      <span className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm font-body-sm">
         {label}
       </span>
       <div className="flex items-center gap-1">
-        <span className="text-lg leading-7 font-bold text-(--color-semantic-brand-primary)">
+        <span className="text-semantic-brand-primary text-section-title leading-section-title font-section-title-bold">
           {value ?? "-"}
-          <span className="text-xs font-normal text-(--color-semantic-text-neutral-secondary)">
+          <span className="text-semantic-text-neutral-secondary text-caption font-caption-regular">
             {unit}
           </span>
         </span>
-        <Pencil className="size-2.5 text-(--color-semantic-icon-neutral-tertiary)" />
+        <Pencil className="text-semantic-icon-neutral-tertiary size-2.5" />
       </div>
     </button>
   );
@@ -62,12 +62,12 @@ export function ProfileHeader({
       <div className="flex flex-col items-center gap-2">
         <Avatar
           alt={nickname}
-          className="size-32 ring-4 ring-white"
+          className="ring-semantic-surface-container-default size-32 ring-4"
           size="lg"
           src={profileImageUrl}
         />
         {email && (
-          <p className="text-[9.6px] leading-[17px] font-medium text-(--color-semantic-text-neutral-primary)">
+          <p className="text-semantic-text-neutral-primary text-micro-label leading-micro-label font-micro-label">
             {email}
           </p>
         )}
@@ -76,10 +76,10 @@ export function ProfileHeader({
           className="flex items-center gap-1.5"
           onClick={onNicknameEdit}
         >
-          <h1 className="text-[30px] leading-9 font-bold tracking-[-0.75px] text-(--color-semantic-text-neutral-primary)">
+          <h1 className="text-semantic-text-neutral-primary text-display-sm leading-screen-title font-display-strong tracking-title-tight">
             {nickname ?? "-"}
           </h1>
-          <Pencil className="size-2.5 text-(--color-semantic-icon-neutral-tertiary)" />
+          <Pencil className="text-semantic-icon-neutral-tertiary size-2.5" />
         </button>
       </div>
 

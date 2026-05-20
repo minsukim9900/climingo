@@ -20,13 +20,13 @@ export function AdminPageHeading({
   return (
     <header className={cn("flex items-start justify-between gap-4", className)}>
       <div>
-        <p className="text-sm leading-5 font-semibold text-(--color-semantic-brand-primary)">
+        <p className="text-semantic-brand-primary text-body-sm leading-body-sm font-body-sm-strong">
           {eyebrow}
         </p>
-        <h1 className="mt-1 text-(length:--text-2xl) leading-(--leading-2xl) font-semibold text-(--color-semantic-text-neutral-primary)">
+        <h1 className="leading-screen-title text-semantic-text-neutral-primary text-screen-title font-screen-title-strong mt-1">
           {title}
         </h1>
-        <p className="mt-2 text-base leading-6 text-(--color-semantic-text-neutral-secondary)">
+        <p className="text-semantic-text-neutral-secondary text-body leading-body mt-2">
           {description}
         </p>
       </div>

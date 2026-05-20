@@ -104,7 +104,7 @@ export function RouteRegistrationForm({
 
   return (
     <form
-      className="space-y-5 rounded-[32px] bg-white p-5"
+      className="bg-semantic-surface-container-default rounded-semantic-surface-4xl space-y-5 p-5"
       onSubmit={handleSubmit}
     >
       <RouteRegistrationHeader />
