@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 
 import { type ReactNode, type SubmitEvent, useState } from "react";
 
+import type { UserGender } from "@/entities/user";
 import { Button } from "@/shared/ui";
 
 import {
@@ -26,9 +27,11 @@ export function SurveyForm({ bodyAnalysisSlot }: SurveyFormProps) {
   const router = useRouter();
   const nicknameReservation = useNicknameReservation();
   const submitSurveyMutation = useSubmitSurvey();
+  const [selectedGender, setSelectedGender] = useState<UserGender | "">("");
   const [formError, setFormError] = useState<string | undefined>();
   const isSubmitDisabled =
     !nicknameReservation.isConfirmed ||
+    !selectedGender ||
     nicknameReservation.isChecking ||
     submitSurveyMutation.isPending;
 
@@ -37,6 +40,11 @@ export function SurveyForm({ bodyAnalysisSlot }: SurveyFormProps) {
 
     if (!nicknameReservation.isConfirmed) {
       nicknameReservation.showNeedCheckError();
+      return;
+    }
+
+    if (!selectedGender) {
+      setFormError("성별을 선택해 주세요.");
       return;
     }
 
@@ -62,7 +70,7 @@ export function SurveyForm({ bodyAnalysisSlot }: SurveyFormProps) {
   };
 
   return (
-    <form className="space-y-8" onSubmit={handleSubmit}>
+    <form className="space-y-5" onSubmit={handleSubmit}>
       <NicknameSection
         error={nicknameReservation.error}
         isCheckDisabled={submitSurveyMutation.isPending}
@@ -72,9 +80,14 @@ export function SurveyForm({ bodyAnalysisSlot }: SurveyFormProps) {
         onNicknameChange={nicknameReservation.onChange}
         onNicknameCheck={nicknameReservation.onCheck}
       />
-      <GenderSection />
+      <GenderSection
+        onGenderChange={setSelectedGender}
+        selectedGender={selectedGender}
+      />
       <BodyProfileSection />
-      {bodyAnalysisSlot}
+      <div className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-default rounded-[2rem] border p-5">
+        {bodyAnalysisSlot}
+      </div>
 
       {formError ? (
         <p

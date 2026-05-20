@@ -5,11 +5,13 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/shared/lib/cn";
 
 const buttonBase =
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap border text-center outline-hidden transition-colors select-none disabled:cursor-not-allowed disabled:opacity-component-button-disabled [&_svg]:pointer-events-none [&_svg]:shrink-0";
+  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap border text-center outline-hidden transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-semantic-border-focus disabled:cursor-not-allowed disabled:opacity-component-button-disabled [&_svg]:pointer-events-none [&_svg]:shrink-0";
 const buttonPrimaryState =
-  "border-component-button-primary-default-border bg-component-button-primary-default-bg text-component-button-primary-default-fg active:border-component-button-primary-pressed-border active:bg-component-button-primary-pressed-bg active:text-component-button-primary-pressed-fg disabled:border-component-button-primary-disabled-border disabled:bg-component-button-primary-disabled-bg disabled:text-component-button-primary-disabled-fg";
+  "border-component-button-primary-default-border bg-component-button-primary-default-bg text-component-button-primary-default-fg shadow-component-button-raised active:border-component-button-primary-pressed-border active:bg-component-button-primary-pressed-bg active:text-component-button-primary-pressed-fg disabled:border-component-button-primary-disabled-border disabled:bg-component-button-primary-disabled-bg disabled:text-component-button-primary-disabled-fg";
 const buttonSecondaryState =
   "border-component-button-secondary-default-border bg-component-button-secondary-default-bg text-component-button-secondary-default-fg active:border-component-button-secondary-pressed-border active:bg-component-button-secondary-pressed-bg active:text-component-button-secondary-pressed-fg disabled:border-component-button-secondary-disabled-border disabled:bg-component-button-secondary-disabled-bg disabled:text-component-button-secondary-disabled-fg";
+const buttonDangerState =
+  "border-component-button-danger-default-border bg-component-button-danger-default-bg text-component-button-danger-default-fg active:border-component-button-danger-pressed-border active:bg-component-button-danger-pressed-bg active:text-component-button-danger-pressed-fg disabled:border-component-button-danger-disabled-border disabled:bg-component-button-danger-disabled-bg disabled:text-component-button-danger-disabled-fg";
 const buttonDefaultShape = "rounded-component-button-default";
 const buttonPillShape = "rounded-component-button-pill";
 const buttonSmSize =
@@ -27,6 +29,7 @@ const buttonVariants = cva(buttonBase, {
     variant: {
       primary: buttonPrimaryState,
       secondary: buttonSecondaryState,
+      danger: buttonDangerState,
     },
     shape: {
       default: buttonDefaultShape,

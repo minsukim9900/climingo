@@ -1,10 +1,10 @@
 @theme static {
-  --shadow-semantic-card-low: 0 8px 24px rgba(0, 0, 0, 0.04);
-  --shadow-semantic-card-subtle: 0 4px 10px rgba(0, 0, 0, 0.05);
-  --shadow-semantic-card-default: 0 8px 24px rgba(0, 0, 0, 0.06);
-  --shadow-semantic-card-raised: 0 12px 32px rgba(0, 0, 0, 0.08);
+  --shadow-semantic-card-low: 0 10px 24px rgba(68, 45, 23, 0.06);
+  --shadow-semantic-card-subtle: 0 6px 16px rgba(68, 45, 23, 0.08);
+  --shadow-semantic-card-default: 0 14px 34px rgba(68, 45, 23, 0.1);
+  --shadow-semantic-card-raised: 0 18px 44px rgba(68, 45, 23, 0.14);
   --shadow-semantic-floating: 0 12px 32px rgba(0, 0, 0, 0.18);
-  --shadow-semantic-dialog: 0 24px 64px rgba(0, 0, 0, 0.22);
+  --shadow-semantic-dialog: 0 24px 64px rgba(23, 19, 15, 0.26);
   --shadow-semantic-control-subtle: 0 1px 2px rgba(0, 0, 0, 0.05);
   --shadow-component-body-analysis-upload: 0 1px 1px rgba(0, 0, 0, 0.05);
   --shadow-component-floating-badge: 0 6px 16px rgba(0, 0, 0, 0.12);

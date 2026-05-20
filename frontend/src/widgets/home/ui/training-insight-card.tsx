@@ -19,19 +19,19 @@ export function TrainingInsightCard({
   shouldConnectSse,
 }: TrainingInsightCardProps) {
   return (
-    <article className="border-component-glass-card-border bg-component-glass-card-background shadow-semantic-card-subtle rounded-3xl border p-6 backdrop-blur-md">
-      <Tag>ANALYSIS</Tag>
+    <article className="border-semantic-border-neutral-subtle bg-semantic-surface-container-subtle shadow-semantic-card-subtle rounded-3xl border p-5">
+      <Tag>코치 노트</Tag>
       <AiChatStream initialText={aiChat} shouldStream={shouldConnectSse} />
       <div className="mt-4 grid grid-cols-2 gap-2">
         <div className="border-component-brand-subtle-border bg-semantic-surface-brand-muted rounded-xl border p-3">
-          <Tag tone="routeOrange">STRENGTH</Tag>
+          <Tag tone="routeOrange">강점</Tag>
           <p className="text-semantic-text-neutral-primary text-body-sm leading-body-sm font-body-sm mt-2">
             {strength.map((item) => getProblemTypeLabel(item.name)).join(", ")}
           </p>
         </div>
 
         <div className="border-semantic-border-neutral-warm-subtle bg-semantic-surface-container-warm-subtle rounded-xl border p-3">
-          <Tag>FOCUS</Tag>
+          <Tag>다음 집중</Tag>
           <p className="text-semantic-text-neutral-primary text-body-sm leading-body-sm font-body-sm mt-2">
             {focus.map((item) => getProblemTypeLabel(item.name)).join(", ")}
           </p>

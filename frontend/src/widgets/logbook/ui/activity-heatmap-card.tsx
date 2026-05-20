@@ -70,13 +70,16 @@ export function ActivityHeatmapCard() {
   };
 
   return (
-    <section className="bg-semantic-surface-container-default shadow-semantic-card-default rounded-3xl p-4 min-[380px]:p-6">
+    <section className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-default rounded-[2rem] border p-4 min-[380px]:p-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h2 className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-regular">
+          <p className="text-semantic-brand-primary text-caption leading-caption font-caption tracking-metadata">
+            CLIMB RHYTHM
+          </p>
+          <h2 className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-strong mt-1">
             {visibleMonth.getFullYear()}년 {visibleMonth.getMonth() + 1}월 활동
           </h2>
-          <p className="text-semantic-brand-primary text-body-sm leading-body-sm font-body-sm mt-1">
+          <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm font-body-sm mt-1">
             총 {monthlyActivity.totalDays}일 등반
           </p>
         </div>

@@ -25,6 +25,13 @@ export const Secondary: Story = {
   },
 };
 
+export const Danger: Story = {
+  args: {
+    variant: "danger",
+    children: "삭제하기",
+  },
+};
+
 export const Pill: Story = {
   args: {
     shape: "pill",
