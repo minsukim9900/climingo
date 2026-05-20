@@ -11,7 +11,6 @@ import co.kr.climingo.domain.climbing.problem.entity.AiProblemVideo;
 import co.kr.climingo.domain.climbing.problem.entity.Problem;
 import co.kr.climingo.domain.climbing.problem.repository.AiProblemVideoRepository;
 import co.kr.climingo.domain.climbing.problem.repository.ProblemRepository;
-import co.kr.climingo.s3.config.ImageProps;
 import co.kr.climingo.s3.constant.S3ObjectKeyPrefix;
 import co.kr.climingo.s3.util.CdnUrlGenerator;
 import co.kr.climingo.s3.util.S3ObjectKeyGenerator;
@@ -34,9 +33,9 @@ public class AdminAiProblemVideoService {
 
     private static final String AI_PROBLEM_HTML_CONTENT_TYPE = "text/html";
     private static final String AI_PROBLEM_HTML_FILE_EXT = "html";
+    private static final long AI_PROBLEM_HTML_MAX_FILE_SIZE = 100L * 1024 * 1024;
 
     private final S3Presigner s3Presigner;
-    private final ImageProps imageProps;
     private final S3ObjectKeyGenerator objectKeyGenerator;
     private final CdnUrlGenerator cdnUrlGenerator;
     private final S3PutObjectPresignRequestFactory presignRequestFactory;
@@ -79,7 +78,7 @@ public class AdminAiProblemVideoService {
 
         validateFileSize(
                 request.fileSize(),
-                imageProps.maxFileSize()
+                AI_PROBLEM_HTML_MAX_FILE_SIZE
         );
 
         Problem problem = problemRepository.findById(request.problemId())
