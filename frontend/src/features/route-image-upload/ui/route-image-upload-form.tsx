@@ -42,7 +42,7 @@ export function RouteImageUploadForm() {
     ? "분석 중..."
     : isAnalyzeError
       ? "다시 분석하기"
-      : "TOP 선택하기";
+      : "루트 찾아보기";
 
   useEffect(() => {
     return () => {
@@ -81,7 +81,7 @@ export function RouteImageUploadForm() {
         className="mt-8"
         role="status"
         title="추천 준비 상태를 확인하고 있어요"
-        description="맞춤 TOP 탐색에 필요한 분석 상태를 불러오는 중입니다."
+        description="맞춤 루트 탐색에 필요한 분석 상태를 불러오는 중입니다."
       />
     );
   }
@@ -115,8 +115,8 @@ export function RouteImageUploadForm() {
           </Button>
         }
         className="mt-8"
-        title="맞춤 TOP 탐색을 준비해 주세요"
-        description="전신 사진을 한 번 분석하면 암장 벽 사진에서 내게 맞는 TOP을 찾을 수 있어요."
+        title="맞춤 루트 탐색을 준비해 주세요"
+        description="전신 사진을 한 번 분석하면 암장 벽 사진에서 참고할 루트를 찾을 수 있어요."
       />
     );
   }
@@ -157,7 +157,7 @@ export function RouteImageUploadForm() {
             {findTopButtonLabel}
           </Button>
           <p className="text-semantic-text-neutral-tertiary text-caption leading-caption font-caption text-center">
-            사진은 TOP 후보 분석에만 사용돼요. 흐릿하면 다른 사진으로 다시
+            사진은 루트 후보 분석에만 사용돼요. 흐릿하면 다른 사진으로 다시
             시도할 수 있습니다.
           </p>
           {isAnalyzeError ? (
@@ -199,13 +199,13 @@ function FindingTopLoadingModal({ open }: { open: boolean }) {
           className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-strong mt-5"
           id="finding-top-loading-title"
         >
-          TOP을 찾고 있어요
+          루트를 찾고 있어요
         </h2>
         <p
           className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm mt-2"
           id="finding-top-loading-description"
         >
-          벽의 윤곽과 TOP 후보를 찾고 있어요. 보통 몇 초 안에 끝납니다.
+          벽의 윤곽과 참고할 루트를 찾고 있어요. 보통 몇 초 안에 끝납니다.
         </p>
       </div>
     </div>
