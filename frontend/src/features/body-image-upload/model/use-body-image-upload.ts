@@ -4,6 +4,7 @@ import { type ChangeEvent, useEffect, useRef, useState } from "react";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { problemQueryKeys } from "@/entities/problem";
 import { userQueryKeys } from "@/entities/user";
 
 import { bodyImageUploadMutations } from "../api/body-image-upload.mutations";
@@ -23,7 +24,8 @@ export function useBodyImageUpload() {
   const mutation = useMutation({
     ...bodyImageUploadMutations.upload(),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: userQueryKeys.me() });
+      void queryClient.invalidateQueries({ queryKey: userQueryKeys.me() });
+      void queryClient.invalidateQueries({ queryKey: problemQueryKeys.all });
     },
   });
 

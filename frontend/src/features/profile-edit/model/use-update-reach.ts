@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { userQueryKeys } from "@/entities/user";
+import { problemQueryKeys } from "@/entities/problem";
+import { userQueryKeys, type UserProfileResponse } from "@/entities/user";
 
 import { profileEditMutations } from "../api/profile-edit.mutations";
 
@@ -9,7 +10,14 @@ export function useUpdateReach() {
 
   return useMutation({
     ...profileEditMutations.updateReach(),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: userQueryKeys.me() }),
+    onSuccess: (_data, { reach }) => {
+      queryClient.setQueryData<UserProfileResponse>(
+        userQueryKeys.me(),
+        (currentUser) => (currentUser ? { ...currentUser, reach } : currentUser),
+      );
+
+      void queryClient.invalidateQueries({ queryKey: userQueryKeys.me() });
+      void queryClient.invalidateQueries({ queryKey: problemQueryKeys.all });
+    },
   });
 }
