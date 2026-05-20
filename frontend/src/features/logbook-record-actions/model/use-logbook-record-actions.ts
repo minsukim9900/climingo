@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { logbookQueryKeys } from "@/entities/logbook";
+import { userQueryKeys } from "@/entities/user";
 import { backendEndpoints, http } from "@/shared/api";
 
 async function deleteLogbookRecord(userProblemId: number): Promise<null> {
@@ -24,7 +25,8 @@ export function useDeleteLogbookRecord({
     mutationFn: deleteLogbookRecord,
     onSuccess: () => {
       onSuccess?.();
-      queryClient.invalidateQueries({ queryKey: logbookQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: logbookQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: userQueryKeys.statistics() });
     },
   });
 }
@@ -34,8 +36,7 @@ export function useCreateLogbookInquiry() {
 
   return useMutation({
     mutationFn: createInquiry,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: logbookQueryKeys.all });
-    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: logbookQueryKeys.all }),
   });
 }
