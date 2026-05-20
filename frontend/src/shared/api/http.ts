@@ -35,7 +35,7 @@ async function unwrapBackendResponse<TData>(
   return response.data.data as TData;
 }
 
-export const http: HttpClient = {
+const realHttp: HttpClient = {
   get: <TData>(url: string, config?: AxiosRequestConfig) =>
     unwrapBackendResponse<TData>(axiosInstance.get(url, config)),
 
@@ -60,3 +60,5 @@ export const http: HttpClient = {
   delete: <TData>(url: string, config?: AxiosRequestConfig) =>
     unwrapBackendResponse<TData>(axiosInstance.delete(url, config)),
 };
+
+export const http: HttpClient = realHttp;
