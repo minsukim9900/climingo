@@ -16,30 +16,30 @@ export const recordStateDisplay: Record<
 > = {
   FAIL: {
     description: "완등하지 못한 영상이에요.",
-    iconClassName: "text-(--color-semantic-icon-status-error)",
+    iconClassName: "text-semantic-icon-status-error",
     label: "완등 실패",
-    panelClassName: "bg-(--color-semantic-status-error-bg)",
+    panelClassName: "bg-semantic-status-error-bg",
     tone: "error",
   },
   IN_PROGRESS: {
     description: "AI가 문제와 등반 결과를 분석하고 있어요.",
-    iconClassName: "text-(--color-semantic-brand-primary)",
+    iconClassName: "text-semantic-brand-primary",
     label: "AI 분석 중",
-    panelClassName: "bg-(--color-primitive-orange-50)",
+    panelClassName: "bg-component-logbook-panel-background",
     tone: "routeOrange",
   },
   PENDING_UPLOAD: {
     description: "영상 업로드가 완료되면 분석이 시작돼요.",
-    iconClassName: "text-(--color-semantic-icon-status-warning)",
+    iconClassName: "text-semantic-icon-status-warning",
     label: "업로드 대기",
-    panelClassName: "bg-(--color-semantic-status-warning-bg)",
+    panelClassName: "bg-semantic-status-warning-bg",
     tone: "warning",
   },
   SUCCESS: {
     description: "완등으로 판정된 영상이에요.",
-    iconClassName: "text-(--color-semantic-icon-status-success)",
+    iconClassName: "text-semantic-icon-status-success",
     label: "완등 성공",
-    panelClassName: "bg-(--color-semantic-status-success-bg)",
+    panelClassName: "bg-semantic-status-success-bg",
     tone: "success",
   },
 };

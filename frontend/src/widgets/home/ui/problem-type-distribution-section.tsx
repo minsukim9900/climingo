@@ -13,7 +13,7 @@ export function ProblemTypeDistributionSection() {
 
   return (
     <section className="space-y-4">
-      <h2 className="text-lg leading-7 font-medium tracking-[-0.025em] text-[#191c1d]">
+      <h2 className="text-semantic-text-neutral-primary text-section-title leading-section-title font-section-title tracking-title-tight">
         문제 유형 분포
       </h2>
 

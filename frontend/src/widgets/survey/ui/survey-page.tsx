@@ -16,7 +16,7 @@ function BackToStartLink() {
 
 function SurveyIntro() {
   return (
-    <p className="text-sm leading-5 font-medium text-(--color-semantic-text-neutral-secondary)">
+    <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm font-body-sm">
       추천에 필요한 기본 정보만 입력하세요.
     </p>
   );
@@ -24,8 +24,8 @@ function SurveyIntro() {
 
 export function SurveyPage() {
   return (
-    <main className="flex min-h-dvh justify-center bg-(--color-semantic-surface-canvas)">
-      <div className="min-h-dvh w-full max-w-97.5 bg-white">
+    <main className="bg-semantic-surface-canvas flex min-h-dvh justify-center">
+      <div className="bg-semantic-surface-container-default min-h-dvh w-full max-w-(--width-layout-onboarding-shell-max)">
         <AppBar
           leading={<BackToStartLink />}
           title="프로필 설정"

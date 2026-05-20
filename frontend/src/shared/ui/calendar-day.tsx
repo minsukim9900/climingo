@@ -3,12 +3,12 @@ import * as React from "react";
 import { cn } from "@/shared/lib/cn";
 
 const activityStyles = {
-  0: "bg-(--color-component-calendar-day-activity0-background) text-(--color-component-calendar-day-activity0-text)",
-  1: "bg-(--color-component-calendar-day-activity1-background) text-(--color-component-calendar-day-activity1-text)",
-  2: "bg-(--color-component-calendar-day-activity2-background) text-(--color-semantic-text-on-brand-primary)",
-  3: "bg-(--color-component-calendar-day-activity3-background) text-(--color-semantic-text-on-brand-primary)",
-  4: "bg-(--color-component-calendar-day-activity4-background) text-(--color-semantic-text-on-brand-primary)",
-  5: "bg-(--color-component-calendar-day-activity5-background) text-(--color-semantic-text-on-brand-primary)",
+  0: "bg-component-calendar-day-activity0-background text-component-calendar-day-activity0-text",
+  1: "bg-component-calendar-day-activity1-background text-component-calendar-day-activity1-text",
+  2: "bg-component-calendar-day-activity2-background text-semantic-text-on-brand-primary",
+  3: "bg-component-calendar-day-activity3-background text-semantic-text-on-brand-primary",
+  4: "bg-component-calendar-day-activity4-background text-semantic-text-on-brand-primary",
+  5: "bg-component-calendar-day-activity5-background text-semantic-text-on-brand-primary",
 } as const;
 
 export interface CalendarDayProps extends Omit<
@@ -30,16 +30,16 @@ export function CalendarDay({
 }: CalendarDayProps) {
   const todayDotColor =
     activityLevel >= 2
-      ? "bg-(--color-semantic-text-on-brand-primary)"
-      : "bg-(--color-semantic-text-neutral-primary)";
+      ? "bg-semantic-text-on-brand-primary"
+      : "bg-semantic-text-neutral-primary";
 
   return (
     <button
       className={cn(
-        "relative inline-flex size-(--spacing-component-calendar-day-diameter) items-center justify-center rounded-(--radius-component-calendar-day) border-0 transition-colors",
-        "[font-family:var(--font-calendar-day)] text-(length:--text-calendar-day) leading-(--leading-calendar-day) [font-weight:var(--font-weight-calendar-day)]",
+        "size-component-calendar-day-diameter rounded-component-calendar-day relative inline-flex items-center justify-center border-0 transition-colors",
+        "text-calendar-day leading-calendar-day [font-family:var(--font-calendar-day)] [font-weight:var(--font-weight-calendar-day)]",
         activityStyles[activityLevel],
-        "disabled:cursor-not-allowed disabled:bg-(--color-component-calendar-day-disabled-background) disabled:text-(--color-semantic-text-neutral-disabled)",
+        "disabled:bg-component-calendar-day-disabled-background disabled:text-semantic-text-neutral-disabled disabled:cursor-not-allowed",
         className,
       )}
       type={type}
@@ -49,7 +49,7 @@ export function CalendarDay({
       {today ? (
         <span
           className={cn(
-            "absolute bottom-(--spacing-component-calendar-day-today-dot-bottom) size-(--spacing-component-calendar-day-today-dot-size) rounded-full",
+            "bottom-component-calendar-day-today-dot-bottom size-component-calendar-day-today-dot-size absolute rounded-full",
             todayDotColor,
           )}
         />

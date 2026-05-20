@@ -227,7 +227,7 @@ export function SearchSelect<TOption extends SearchSelectOption>({
 
       {shouldShowOptions ? (
         <ul
-          className="absolute z-20 mt-2 max-h-60 w-full overflow-y-auto rounded-2xl border border-(--color-component-select-border-default) bg-white p-1 shadow-(--shadow-component-select-content-raised) [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="border-component-select-border-default bg-semantic-surface-container-default shadow-component-select-content-raised absolute z-20 mt-2 max-h-60 w-full overflow-y-auto rounded-2xl border p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           id={listboxId}
           role="listbox"
         >
@@ -240,10 +240,10 @@ export function SearchSelect<TOption extends SearchSelectOption>({
                 key={option.value}
                 aria-selected={isSelected}
                 className={cn(
-                  "w-full cursor-pointer rounded-xl px-4 py-3 text-base leading-6 text-(--color-semantic-text-neutral-primary)",
+                  "text-semantic-text-neutral-primary text-body leading-body w-full cursor-pointer rounded-xl px-4 py-3",
                   isSelected || isActive
-                    ? "bg-(--color-component-select-content-background-selected)"
-                    : "active:bg-(--color-component-select-content-background-pressed)",
+                    ? "bg-component-select-content-background-selected"
+                    : "active:bg-component-select-content-background-pressed",
                 )}
                 id={`${listboxId}-option-${option.value}`}
                 onClick={() => selectOption(option)}
@@ -259,7 +259,7 @@ export function SearchSelect<TOption extends SearchSelectOption>({
       ) : null}
 
       {hasNoResult ? (
-        <div className="absolute z-20 mt-2 w-full rounded-2xl border border-(--color-component-select-border-default) bg-white px-4 py-3 text-sm text-(--color-semantic-text-neutral-secondary) shadow-(--shadow-component-select-content-raised)">
+        <div className="border-component-select-border-default bg-semantic-surface-container-default text-semantic-text-neutral-secondary shadow-component-select-content-raised text-body-sm absolute z-20 mt-2 w-full rounded-2xl border px-4 py-3">
           {emptyText}
         </div>
       ) : null}

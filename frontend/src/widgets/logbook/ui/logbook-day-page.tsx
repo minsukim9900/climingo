@@ -62,8 +62,8 @@ function LogbookDayStatus({
   dateParam?: string;
 }) {
   return (
-    <section className="space-y-5 rounded-3xl bg-white p-5 text-center shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
-      <p className="text-base leading-6 font-medium text-(--color-semantic-text-neutral-secondary)">
+    <section className="bg-semantic-surface-container-default shadow-semantic-card-default space-y-5 rounded-3xl p-5 text-center">
+      <p className="text-semantic-text-neutral-secondary text-body leading-body font-body">
         {children}
       </p>
       {dateParam ? <AddRecordLink dateParam={dateParam} /> : null}
@@ -81,7 +81,7 @@ function LogbookDayLayout({
   return (
     <div className="space-y-7 pb-8">
       <header>
-        <h1 className="text-4xl leading-10 font-normal tracking-[-0.04em] text-(--color-semantic-text-neutral-primary)">
+        <h1 className="text-semantic-text-neutral-primary text-display leading-display font-display tracking-display-tight">
           {title}
         </h1>
       </header>

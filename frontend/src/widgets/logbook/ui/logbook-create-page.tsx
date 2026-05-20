@@ -23,13 +23,13 @@ function BackToLogbookLink() {
 function LogbookCreateIntro({ selectedLogDate }: { selectedLogDate: Date }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium text-(--color-semantic-brand-primary)">
+      <p className="text-semantic-brand-primary text-body-sm font-body-sm">
         기록 저장
       </p>
-      <h1 className="text-(length:--text-2xl) leading-(--leading-2xl) font-medium text-(--color-semantic-text-neutral-primary)">
+      <h1 className="leading-screen-title text-semantic-text-neutral-primary text-screen-title font-screen-title">
         {formatKoreanDate(selectedLogDate)} 등반
       </h1>
-      <p className="text-base leading-6 font-medium text-(--color-semantic-text-neutral-secondary)">
+      <p className="text-semantic-text-neutral-secondary text-body leading-body font-body">
         암장과 영상을 선택하세요.
       </p>
     </div>
@@ -56,7 +56,7 @@ function LogbookCreateForm({ selectedLogDate }: { selectedLogDate: Date }) {
       ) : null}
       {formError ? (
         <p
-          className="text-sm leading-5 font-medium text-(--color-semantic-status-error-fg)"
+          className="text-semantic-status-error-fg text-body-sm leading-body-sm font-body-sm"
           role="alert"
         >
           {formError}
@@ -86,8 +86,8 @@ export function LogbookCreatePage({
   const selectedLogDate = parseDateParamOrToday(selectedDateParam);
 
   return (
-    <main className="flex h-dvh justify-center overflow-hidden bg-(--color-semantic-surface-container-muted)">
-      <div className="flex h-full w-full max-w-172.5 flex-col overflow-hidden bg-(--color-semantic-surface-container-subtle)">
+    <main className="bg-semantic-surface-container-muted flex h-dvh justify-center overflow-hidden">
+      <div className="bg-semantic-surface-container-subtle flex h-full w-full max-w-(--width-layout-app-shell-max) flex-col overflow-hidden">
         <div className="mx-auto w-full max-w-120 shrink-0">
           <AppBar
             leading={<BackToLogbookLink />}

@@ -17,34 +17,36 @@ export function ProfileMenu({
 }: ProfileMenuProps) {
   return (
     <section className="space-y-3">
-      <h2 className="px-2 text-xl leading-7 font-medium text-(--color-semantic-text-neutral-primary)">
+      <h2 className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title px-2">
         계정 설정
       </h2>
       <div className="space-y-4">
         <ListItem
-          leading={<Bell className="size-[18px]" />}
+          leading={<Bell className="size-component-profile-menu-icon" />}
           title="알림 설정"
           description="영상 분석 완료 알림을 받을 수 있어요"
           onClick={onNotificationClick}
         />
         <ListItem
           leading={
-            <LogOut className="size-[18px] text-(--color-semantic-status-error-base)" />
+            <LogOut className="text-semantic-status-error-base size-component-profile-menu-icon" />
           }
           title="로그아웃"
-          className="text-(--color-semantic-status-error-base)"
+          className="text-semantic-status-error-base"
           withChevron={false}
           onClick={onLogout}
         />
         <ListItem
-          leading={<Headphones className="size-[18px]" />}
+          leading={<Headphones className="size-component-profile-menu-icon" />}
           title="문의하기"
           withChevron={false}
           onClick={onContactClick}
         />
         {onAdminClick && (
           <ListItem
-            leading={<ShieldCheck className="size-[18px]" />}
+            leading={
+              <ShieldCheck className="size-component-profile-menu-icon" />
+            }
             title="관리자 페이지"
             description="암장, 벽 사진, 루트 TOP 이미지를 등록합니다"
             onClick={onAdminClick}

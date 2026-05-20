@@ -11,7 +11,7 @@ interface DeleteCenterButtonProps {
 export function DeleteCenterButton({ centerName }: DeleteCenterButtonProps) {
   return (
     <Button
-      className="border-red-200 bg-red-50 text-red-600 active:border-red-200 active:bg-red-100 active:text-red-700"
+      className="border-semantic-status-error-border-subtle bg-semantic-status-error-bg text-semantic-status-error-base active:border-semantic-status-error-border-subtle active:bg-semantic-status-error-bg active:text-semantic-status-error-fg"
       disabled
       shape="pill"
       size="sm"

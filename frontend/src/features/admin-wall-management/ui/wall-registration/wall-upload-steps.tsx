@@ -64,8 +64,8 @@ function FormStepSection({
   stepLabel: string;
 }) {
   return (
-    <section className="rounded-[32px] bg-white p-5 shadow-[0_12px_32px_rgba(0,0,0,0.06)]">
-      <p className="text-sm leading-5 font-semibold text-(--color-semantic-brand-primary)">
+    <section className="bg-semantic-surface-container-default shadow-semantic-card-default rounded-semantic-surface-4xl p-5">
+      <p className="text-semantic-brand-primary text-body-sm leading-body-sm font-body-sm-strong">
         {stepLabel}
       </p>
       <div className="mt-4">{children}</div>

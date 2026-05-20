@@ -27,30 +27,28 @@ export function ListItem({
   return (
     <button
       className={cn(
-        "flex w-full items-center gap-3 rounded-(--radius-component-list-item) border border-(--color-component-list-item-border) bg-(--color-component-list-item-background) px-(--spacing-component-list-item-horizontal) py-(--spacing-component-list-item-vertical) text-left",
+        "rounded-component-list-item border-component-list-item-border bg-component-list-item-background px-component-list-item-horizontal py-component-list-item-vertical flex w-full items-center gap-3 border text-left",
         className,
       )}
       type={type}
       {...props}
     >
       {leading ? (
-        <span className="shrink-0 text-(--color-component-list-item-icon)">
+        <span className="text-component-list-item-icon shrink-0">
           {leading}
         </span>
       ) : null}
       <span className="min-w-0 flex-1">
-        <span className="block text-(--color-component-list-item-text)">
-          {title}
-        </span>
+        <span className="text-component-list-item-text block">{title}</span>
         {description ? (
-          <span className="mt-1 block text-sm text-(--color-semantic-text-neutral-secondary)">
+          <span className="text-semantic-text-neutral-secondary text-body-sm mt-1 block">
             {description}
           </span>
         ) : null}
       </span>
       {trailing ? <span className="shrink-0">{trailing}</span> : null}
       {withChevron ? (
-        <ChevronRight className="size-5 shrink-0 text-(--color-component-list-item-chevron)" />
+        <ChevronRight className="text-component-list-item-chevron size-5 shrink-0" />
       ) : null}
     </button>
   );
