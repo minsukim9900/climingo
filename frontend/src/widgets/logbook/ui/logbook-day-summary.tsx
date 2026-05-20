@@ -1,7 +1,7 @@
 import { cn } from "@/shared/lib/cn";
 
 const summaryCardClassName =
-  "rounded-3xl bg-semantic-surface-container-default p-4 shadow-semantic-card-default";
+  "rounded-3xl border border-semantic-border-neutral-subtle bg-semantic-surface-container-default p-4 shadow-semantic-card-default";
 
 function LogbookDaySummaryMetric({
   label,

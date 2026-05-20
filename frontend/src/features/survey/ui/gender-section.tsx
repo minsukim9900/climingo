@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import type { UserGender } from "@/entities/user";
 
-import { Toggle } from "@/shared/ui";
+import { cn } from "@/shared/lib/cn";
 
 const genderOptions = [
   {
@@ -15,29 +15,69 @@ const genderOptions = [
   },
 ] as const;
 
-export function GenderSection() {
-  const [selectedGender, setSelectedGender] = useState("M");
+interface GenderSectionProps {
+  selectedGender: UserGender | "";
+  onGenderChange: (gender: UserGender) => void;
+}
 
+export function GenderSection({
+  selectedGender,
+  onGenderChange,
+}: GenderSectionProps) {
   return (
-    <section aria-labelledby="gender-section" className="space-y-4">
+    <section
+      aria-labelledby="gender-section"
+      className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-default space-y-4 rounded-[2rem] border p-5"
+    >
       <h2
         className="text-semantic-text-neutral-primary text-body-sm leading-body-sm font-body-sm"
         id="gender-section"
       >
-        성별
+        2. 성별
       </h2>
+      <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm font-body-sm">
+        추천 모델의 기본 기준을 맞추기 위해 사용돼요.
+      </p>
       <input name="gender" type="hidden" value={selectedGender} />
-      <div className="grid grid-cols-2 gap-3">
-        {genderOptions.map((option) => (
-          <Toggle
-            className="text-body leading-body min-h-12 min-w-0 justify-center rounded-2xl px-4 py-3"
-            key={option.value}
-            onPressedChange={() => setSelectedGender(option.value)}
-            pressed={selectedGender === option.value}
-          >
-            {option.label}
-          </Toggle>
-        ))}
+      <div
+        aria-describedby="gender-helper"
+        aria-label="성별 선택"
+        className="grid grid-cols-2 gap-2.5"
+        role="group"
+      >
+        {genderOptions.map((option) => {
+          const isSelected = selectedGender === option.value;
+
+          return (
+            <button
+              aria-pressed={isSelected}
+              className={cn(
+                "focus-visible:outline-semantic-border-focus text-body-sm leading-body-sm font-body-sm-strong flex min-h-14 items-center gap-2.5 rounded-2xl border px-4 py-3 text-left outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
+                isSelected
+                  ? "border-semantic-brand-primary bg-semantic-surface-brand-subtle text-semantic-brand-primary shadow-component-toggle-selected"
+                  : "border-semantic-border-neutral-default bg-semantic-surface-container-subtle text-semantic-text-neutral-primary active:bg-semantic-surface-container-pressed",
+              )}
+              key={option.value}
+              onClick={() => onGenderChange(option.value)}
+              type="button"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "flex size-5 shrink-0 items-center justify-center rounded-full border",
+                  isSelected
+                    ? "border-semantic-brand-primary bg-semantic-brand-primary"
+                    : "border-semantic-border-neutral-strong bg-semantic-surface-container-default",
+                )}
+              >
+                {isSelected ? (
+                  <span className="bg-semantic-surface-container-default size-2 rounded-full" />
+                ) : null}
+              </span>
+              <span>{option.label}</span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );

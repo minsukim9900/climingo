@@ -128,11 +128,11 @@ export function AdminWallDetailPage({
           <BottomSheetHeader className="pr-10">
             <BottomSheetTitle>루트 TOP 등록</BottomSheetTitle>
             <BottomSheetDescription>
-              선택 좌표 {selectedPoint?.x ?? 0}, {selectedPoint?.y ?? 0}에
-              등록할 TOP 정보를 입력하세요.
+              선택 좌표 {selectedPoint?.x ?? 0}, {selectedPoint?.y ?? 0}에 대표
+              사진, 다각도 사진, 난이도, 문제 유형 순서로 등록하세요.
             </BottomSheetDescription>
           </BottomSheetHeader>
-          <div className="overflow-y-auto pb-2">
+          <div className="min-h-0 flex-1 overflow-y-auto pb-2">
             <RouteRegistrationForm
               climbingCenterWallId={wallId}
               onUpload={(payload) => handleAddRoute(createLocalRoute(payload))}
@@ -162,8 +162,8 @@ export function AdminWallDetailPage({
 function WallDetailApiNotice() {
   return (
     <div className="bg-semantic-surface-container-muted text-semantic-text-neutral-secondary text-body-sm leading-body-sm px-5 py-3">
-      벽 상세와 기존 루트 목록 조회 API가 아직 없어 임시 화면으로 표시합니다. 새
-      루트 TOP 등록 API는 연결되어 있어요.
+      벽 이미지에서 TOP 위치를 누르면 등록 흐름이 열립니다. 삭제 전에는 확인
+      단계가 한 번 더 표시돼요.
     </div>
   );
 }
@@ -242,7 +242,7 @@ function RouteMarker({
   return (
     <button
       aria-label={`난이도 ${route.level} 루트 삭제 확인`}
-      className="border-semantic-text-neutral-inverse bg-semantic-brand-primary text-semantic-text-neutral-inverse shadow-component-route-hold-marker text-caption leading-caption font-caption-bold absolute z-10 flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 transition-transform active:scale-95"
+      className="border-semantic-text-neutral-inverse bg-semantic-brand-primary text-semantic-text-neutral-inverse shadow-component-route-hold-marker focus-visible:outline-semantic-border-focus text-caption leading-caption font-caption-bold absolute z-10 flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 outline-hidden transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95"
       onClick={(event) => {
         event.stopPropagation();
         onClick();
@@ -273,12 +273,16 @@ function DeleteRouteDialog({
 
   return (
     <div
+      aria-labelledby="delete-route-title"
       aria-modal="true"
       className="bg-semantic-surface-scrim fixed inset-0 z-50 flex items-center justify-center px-5"
       role="dialog"
     >
       <div className="bg-semantic-surface-container-default shadow-semantic-dialog rounded-semantic-surface-4xl w-full max-w-85 p-6">
-        <h2 className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-strong">
+        <h2
+          className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-strong"
+          id="delete-route-title"
+        >
           루트를 삭제할까요?
         </h2>
         <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm mt-2">
@@ -288,11 +292,7 @@ function DeleteRouteDialog({
           <Button onClick={onCancel} type="button" variant="secondary">
             취소
           </Button>
-          <Button
-            className="border-semantic-status-error-base bg-semantic-status-error-base text-semantic-text-neutral-inverse active:border-semantic-status-error-base active:bg-semantic-status-error-base active:text-semantic-text-neutral-inverse"
-            onClick={onConfirm}
-            type="button"
-          >
+          <Button onClick={onConfirm} type="button" variant="danger">
             삭제하기
           </Button>
         </div>

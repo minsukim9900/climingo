@@ -17,10 +17,10 @@ export function ProfileMenu({
 }: ProfileMenuProps) {
   return (
     <section className="space-y-3">
-      <h2 className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title px-2">
+      <h2 className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-strong px-2">
         계정 설정
       </h2>
-      <div className="space-y-4">
+      <div className="space-y-3">
         <ListItem
           leading={<Bell className="size-component-profile-menu-icon" />}
           title="알림 설정"

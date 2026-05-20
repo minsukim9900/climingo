@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { problemQueries, type SimilarProblemVideo } from "@/entities/problem";
 import { backendErrorCodes, type BackendResponse } from "@/shared/api";
+import { MutedVideoPlayer } from "@/shared/ui";
 
 interface SimilarProblemVideoListProps {
   problemId: number;
@@ -36,7 +37,7 @@ function SimilarProblemVideoStatus({
   children: React.ReactNode;
 }) {
   return (
-    <section className="bg-semantic-surface-container-default shadow-semantic-card-default rounded-3xl p-6 text-center">
+    <section className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-default rounded-3xl border p-6 text-center">
       <p className="text-semantic-text-neutral-secondary text-body leading-body font-body">
         {children}
       </p>
@@ -50,24 +51,20 @@ function SimilarProblemVideoCard({ video }: { video: SimilarProblemVideo }) {
   return (
     <article
       aria-label={videoLabel}
-      className="bg-semantic-surface-container-default shadow-semantic-card-raised overflow-hidden rounded-3xl"
+      className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-raised overflow-hidden rounded-[2rem] border"
     >
-      <div className="bg-component-media-placeholder overflow-hidden">
-        <video
-          aria-label={videoLabel}
-          className="block h-auto w-full"
-          controls
-          playsInline
-          preload="metadata"
-          src={video.videoUrl}
-        />
-      </div>
+      <MutedVideoPlayer
+        aria-label={videoLabel}
+        className="bg-component-media-placeholder"
+        controlsLabel={`${videoLabel} 재생 제어`}
+        src={video.videoUrl}
+      />
       <div className="space-y-1 p-4">
         <h2 className="text-semantic-text-neutral-primary text-body leading-body font-body">
           {videoLabel}
         </h2>
         <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm">
-          나와 비슷한 체형의 클라이머가 해결한 흐름을 확인해보세요.
+          비슷한 체형의 클라이머가 해결한 손 순서와 리듬을 확인해보세요.
         </p>
       </div>
     </article>
