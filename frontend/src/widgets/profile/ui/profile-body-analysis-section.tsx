@@ -51,7 +51,7 @@ export function ProfileBodyAnalysisSection({
           BODY READINESS
         </p>
         <h2 className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-strong mt-1">
-          맞춤 추천 준비도
+          체형 분석
         </h2>
       </div>
 
