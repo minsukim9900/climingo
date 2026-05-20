@@ -1,15 +1,13 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useState } from "react";
 
+import { type LogbookRecord } from "@/entities/logbook";
 import {
-  createInquiry,
-  deleteLogbookRecord,
-  logbookQueryKeys,
-  type LogbookRecord,
-} from "@/entities/logbook";
+  useCreateLogbookInquiry,
+  useDeleteLogbookRecord,
+} from "@/features/logbook-record-actions";
 import { cn } from "@/shared/lib/cn";
 import {
   BottomSheet,
@@ -35,7 +33,7 @@ import { LogbookRecordVideo } from "./logbook-record-video";
 import { RecordStateIconBadge } from "./logbook-record-state-icon";
 
 const recordCardClassName =
-  "relative overflow-hidden rounded-3xl bg-semantic-surface-container-default shadow-semantic-card-raised";
+  "border-semantic-border-neutral-subtle relative overflow-hidden rounded-[2rem] border bg-semantic-surface-container-default shadow-semantic-card-raised";
 const metadataTagClassName = "min-h-0 px-2.5 py-1 text-caption font-caption";
 
 function LogbookRecordMetadata({ record }: { record: LogbookRecord }) {
@@ -76,8 +74,13 @@ function DeleteConfirmSheet({
         </BottomSheetDescription>
       </BottomSheetHeader>
       <div className="mt-2 flex flex-col gap-3">
-        <Button disabled={isPending} width="full" onClick={onConfirm}>
-          삭제
+        <Button
+          disabled={isPending}
+          width="full"
+          variant="danger"
+          onClick={onConfirm}
+        >
+          {isPending ? "삭제 중" : "삭제"}
         </Button>
         <BottomSheetClose asChild>
           <Button variant="secondary" width="full">
@@ -90,32 +93,19 @@ function DeleteConfirmSheet({
 }
 
 export function LogbookRecordCard({
-  dateParam,
   index,
   record,
 }: {
-  dateParam: string;
   index: number;
   record: LogbookRecord;
 }) {
-  const queryClient = useQueryClient();
   const stateDisplay = getRecordStateDisplay(record);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const deleteMutation = useMutation({
-    mutationFn: () => deleteLogbookRecord(record.id),
-    onSuccess: () => {
-      setSheetOpen(false);
-      queryClient.invalidateQueries({ queryKey: logbookQueryKeys.all });
-    },
+  const deleteMutation = useDeleteLogbookRecord({
+    onSuccess: () => setSheetOpen(false),
   });
-
-  const inquiryMutation = useMutation({
-    mutationFn: () => createInquiry(record.id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: logbookQueryKeys.all });
-    },
-  });
+  const inquiryMutation = useCreateLogbookInquiry();
 
   return (
     <article
@@ -126,7 +116,7 @@ export function LogbookRecordCard({
         <BottomSheetTrigger asChild>
           <button
             aria-label="기록 삭제"
-            className="bg-semantic-surface-scrim-muted text-semantic-text-neutral-inverse disabled:opacity-component-logbook-record-action-disabled absolute top-3 right-3 z-10 flex size-8 items-center justify-center rounded-full"
+            className="bg-semantic-surface-scrim-muted text-semantic-text-neutral-inverse disabled:opacity-component-logbook-record-action-disabled focus-visible:outline-semantic-border-focus absolute top-3 right-3 z-10 flex size-11 items-center justify-center rounded-full outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2"
             disabled={deleteMutation.isPending}
           >
             <X className="size-4" />
@@ -134,7 +124,7 @@ export function LogbookRecordCard({
         </BottomSheetTrigger>
         <DeleteConfirmSheet
           isPending={deleteMutation.isPending}
-          onConfirm={() => deleteMutation.mutate()}
+          onConfirm={() => deleteMutation.mutate(record.id)}
         />
       </BottomSheet>
       <LogbookRecordVideo record={record} />
@@ -168,7 +158,7 @@ export function LogbookRecordCard({
           record.reviewStatus !== "REJECT" && (
             <div className="space-y-3">
               <p className="text-semantic-text-neutral-secondary text-caption font-caption">
-                결과가 잘못됐나요? 문의해 주세요.
+                판정이 실제 등반과 다르다면 검토를 요청할 수 있어요.
               </p>
               <Button
                 disabled={
@@ -180,7 +170,7 @@ export function LogbookRecordCard({
                 size="md"
                 variant="secondary"
                 width="full"
-                onClick={() => inquiryMutation.mutate()}
+                onClick={() => inquiryMutation.mutate(record.id)}
               >
                 {inquiryMutation.isSuccess || record.reviewStatus === "PENDING"
                   ? "문의 접수 완료"
