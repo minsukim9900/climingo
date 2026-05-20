@@ -62,7 +62,7 @@
   --color-primitive-green-800: #225722;
   --color-primitive-green-900: #133c13;
   --color-semantic-brand-primary: #b84f18;
-  --color-semantic-brand-secondary: #256f85;
+  --color-semantic-brand-secondary: #b86437;
   --color-semantic-brand-accent: #ff8a3d;
   --color-semantic-surface-canvas: #f5efe4;
   --color-semantic-surface-scrim-subtle: rgba(0, 0, 0, 0.2);
@@ -255,7 +255,7 @@
     --color-semantic-text-neutral-secondary
   );
   --color-component-calendar-day-activity0-background: var(
-    --color-primitive-gray-50
+    --color-primitive-orange-50
   );
   --color-component-calendar-day-activity0-text: var(--color-primitive-black);
   --color-component-calendar-day-activity1-background: var(

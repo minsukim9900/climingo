@@ -9,9 +9,9 @@ export function HomeGreeting() {
   const nickname = statistics?.nickname ?? "클라이머";
 
   return (
-    <section className="border-semantic-border-neutral-subtle bg-semantic-surface-container-inverse text-semantic-text-neutral-inverse shadow-semantic-card-raised relative overflow-hidden rounded-[2rem] border p-6">
+    <section className="border-semantic-border-neutral-subtle bg-semantic-brand-secondary text-semantic-text-neutral-inverse shadow-semantic-card-raised relative overflow-hidden rounded-[2rem] border p-6">
       <div className="bg-semantic-brand-primary/30 absolute -top-12 -right-10 size-36 rounded-full blur-3xl" />
-      <div className="bg-semantic-brand-secondary/25 absolute -bottom-16 -left-10 size-40 rounded-full blur-3xl" />
+      <div className="bg-semantic-brand-accent/20 absolute -bottom-16 -left-10 size-40 rounded-full blur-3xl" />
       <div className="relative">
         <p className="text-semantic-text-neutral-inverse-subtle text-caption leading-caption font-caption tracking-metadata">
           TODAY&apos;S CRUX

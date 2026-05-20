@@ -4,7 +4,7 @@ import { RouteImageUploadPanel } from "@/features/route-image-upload";
 
 function RouteFindingIntro() {
   return (
-    <section className="border-semantic-border-neutral-subtle bg-semantic-surface-container-inverse text-semantic-text-neutral-inverse shadow-semantic-card-raised overflow-hidden rounded-[2rem] border p-6">
+    <section className="border-semantic-border-neutral-subtle bg-semantic-brand-secondary text-semantic-text-neutral-inverse shadow-semantic-card-raised overflow-hidden rounded-[2rem] border p-6">
       <p className="text-semantic-text-neutral-inverse-subtle text-caption leading-caption font-caption tracking-metadata">
         ROUTE FINDER
       </p>
