@@ -36,7 +36,7 @@ export function CalendarDay({
   return (
     <button
       className={cn(
-        "size-component-calendar-day-diameter rounded-component-calendar-day relative inline-flex items-center justify-center border-0 transition-colors",
+        "size-component-calendar-day-diameter rounded-component-calendar-day focus-visible:outline-semantic-border-focus relative inline-flex items-center justify-center border-0 outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
         "text-calendar-day leading-calendar-day [font-family:var(--font-calendar-day)] [font-weight:var(--font-weight-calendar-day)]",
         activityStyles[activityLevel],
         "disabled:bg-component-calendar-day-disabled-background disabled:text-semantic-text-neutral-disabled disabled:cursor-not-allowed",

@@ -61,55 +61,55 @@
   --color-primitive-green-700: #2f7b2f;
   --color-primitive-green-800: #225722;
   --color-primitive-green-900: #133c13;
-  --color-semantic-brand-primary: var(--color-primitive-orange-600);
-  --color-semantic-brand-secondary: var(--color-primitive-blue-600);
+  --color-semantic-brand-primary: #b84f18;
+  --color-semantic-brand-secondary: #256f85;
   --color-semantic-brand-accent: #ff8a3d;
-  --color-semantic-surface-canvas: var(--color-primitive-white);
+  --color-semantic-surface-canvas: #f5efe4;
   --color-semantic-surface-scrim-subtle: rgba(0, 0, 0, 0.2);
   --color-semantic-surface-scrim-soft: rgba(0, 0, 0, 0.35);
   --color-semantic-surface-scrim: rgba(0, 0, 0, 0.45);
   --color-semantic-surface-scrim-muted: rgba(0, 0, 0, 0.5);
   --color-semantic-surface-overlay: rgba(0, 0, 0, 0.6);
   --color-semantic-surface-scrim-strong: rgba(0, 0, 0, 0.7);
-  --color-semantic-surface-container-default: var(--color-primitive-white);
-  --color-semantic-surface-container-subtle: var(--color-primitive-gray-50);
-  --color-semantic-surface-container-warm-subtle: #fafaf9;
+  --color-semantic-surface-container-default: #fffaf1;
+  --color-semantic-surface-container-subtle: #f8f1e6;
+  --color-semantic-surface-container-warm-subtle: #f1e3d0;
   --color-semantic-surface-container-warm-subtle-alpha: rgba(
     250,
     250,
     249,
     0.3
   );
-  --color-semantic-surface-container-muted: var(--color-primitive-gray-100);
-  --color-semantic-surface-container-pressed: var(--color-primitive-gray-100);
-  --color-semantic-surface-container-inverse: var(--color-primitive-gray-900);
-  --color-semantic-surface-media: var(--color-primitive-gray-200);
-  --color-semantic-surface-brand-subtle: var(--color-primitive-orange-50);
-  --color-semantic-surface-brand-muted: #fff1e6;
+  --color-semantic-surface-container-muted: #eadfce;
+  --color-semantic-surface-container-pressed: #eadfce;
+  --color-semantic-surface-container-inverse: #17130f;
+  --color-semantic-surface-media: #d5c8b4;
+  --color-semantic-surface-brand-subtle: #fff0df;
+  --color-semantic-surface-brand-muted: #ffe4cb;
   --color-semantic-border-focus: var(--color-semantic-brand-primary);
-  --color-semantic-border-neutral-strong: var(--color-primitive-gray-400);
-  --color-semantic-border-neutral-default: var(--color-primitive-gray-200);
-  --color-semantic-border-neutral-subtle: var(--color-primitive-gray-100);
-  --color-semantic-border-neutral-extra-subtle: #f0f0f0;
-  --color-semantic-border-neutral-warm-subtle: #f5f5f4;
-  --color-semantic-status-success-fg: var(--color-primitive-green-700);
-  --color-semantic-status-success-base: var(--color-primitive-green-600);
-  --color-semantic-status-success-bg: var(--color-primitive-green-50);
-  --color-semantic-status-warning-fg: var(--color-primitive-yellow-700);
-  --color-semantic-status-warning-base: var(--color-primitive-yellow-600);
-  --color-semantic-status-warning-bg: var(--color-primitive-yellow-50);
+  --color-semantic-border-neutral-strong: #9f8f79;
+  --color-semantic-border-neutral-default: #d8c9b5;
+  --color-semantic-border-neutral-subtle: #eadfce;
+  --color-semantic-border-neutral-extra-subtle: #f1e6d7;
+  --color-semantic-border-neutral-warm-subtle: #ead9c5;
+  --color-semantic-status-success-fg: #276749;
+  --color-semantic-status-success-base: #2f855a;
+  --color-semantic-status-success-bg: #e6f4ec;
+  --color-semantic-status-warning-fg: #9a5b00;
+  --color-semantic-status-warning-base: #c47a00;
+  --color-semantic-status-warning-bg: #fff3d6;
   --color-semantic-status-error-fg: var(--color-primitive-red-700);
   --color-semantic-status-error-base: var(--color-primitive-red-600);
   --color-semantic-status-error-bg: var(--color-primitive-red-50);
   --color-semantic-status-error-border-subtle: var(--color-primitive-red-200);
-  --color-semantic-status-info-fg: var(--color-primitive-blue-700);
-  --color-semantic-status-info-base: var(--color-primitive-blue-600);
-  --color-semantic-status-info-bg: var(--color-primitive-blue-50);
-  --color-semantic-text-neutral-primary: var(--color-primitive-gray-900);
-  --color-semantic-text-neutral-secondary: var(--color-primitive-gray-700);
-  --color-semantic-text-neutral-muted: var(--color-primitive-gray-600);
-  --color-semantic-text-neutral-tertiary: var(--color-primitive-gray-500);
-  --color-semantic-text-neutral-disabled: var(--color-primitive-gray-400);
+  --color-semantic-status-info-fg: #256f85;
+  --color-semantic-status-info-base: #2f8299;
+  --color-semantic-status-info-bg: #e5f3f6;
+  --color-semantic-text-neutral-primary: #211a14;
+  --color-semantic-text-neutral-secondary: #5f5144;
+  --color-semantic-text-neutral-muted: #77695b;
+  --color-semantic-text-neutral-tertiary: #92816e;
+  --color-semantic-text-neutral-disabled: #b4a690;
   --color-semantic-text-neutral-inverse: var(--color-primitive-white);
   --color-semantic-text-neutral-inverse-secondary: rgba(255, 255, 255, 0.85);
   --color-semantic-text-neutral-inverse-muted: rgba(255, 255, 255, 0.8);
@@ -124,6 +124,9 @@
     --color-semantic-text-neutral-secondary
   );
   --color-semantic-icon-neutral-tertiary: var(
+    --color-semantic-text-neutral-tertiary
+  );
+  --color-semantic-icon-neutral-subtle: var(
     --color-semantic-text-neutral-tertiary
   );
   --color-semantic-icon-neutral-inverse: var(
@@ -184,6 +187,33 @@
     --color-semantic-text-neutral-disabled
   );
   --color-component-button-secondary-disabled-border: var(
+    --color-semantic-border-neutral-subtle
+  );
+  --color-component-button-danger-default-bg: var(
+    --color-semantic-status-error-base
+  );
+  --color-component-button-danger-default-fg: var(
+    --color-semantic-text-neutral-inverse
+  );
+  --color-component-button-danger-default-border: var(
+    --color-semantic-status-error-base
+  );
+  --color-component-button-danger-pressed-bg: var(
+    --color-semantic-status-error-fg
+  );
+  --color-component-button-danger-pressed-fg: var(
+    --color-semantic-text-neutral-inverse
+  );
+  --color-component-button-danger-pressed-border: var(
+    --color-semantic-status-error-fg
+  );
+  --color-component-button-danger-disabled-bg: var(
+    --color-semantic-surface-container-muted
+  );
+  --color-component-button-danger-disabled-fg: var(
+    --color-semantic-text-neutral-disabled
+  );
+  --color-component-button-danger-disabled-border: var(
     --color-semantic-border-neutral-subtle
   );
   --color-component-app-bar-background: var(
@@ -268,20 +298,29 @@
   --color-component-tag-default-text: var(
     --color-semantic-text-neutral-primary
   );
+  --color-component-tag-default-border: var(
+    --color-semantic-border-neutral-subtle
+  );
   --color-component-tag-success-background: var(
     --color-semantic-status-success-bg
   );
   --color-component-tag-success-text: var(--color-semantic-status-success-fg);
+  --color-component-tag-success-border: var(--color-primitive-green-200);
   --color-component-tag-warning-background: var(
     --color-semantic-status-warning-bg
   );
   --color-component-tag-warning-text: var(--color-semantic-status-warning-fg);
+  --color-component-tag-warning-border: var(--color-primitive-yellow-200);
   --color-component-tag-error-background: var(--color-semantic-status-error-bg);
   --color-component-tag-error-text: var(--color-semantic-status-error-fg);
+  --color-component-tag-error-border: var(
+    --color-semantic-status-error-border-subtle
+  );
   --color-component-tag-route-orange-background: var(
     --color-primitive-orange-100
   );
   --color-component-tag-route-orange-text: var(--color-primitive-orange-700);
+  --color-component-tag-route-orange-border: var(--color-primitive-orange-200);
   --color-component-tag-route-orange-dot: var(--color-primitive-orange-500);
   --color-component-list-item-background: var(
     --color-semantic-surface-container-default

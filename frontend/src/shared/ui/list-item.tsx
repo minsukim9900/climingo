@@ -27,7 +27,7 @@ export function ListItem({
   return (
     <button
       className={cn(
-        "rounded-component-list-item border-component-list-item-border bg-component-list-item-background px-component-list-item-horizontal py-component-list-item-vertical flex w-full items-center gap-3 border text-left",
+        "rounded-component-list-item border-component-list-item-border bg-component-list-item-background px-component-list-item-horizontal py-component-list-item-vertical focus-visible:outline-semantic-border-focus shadow-semantic-control-subtle active:bg-semantic-surface-container-pressed flex w-full items-center gap-3 border text-left outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed",
         className,
       )}
       type={type}

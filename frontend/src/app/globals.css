@@ -17,6 +17,17 @@ html {
 body {
   min-height: 100vh;
   background: var(--background);
+  background-image:
+    radial-gradient(
+      circle at top left,
+      rgba(232, 95, 26, 0.12),
+      transparent 28rem
+    ),
+    radial-gradient(
+      circle at bottom right,
+      rgba(37, 111, 133, 0.1),
+      transparent 24rem
+    );
   color: var(--foreground);
   font-family: var(--font-sans);
 }
