@@ -12,7 +12,7 @@ export function StartPage() {
           <Logo height={232} preload width={348} />
         </div>
         <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm relative mb-8 max-w-72 text-center">
-          벽을 찍고, TOP을 찾고, 오른 순간을 기록하는 클라이밍 파트너
+          벽을 찍고, 루트를 찾고, 오른 순간을 기록하는 클라이밍 파트너
         </p>
         <GoogleSignInButton />
       </section>

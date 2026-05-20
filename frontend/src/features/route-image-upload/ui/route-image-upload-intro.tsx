@@ -14,7 +14,7 @@ export function RouteImageUploadIntro() {
           오늘 막힌 벽을 올려주세요
         </h2>
         <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm font-body-sm mt-1">
-          암장을 고르고 벽 사진을 올리면 TOP 후보와 참고 영상을 이어서 볼 수
+          암장을 고르고 벽 사진을 올리면 추천 루트와 참고 영상을 이어서 볼 수
           있어요.
         </p>
       </div>
