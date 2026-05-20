@@ -13,7 +13,6 @@ import { ProfileBodyAnalysisSection } from "./profile-body-analysis-section";
 import { ProfileHeader } from "./profile-header";
 import { ProfileMenu } from "./profile-menu";
 import { ProfileNicknameEditSheet } from "./profile-nickname-edit-sheet";
-import { ProfileShell } from "./profile-shell";
 import {
   ProfileStatEditSheet,
   type StatField,
@@ -36,7 +35,7 @@ export function ProfilePage() {
   >(null);
 
   return (
-    <ProfileShell>
+    <>
       {isUserError ? (
         <EmptyState
           action={
@@ -106,6 +105,6 @@ export function ProfilePage() {
           currentValue={user?.[field]}
         />
       ))}
-    </ProfileShell>
+    </>
   );
 }
