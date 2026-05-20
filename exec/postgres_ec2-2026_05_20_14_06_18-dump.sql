@@ -42,7 +42,7 @@ CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;
 
 
 --
--- Name: EXTENSION vector; Type: COMMENT; Schema: -; Owner: 
+-- Name: EXTENSION vector; Type: COMMENT; Schema: -; Owner:
 --
 
 COMMENT ON EXTENSION vector IS 'vector data type and ivfflat and hnsw access methods';
@@ -1088,4 +1088,3 @@ REVOKE USAGE ON SCHEMA public FROM PUBLIC;
 --
 
 \unrestrict DtZlhVxksktSsEjBbEqN3n3MCz71frOUmJXfdpbaRM7N8H0eozNRkyC7xN2wS7n
-
