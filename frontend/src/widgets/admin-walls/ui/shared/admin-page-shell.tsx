@@ -14,9 +14,9 @@ export function AdminPageShell({
   contentClassName,
 }: AdminPageShellProps) {
   return (
-    <main className="bg-semantic-surface-container-muted flex min-h-dvh justify-center">
-      <div className="bg-semantic-surface-container-subtle min-h-dvh w-full max-w-(--width-layout-app-shell-max)">
-        <div className="bg-semantic-surface-container-subtle mx-auto flex min-h-dvh w-full max-w-120 flex-col">
+    <main className="bg-semantic-surface-container-inverse flex min-h-dvh justify-center">
+      <div className="bg-semantic-surface-canvas min-h-dvh w-full max-w-(--width-layout-app-shell-max)">
+        <div className="mx-auto flex min-h-dvh w-full max-w-120 flex-col">
           {appBar}
           <div
             className={cn(

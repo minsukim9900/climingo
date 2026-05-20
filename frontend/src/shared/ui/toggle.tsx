@@ -5,7 +5,7 @@ import * as React from "react";
 import { cn } from "@/shared/lib/cn";
 
 const toggleBase =
-  "inline-flex min-h-component-toggle-min-height min-w-component-toggle-min-width items-center gap-4 rounded-component-toggle border-2 py-component-toggle-padding-block pl-component-toggle-padding-inline-start pr-component-toggle-padding-inline-end text-toggle-label leading-toggle-label font-content transition-colors";
+  "inline-flex min-h-component-toggle-min-height min-w-component-toggle-min-width items-center gap-4 rounded-component-toggle border-2 py-component-toggle-padding-block pl-component-toggle-padding-inline-start pr-component-toggle-padding-inline-end text-toggle-label leading-toggle-label font-content outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-semantic-border-focus";
 const togglePressed =
   "border-component-toggle-selected-border bg-component-toggle-selected-background text-component-toggle-selected-text shadow-component-toggle-selected";
 const toggleDefault =

@@ -22,15 +22,15 @@ function BackToLogbookLink() {
 
 function LogbookCreateIntro({ selectedLogDate }: { selectedLogDate: Date }) {
   return (
-    <div className="space-y-2">
-      <p className="text-semantic-brand-primary text-body-sm font-body-sm">
-        기록 저장
+    <div className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-default rounded-[2rem] border p-5">
+      <p className="text-semantic-brand-primary text-caption leading-caption font-caption tracking-metadata">
+        QUICK LOG
       </p>
-      <h1 className="leading-screen-title text-semantic-text-neutral-primary text-screen-title font-screen-title">
+      <h1 className="leading-screen-title text-semantic-text-neutral-primary text-screen-title font-screen-title-strong tracking-title-tight mt-1">
         {formatKoreanDate(selectedLogDate)} 등반
       </h1>
-      <p className="text-semantic-text-neutral-secondary text-body leading-body font-body">
-        암장과 영상을 선택하세요.
+      <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm mt-3">
+        오늘 오른 영상을 올리면 완등 여부와 문제 유형을 분석해 기록에 남깁니다.
       </p>
     </div>
   );
@@ -41,12 +41,22 @@ function LogbookCreateForm({ selectedLogDate }: { selectedLogDate: Date }) {
     useLogbookCreateForm({ selectedLogDate });
 
   return (
-    <form className="mt-8 flex flex-col gap-5" onSubmit={submit.onSubmit}>
-      <ClimbingCenterSelectInput {...climbingCenterField} />
-      <VideoUploadField
-        disabled={videoField.disabled}
-        onVideoSelect={videoField.onSelect}
-      />
+    <form className="mt-6 flex flex-col gap-4" onSubmit={submit.onSubmit}>
+      <div className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default rounded-3xl border p-4">
+        <p className="text-semantic-text-neutral-primary text-body-sm leading-body-sm font-body-sm-strong mb-3">
+          1. 오늘 오른 암장
+        </p>
+        <ClimbingCenterSelectInput {...climbingCenterField} />
+      </div>
+      <div className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default rounded-3xl border p-4">
+        <p className="text-semantic-text-neutral-primary text-body-sm leading-body-sm font-body-sm-strong">
+          2. 등반 영상
+        </p>
+        <VideoUploadField
+          disabled={videoField.disabled}
+          onVideoSelect={videoField.onSelect}
+        />
+      </div>
       {videoField.file ? (
         <SelectedVideoFile
           disabled={videoField.disabled}
@@ -87,7 +97,7 @@ export function LogbookCreatePage({
 
   return (
     <main className="bg-semantic-surface-container-muted flex h-dvh justify-center overflow-hidden">
-      <div className="bg-semantic-surface-container-subtle flex h-full w-full max-w-(--width-layout-app-shell-max) flex-col overflow-hidden">
+      <div className="bg-semantic-surface-canvas flex h-full w-full max-w-(--width-layout-app-shell-max) flex-col overflow-hidden">
         <div className="mx-auto w-full max-w-120 shrink-0">
           <AppBar
             leading={<BackToLogbookLink />}

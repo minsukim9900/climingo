@@ -29,7 +29,7 @@ export function CenterRegistrationForm() {
 
   return (
     <form
-      className="bg-semantic-surface-container-default shadow-semantic-card-default rounded-semantic-surface-4xl space-y-5 p-5"
+      className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-default rounded-semantic-surface-4xl space-y-5 border p-5"
       onSubmit={handleSubmit}
     >
       <Input

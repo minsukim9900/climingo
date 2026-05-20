@@ -78,7 +78,7 @@ function BottomSheetDismiss({
   return (
     <DialogPrimitive.Close
       className={cn(
-        "text-component-bottom-sheet-text absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-full",
+        "text-component-bottom-sheet-text size-component-bottom-sheet-dismiss-size focus-visible:outline-semantic-border-focus absolute top-3 right-3 inline-flex items-center justify-center rounded-full outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
         className,
       )}
       {...props}

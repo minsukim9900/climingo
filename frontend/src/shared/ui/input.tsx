@@ -3,13 +3,13 @@ import * as React from "react";
 import { cn } from "@/shared/lib/cn";
 
 const inputFieldBase =
-  "flex h-component-input-height w-full items-center gap-3 rounded-component-input-card border bg-component-input-card-background px-4 transition-colors focus-within:border-component-input-border-focus focus-within:border-2";
+  "flex h-component-input-height w-full items-center gap-3 rounded-component-input-card border bg-component-input-card-background px-4 transition-colors focus-within:border-2 focus-within:border-component-input-border-focus focus-within:shadow-component-select-focus";
 const inputFieldDefault = "border-component-input-border-default";
 const inputFieldError = "border-component-input-border-error";
 const inputLabel =
   "text-semantic-text-neutral-primary [font-family:var(--font-input-label)] [font-weight:var(--font-weight-input-label)] text-input-label leading-input-label";
 const inputElementBase =
-  "w-full border-0 bg-component-input-control-background text-component-input-text [font-family:var(--font-input-control)] [font-weight:var(--font-weight-input-control)] text-input-control leading-input-control outline-hidden placeholder:text-component-input-placeholder";
+  "w-full border-0 bg-component-input-control-background text-component-input-text [font-family:var(--font-input-control)] [font-weight:var(--font-weight-input-control)] text-input-control leading-input-control outline-hidden placeholder:text-component-input-placeholder disabled:cursor-not-allowed";
 const inputAlign = {
   end: "text-right",
   start: "",
@@ -35,6 +35,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   (
     {
       className,
+      "aria-describedby": ariaDescribedBy,
+      "aria-invalid": ariaInvalid,
       error,
       helperText,
       id,
@@ -48,6 +50,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     ref,
   ) => {
     const message = error ?? helperText;
+    const generatedId = React.useId();
+    const inputId = id ?? generatedId;
+    const messageId = message ? `${inputId}-message` : undefined;
+    const describedBy = [ariaDescribedBy, messageId].filter(Boolean).join(" ");
     const inputRef = React.useRef<HTMLInputElement | null>(null);
 
     const setInputRef = React.useCallback(
@@ -75,7 +81,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="relative flex w-full flex-col gap-1.5">
         {label ? (
-          <label className={inputLabel} htmlFor={id}>
+          <label className={inputLabel} htmlFor={inputId}>
             {label}
           </label>
         ) : null}
@@ -93,8 +99,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           ) : null}
           <input
             ref={setInputRef}
+            aria-describedby={describedBy || undefined}
+            aria-invalid={error ? true : ariaInvalid}
             className={cn(inputElementBase, inputAlign[textAlign], className)}
-            id={id}
+            id={inputId}
             type={type}
             {...props}
           />
@@ -110,6 +118,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
               inputMessage,
               error ? inputMessageError : inputMessageDefault,
             )}
+            id={messageId}
           >
             {message}
           </p>

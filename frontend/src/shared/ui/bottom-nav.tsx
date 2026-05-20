@@ -43,7 +43,7 @@ const defaultItems: BottomNavItem[] = [
 ];
 
 const itemClassName =
-  "relative flex h-full flex-col items-center justify-center gap-1";
+  "relative flex h-full flex-col items-center justify-center gap-1 outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-semantic-border-focus";
 
 export function BottomNav({
   activeKey,
@@ -55,7 +55,7 @@ export function BottomNav({
   return (
     <nav
       className={cn(
-        "h-component-bottom-nav-height border-component-app-bar-border bg-component-bottom-nav-background grid w-full grid-cols-[repeat(var(--item-count),minmax(0,1fr))] border-t",
+        "h-component-bottom-nav-height border-component-app-bar-border bg-component-bottom-nav-background/95 shadow-semantic-card-low grid w-full grid-cols-[repeat(var(--item-count),minmax(0,1fr))] border-t backdrop-blur-md",
         className,
       )}
       style={{ ["--item-count" as string]: items.length }}
@@ -68,7 +68,7 @@ export function BottomNav({
           <>
             <span
               className={cn(
-                "rounded-b-component-bottom-nav-indicator absolute top-0 h-1 w-10",
+                "rounded-b-component-bottom-nav-indicator absolute top-0 h-1 w-10 transition-colors",
                 isActive
                   ? "bg-component-bottom-nav-indicator"
                   : "bg-component-bottom-nav-indicator-inactive",

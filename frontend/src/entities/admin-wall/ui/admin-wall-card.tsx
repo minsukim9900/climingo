@@ -8,7 +8,7 @@ interface AdminWallCardProps {
 
 export function AdminWallCard({ wall }: AdminWallCardProps) {
   return (
-    <article className="bg-semantic-surface-container-default shadow-semantic-card-raised rounded-semantic-surface-3xl overflow-hidden">
+    <article className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-default overflow-hidden rounded-[2rem] border">
       <WallThumbnail wall={wall} />
     </article>
   );
@@ -42,7 +42,7 @@ function WallThumbnailCaption({ wall }: { wall: AdminWall }) {
   return (
     <div className="text-semantic-text-neutral-inverse absolute inset-x-0 bottom-0 p-4">
       <p className="text-card-title leading-card-title font-card-title-strong drop-shadow-sm">
-        ID: {wall.id}
+        벽 ID {wall.id}
       </p>
       {hasCounts ? (
         <p className="text-semantic-text-neutral-inverse-secondary text-body-sm leading-body-sm mt-1">

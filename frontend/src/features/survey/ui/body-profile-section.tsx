@@ -30,13 +30,19 @@ const metricFields = [
 
 export function BodyProfileSection() {
   return (
-    <section aria-labelledby="body-profile-section" className="space-y-4">
+    <section
+      aria-labelledby="body-profile-section"
+      className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-default space-y-4 rounded-[2rem] border p-5"
+    >
       <h2
         className="text-semantic-text-neutral-primary text-body-sm leading-body-sm font-body-sm"
         id="body-profile-section"
       >
-        신체 정보
+        3. 신체 정보
       </h2>
+      <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm font-body-sm">
+        키, 몸무게, 리치는 루트 거리감과 움직임 추천을 맞추는 데 사용돼요.
+      </p>
 
       <div className="space-y-3">
         {metricFields.map((field) => (
