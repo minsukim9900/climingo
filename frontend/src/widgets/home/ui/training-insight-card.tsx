@@ -19,20 +19,20 @@ export function TrainingInsightCard({
   shouldConnectSse,
 }: TrainingInsightCardProps) {
   return (
-    <article className="rounded-3xl border border-white/30 bg-white/70 p-6 shadow-[0_4px_10px_rgba(0,0,0,0.05)] backdrop-blur-md">
+    <article className="border-component-glass-card-border bg-component-glass-card-background shadow-semantic-card-subtle rounded-3xl border p-6 backdrop-blur-md">
       <Tag>ANALYSIS</Tag>
       <AiChatStream initialText={aiChat} shouldStream={shouldConnectSse} />
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <div className="rounded-xl border border-[rgba(255,138,61,0.1)] bg-[#fff1e6] p-3">
+        <div className="border-component-brand-subtle-border bg-semantic-surface-brand-muted rounded-xl border p-3">
           <Tag tone="routeOrange">STRENGTH</Tag>
-          <p className="mt-2 text-sm leading-5 font-medium text-[#191c1d]">
+          <p className="text-semantic-text-neutral-primary text-body-sm leading-body-sm font-body-sm mt-2">
             {strength.map((item) => getProblemTypeLabel(item.name)).join(", ")}
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#f5f5f4] bg-[#fafaf9] p-3">
+        <div className="border-semantic-border-neutral-warm-subtle bg-semantic-surface-container-warm-subtle rounded-xl border p-3">
           <Tag>FOCUS</Tag>
-          <p className="mt-2 text-sm leading-5 font-medium text-[#191c1d]">
+          <p className="text-semantic-text-neutral-primary text-body-sm leading-body-sm font-body-sm mt-2">
             {focus.map((item) => getProblemTypeLabel(item.name)).join(", ")}
           </p>
         </div>

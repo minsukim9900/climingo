@@ -8,7 +8,7 @@ interface AdminWallCardProps {
 
 export function AdminWallCard({ wall }: AdminWallCardProps) {
   return (
-    <article className="overflow-hidden rounded-[28px] bg-white shadow-[0_12px_32px_rgba(0,0,0,0.08)]">
+    <article className="bg-semantic-surface-container-default shadow-semantic-card-raised rounded-semantic-surface-3xl overflow-hidden">
       <WallThumbnail wall={wall} />
     </article>
   );
@@ -18,7 +18,7 @@ function WallThumbnail({ wall }: { wall: AdminWall }) {
   return (
     <div
       className={cn(
-        "relative h-56 overflow-hidden bg-[#d8dce2] bg-cover bg-center",
+        "bg-component-wall-image-placeholder relative h-56 overflow-hidden bg-cover bg-center",
         wall.thumbnailClassName,
       )}
       style={getThumbnailStyle(wall.thumbnailUrl)}
@@ -31,7 +31,7 @@ function WallThumbnail({ wall }: { wall: AdminWall }) {
 
 function WallThumbnailOverlay() {
   return (
-    <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/70 via-black/35 to-transparent" />
+    <div className="absolute inset-x-0 bottom-0 h-28 [background-image:var(--background-image-component-admin-wall-card-overlay)]" />
   );
 }
 
@@ -40,16 +40,16 @@ function WallThumbnailCaption({ wall }: { wall: AdminWall }) {
     wall.imageCount !== undefined && wall.routeCount !== undefined;
 
   return (
-    <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-      <p className="text-lg leading-6 font-semibold drop-shadow-sm">
+    <div className="text-semantic-text-neutral-inverse absolute inset-x-0 bottom-0 p-4">
+      <p className="text-card-title leading-card-title font-card-title-strong drop-shadow-sm">
         ID: {wall.id}
       </p>
       {hasCounts ? (
-        <p className="mt-1 text-sm leading-5 text-white/85">
+        <p className="text-semantic-text-neutral-inverse-secondary text-body-sm leading-body-sm mt-1">
           벽 사진 {wall.imageCount}장 · 루트 {wall.routeCount}개
         </p>
       ) : (
-        <p className="mt-1 text-sm leading-5 text-white/85">
+        <p className="text-semantic-text-neutral-inverse-secondary text-body-sm leading-body-sm mt-1">
           대표 이미지 등록됨
         </p>
       )}

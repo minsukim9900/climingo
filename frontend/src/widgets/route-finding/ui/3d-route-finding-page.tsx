@@ -35,7 +35,9 @@ export function ThreeDRouteFindingPage({ url }: ThreeDRouteFindingPageProps) {
   const [frame, setFrame] = useState(0);
   const [maxFrame, setMaxFrame] = useState(0);
   const [speed, setSpeed] = useState("0.5");
-  const [activeCamera, setActiveCamera] = useState<"front" | "angle" | "side">("angle");
+  const [activeCamera, setActiveCamera] = useState<"front" | "angle" | "side">(
+    "angle",
+  );
 
   const getDoc = () => iframeRef.current?.contentDocument ?? null;
 
@@ -74,7 +76,9 @@ export function ThreeDRouteFindingPage({ url }: ThreeDRouteFindingPageProps) {
 
   const changeSpeed = (value: string) => {
     const doc = getDoc();
-    const speedSelect = doc?.getElementById("speed") as HTMLSelectElement | null;
+    const speedSelect = doc?.getElementById(
+      "speed",
+    ) as HTMLSelectElement | null;
     if (!speedSelect) return;
     speedSelect.value = value;
     speedSelect.dispatchEvent(new Event("change", { bubbles: true }));
@@ -112,14 +116,14 @@ export function ThreeDRouteFindingPage({ url }: ThreeDRouteFindingPageProps) {
         />
 
         {/* 재생 컨트롤 */}
-        <div className="flex items-center gap-3 border-b border-(--color-component-app-bar-border) bg-(--color-component-app-bar-background) px-3 py-2">
+        <div className="border-component-app-bar-border bg-component-app-bar-background flex items-center gap-3 border-b px-3 py-2">
           <IconButton
             aria-label={isPlaying ? "일시정지" : "재생"}
             icon={isPlaying ? <Pause /> : <Play />}
             onClick={togglePlay}
           />
           <input
-            className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-(--color-primitive-gray-200) accent-(--color-semantic-brand-primary)"
+            className="bg-component-route-viewer-track accent-semantic-brand-primary h-1.5 flex-1 cursor-pointer appearance-none rounded-full"
             max={maxFrame}
             min={0}
             type="range"
@@ -127,7 +131,7 @@ export function ThreeDRouteFindingPage({ url }: ThreeDRouteFindingPageProps) {
             onChange={(e) => seekFrame(Number(e.target.value))}
           />
           <select
-            className="h-9 cursor-pointer rounded-(--radius-component-button-default) border border-(--color-component-button-secondary-default-border) bg-(--color-component-button-secondary-default-bg) px-2 text-(length:--text-button-label-sm) text-(--color-component-button-secondary-default-fg) outline-none"
+            className="rounded-component-button-default border-component-button-secondary-default-border bg-component-button-secondary-default-bg text-button-label-sm text-component-button-secondary-default-fg h-9 cursor-pointer border px-2 outline-hidden"
             value={speed}
             onChange={(e) => changeSpeed(e.target.value)}
           >
@@ -140,7 +144,7 @@ export function ThreeDRouteFindingPage({ url }: ThreeDRouteFindingPageProps) {
         </div>
 
         {/* 카메라 뷰 */}
-        <div className="flex gap-2 bg-(--color-component-app-bar-background) px-4 pb-3 pt-2">
+        <div className="bg-component-app-bar-background flex gap-2 px-4 pt-2 pb-3">
           {CAMERA_OPTIONS.map(({ id, label }) => (
             <Button
               key={id}

@@ -72,7 +72,12 @@ export function ImageUploadField({
   };
 
   return (
-    <div className={cn("space-y-3", disabled && "opacity-45")}>
+    <div
+      className={cn(
+        "space-y-3",
+        disabled && "opacity-component-image-upload-disabled",
+      )}
+    >
       <UploadFieldHeader description={description} title={title} />
       <UploadDropzone
         disabled={disabled}
@@ -82,7 +87,7 @@ export function ImageUploadField({
         uploadHint={uploadHint}
       />
       {errorMessage ? (
-        <p className="text-sm leading-5 font-medium text-red-500">
+        <p className="text-semantic-status-error-base text-body-sm leading-body-sm font-body-sm">
           {errorMessage}
         </p>
       ) : null}

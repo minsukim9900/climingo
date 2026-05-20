@@ -69,7 +69,7 @@ function AdminCenterLoading() {
     <AdminPageShell
       appBar={<AdminBackAppBar href="/admin/centers" title="암장 상세" />}
     >
-      <div className="mt-8 rounded-[28px] bg-white px-5 py-8 text-center text-sm leading-5 text-(--color-semantic-text-neutral-secondary)">
+      <div className="bg-semantic-surface-container-default text-semantic-text-neutral-secondary rounded-semantic-surface-3xl text-body-sm leading-body-sm mt-8 px-5 py-8 text-center">
         암장 정보를 불러오고 있어요.
       </div>
     </AdminPageShell>
@@ -113,7 +113,7 @@ function CenterWallListContent({
 
 function CenterWallListMessage({ message }: { message: string }) {
   return (
-    <div className="mt-6 rounded-[28px] bg-white px-5 py-8 text-center text-sm leading-5 text-(--color-semantic-text-neutral-secondary)">
+    <div className="bg-semantic-surface-container-default text-semantic-text-neutral-secondary rounded-semantic-surface-3xl text-body-sm leading-body-sm mt-6 px-5 py-8 text-center">
       {message}
     </div>
   );

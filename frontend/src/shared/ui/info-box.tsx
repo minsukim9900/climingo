@@ -30,16 +30,16 @@ export function InfoBox({
   return (
     <div
       className={cn(
-        "flex gap-3 rounded-(--radius-component-info-box-radius) bg-(--color-component-info-box-background) px-(--spacing-component-info-box-horizontal) py-(--spacing-component-info-box-vertical)",
+        "rounded-component-info-box-radius bg-component-info-box-background px-component-info-box-horizontal py-component-info-box-vertical flex gap-3",
         className,
       )}
       {...props}
     >
-      <span className="shrink-0 text-(--color-component-info-box-icon)">
+      <span className="text-component-info-box-icon shrink-0">
         {icon ?? <InfoFilledIcon className="size-5" />}
       </span>
-      <div className="min-w-0 space-y-1 text-(--color-component-info-box-text)">
-        {title ? <p className="font-medium">{title}</p> : null}
+      <div className="text-component-info-box-text min-w-0 space-y-1">
+        {title ? <p className="font-content">{title}</p> : null}
         <div>{children}</div>
       </div>
     </div>

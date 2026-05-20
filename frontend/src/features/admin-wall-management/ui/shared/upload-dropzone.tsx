@@ -57,9 +57,9 @@ export function UploadDropzone({
     <label
       aria-disabled={disabled}
       className={cn(
-        "flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-[28px] border-2 border-dashed border-(--color-semantic-border-neutral-default) bg-white px-5 py-8 text-center shadow-[0_8px_24px_rgba(0,0,0,0.04)] transition-colors active:bg-(--color-primitive-gray-100)",
+        "border-semantic-border-neutral-default bg-semantic-surface-container-default shadow-semantic-card-low active:bg-component-interactive-pressed-background rounded-semantic-surface-3xl flex min-h-36 cursor-pointer flex-col items-center justify-center border-2 border-dashed px-5 py-8 text-center transition-colors",
         isDragging &&
-          "border-(--color-semantic-brand-primary) bg-(--color-semantic-surface-container-muted)",
+          "border-semantic-brand-primary bg-semantic-surface-container-muted",
         disabled && "pointer-events-none cursor-not-allowed",
       )}
       htmlFor={inputId}
@@ -68,10 +68,10 @@ export function UploadDropzone({
       onDrop={handleDrop}
     >
       <UploadDropzoneIcon />
-      <span className="mt-3 text-sm leading-5 font-semibold text-(--color-semantic-text-neutral-primary)">
+      <span className="text-semantic-text-neutral-primary text-body-sm leading-body-sm font-body-sm-strong mt-3">
         이미지 선택 또는 드래그
       </span>
-      <span className="mt-1 text-xs leading-4 text-(--color-semantic-text-neutral-secondary)">
+      <span className="text-semantic-text-neutral-secondary text-caption leading-caption mt-1">
         {uploadHint}
       </span>
       <input
@@ -89,7 +89,7 @@ export function UploadDropzone({
 
 function UploadDropzoneIcon() {
   return (
-    <span className="flex size-12 items-center justify-center rounded-2xl bg-(--color-semantic-surface-container-muted) text-(--color-semantic-brand-primary)">
+    <span className="bg-semantic-surface-container-muted text-semantic-brand-primary flex size-12 items-center justify-center rounded-2xl">
       <ImagePlus className="size-6" />
     </span>
   );

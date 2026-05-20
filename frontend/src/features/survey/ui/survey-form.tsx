@@ -78,7 +78,7 @@ export function SurveyForm({ bodyAnalysisSlot }: SurveyFormProps) {
 
       {formError ? (
         <p
-          className="text-sm leading-5 font-medium text-(--color-semantic-status-error-fg)"
+          className="text-semantic-status-error-fg text-body-sm leading-body-sm font-body-sm"
           role="alert"
         >
           {formError}

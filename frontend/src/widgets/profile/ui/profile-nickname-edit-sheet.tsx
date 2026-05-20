@@ -52,7 +52,8 @@ export function ProfileNicknameEditSheet({
         onError: (error) => {
           if (
             isAxiosError<BackendResponse>(error) &&
-            error.response?.data.errorCode === backendErrorCodes.DUPLICATE_NICKNAME
+            error.response?.data.errorCode ===
+              backendErrorCodes.DUPLICATE_NICKNAME
           ) {
             setError("이미 사용 중인 닉네임이에요");
           } else {
@@ -70,7 +71,7 @@ export function ProfileNicknameEditSheet({
           <BottomSheetTitle>닉네임 수정</BottomSheetTitle>
         </BottomSheetHeader>
         <BottomSheetDismiss />
-        <div className="flex flex-col gap-6 pb-2 pt-2">
+        <div className="flex flex-col gap-6 pt-2 pb-2">
           <Input
             label="닉네임"
             value={value}

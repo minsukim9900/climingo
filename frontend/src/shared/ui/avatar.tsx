@@ -3,8 +3,8 @@ import * as React from "react";
 import { cn } from "@/shared/lib/cn";
 
 const sizeStyles = {
-  sm: "size-(--spacing-component-avatar-diameter-sm) text-lg",
-  lg: "size-(--spacing-component-avatar-diameter-lg) text-3xl",
+  sm: "size-component-avatar-diameter-sm text-section-title",
+  lg: "size-component-avatar-diameter-lg text-display-sm",
 } as const;
 
 export interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -27,10 +27,10 @@ export function Avatar({
   return (
     <div
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-(--color-component-avatar-background) text-(--color-semantic-text-neutral-primary)",
+        "bg-component-avatar-background text-semantic-text-neutral-primary relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full",
         sizeStyles[size],
         ring &&
-          "ring-2 ring-(--color-component-avatar-ring) ring-offset-2 ring-offset-white",
+          "ring-component-avatar-ring ring-2 ring-offset-2 ring-offset-white",
         className,
       )}
       {...props}
@@ -39,7 +39,7 @@ export function Avatar({
         // eslint-disable-next-line @next/next/no-img-element
         <img alt={alt ?? ""} className="h-full w-full object-cover" src={src} />
       ) : (
-        <span className="font-semibold uppercase">{initials}</span>
+        <span className="font-content-strong uppercase">{initials}</span>
       )}
     </div>
   );
