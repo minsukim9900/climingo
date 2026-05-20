@@ -14,7 +14,8 @@ function HomePrimaryActions() {
     <section className="grid gap-3 min-[420px]:grid-cols-2">
       <Button asChild shape="pill" size="lg" width="full">
         <Link href="/route-finding">
-          <Compass className="size-5" />내 TOP 찾기
+          <Compass className="size-5" />
+          루트 찾아보기
         </Link>
       </Button>
       <Button asChild shape="pill" size="lg" variant="secondary" width="full">

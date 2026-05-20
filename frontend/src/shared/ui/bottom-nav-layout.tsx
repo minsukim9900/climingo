@@ -15,7 +15,7 @@ const bottomNavStates = [
   {
     path: "/route-finding/walls",
     activeKey: "discover",
-    appBarTitle: "TOP 선택",
+    appBarTitle: "루트 선택",
   },
   {
     path: "/route-finding/videos",
@@ -75,7 +75,7 @@ function getAppBarLeading(pathname: string, wallId: string | null) {
     const href = wallId ? `/route-finding/walls/${wallId}` : "/route-finding";
 
     return (
-      <Link aria-label="TOP 선택으로 돌아가기" href={href}>
+      <Link aria-label="루트 선택으로 돌아가기" href={href}>
         <ArrowLeft className="size-5" />
       </Link>
     );
