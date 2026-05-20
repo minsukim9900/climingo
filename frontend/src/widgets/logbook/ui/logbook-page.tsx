@@ -20,7 +20,7 @@ function LogbookIntro() {
         영상 하나만 올려도 완등 여부와 문제 유형이 기록됩니다. 날짜를 누르면
         그날의 기록을 빠르게 추가할 수 있어요.
       </p>
-      <Button asChild className="mt-5" shape="pill" size="lg" width="full">
+      <Button asChild className="mt-5 pr-7" shape="pill" size="lg" width="full">
         <Link href="/logbook/new">
           <Plus className="size-5" />
           오늘 기록하기
