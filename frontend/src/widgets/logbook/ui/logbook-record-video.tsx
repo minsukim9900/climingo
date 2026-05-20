@@ -1,6 +1,6 @@
 import type { LogbookRecord } from "@/entities/logbook";
 import { cn } from "@/shared/lib/cn";
-import { Tag } from "@/shared/ui";
+import { MutedVideoPlayer, Tag } from "@/shared/ui";
 
 import { getRecordStateDisplay } from "../lib/logbook-record-state";
 import { RecordStateIconBadge } from "./logbook-record-state-icon";
@@ -60,16 +60,17 @@ export function LogbookRecordVideo({ record }: { record: LogbookRecord }) {
   }
 
   return (
-    <div className={videoFrameClassName}>
-      <video
-        className="block h-auto w-full"
-        controls
-        playsInline
-        preload="metadata"
-        src={record.videoUrl}
-      />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-24 [background-image:var(--background-image-component-logbook-record-video-overlay)]" />
-      <LogbookRecordVideoBadges record={record} />
-    </div>
+    <MutedVideoPlayer
+      aria-label="등반 기록 영상"
+      className={videoFrameClassName}
+      controlsLabel="등반 기록 영상 재생 제어"
+      src={record.videoUrl}
+      overlay={
+        <>
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-24 [background-image:var(--background-image-component-logbook-record-video-overlay)]" />
+          <LogbookRecordVideoBadges record={record} />
+        </>
+      }
+    />
   );
 }

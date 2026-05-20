@@ -20,32 +20,28 @@ function ThreeDRouteFindingCard({ url }: { url: string }) {
   return (
     <article
       aria-label="3D 루트파인딩 보기"
-      className="bg-semantic-surface-container-default shadow-semantic-card-raised overflow-hidden rounded-3xl"
+      className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-raised overflow-hidden rounded-[2rem] border"
     >
       <button
-        className="block w-full text-left"
+        className="focus-visible:outline-semantic-border-focus block w-full text-left outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2"
         type="button"
         onClick={openViewer}
       >
-        {/* 썸네일 영역: 실제 HTML을 축소 렌더링 */}
         <div className="bg-component-video-background relative aspect-video w-full overflow-hidden">
-          <iframe
-            src={`/api/3d-proxy?url=${encodeURIComponent(url)}`}
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "500%",
-              height: "500%",
-              transform: "scale(0.2)",
-              transformOrigin: "top left",
-              pointerEvents: "none",
-              border: "none",
-            }}
-            tabIndex={-1}
-            title="3D 루트파인딩 미리보기"
-          />
-          {/* 클릭 유도 오버레이 */}
+          <div className="border-semantic-border-neutral-strong bg-semantic-surface-container-inverse absolute inset-4 overflow-hidden rounded-[1.5rem] border">
+            <div className="bg-semantic-border-neutral-strong absolute inset-x-8 top-6 h-px" />
+            <div className="border-semantic-brand-accent absolute top-8 left-8 h-28 border-l-2 border-dashed" />
+            <div className="border-semantic-brand-accent absolute top-20 left-24 h-24 border-l-2 border-dashed" />
+            <div className="border-semantic-brand-accent absolute top-12 right-10 h-28 border-l-2 border-dashed" />
+            <div className="bg-semantic-brand-accent shadow-component-button-raised absolute bottom-8 left-8 size-8 rounded-full" />
+            <div className="bg-semantic-surface-container-default absolute bottom-16 left-28 size-7 rounded-full" />
+            <div className="bg-semantic-brand-primary absolute top-16 right-16 size-7 rounded-full" />
+            <div className="border-semantic-border-neutral-strong absolute top-8 left-6 rounded-full border px-3 py-1">
+              <span className="text-semantic-text-neutral-inverse-subtle text-caption leading-caption font-caption tracking-metadata">
+                3D ROUTE
+              </span>
+            </div>
+          </div>
           <div className="bg-semantic-surface-scrim-subtle absolute inset-0 flex items-center justify-center">
             <div className="bg-component-icon-on-inverse-muted-background flex size-12 items-center justify-center rounded-full backdrop-blur-sm">
               <svg
@@ -60,10 +56,9 @@ function ThreeDRouteFindingCard({ url }: { url: string }) {
           </div>
         </div>
 
-        {/* 텍스트 영역 */}
         <div className="space-y-1 p-4">
           <h2 className="text-semantic-text-neutral-primary text-body leading-body font-body">
-            AI 생성 3D 루트파인딩
+            체형 맞춤 3D beta
           </h2>
           <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm">
             내 체형에 맞춘 아바타의 3D 동작을 확인해보세요.
@@ -82,7 +77,7 @@ export function ThreeDRouteFindingList({
 
   if (isPending) {
     return (
-      <section className="bg-semantic-surface-container-default shadow-semantic-card-default rounded-3xl p-6 text-center">
+      <section className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-default rounded-3xl border p-6 text-center">
         <p className="text-semantic-text-neutral-secondary text-body leading-body font-body">
           3D 루트파인딩을 불러오는 중입니다.
         </p>
@@ -92,7 +87,7 @@ export function ThreeDRouteFindingList({
 
   if (!aiProblemUrl) {
     return (
-      <section className="bg-semantic-surface-container-default shadow-semantic-card-default rounded-3xl p-6 text-center">
+      <section className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-default rounded-3xl border p-6 text-center">
         <p className="text-semantic-text-neutral-secondary text-body leading-body font-body">
           아직 생성된 3D 루트파인딩이 없습니다.
         </p>

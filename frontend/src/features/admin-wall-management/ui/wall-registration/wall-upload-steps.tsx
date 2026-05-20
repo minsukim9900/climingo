@@ -64,8 +64,8 @@ function FormStepSection({
   stepLabel: string;
 }) {
   return (
-    <section className="bg-semantic-surface-container-default shadow-semantic-card-default rounded-semantic-surface-4xl p-5">
-      <p className="text-semantic-brand-primary text-body-sm leading-body-sm font-body-sm-strong">
+    <section className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-default rounded-semantic-surface-4xl border p-5">
+      <p className="text-semantic-brand-primary text-caption leading-caption font-caption tracking-metadata">
         {stepLabel}
       </p>
       <div className="mt-4">{children}</div>

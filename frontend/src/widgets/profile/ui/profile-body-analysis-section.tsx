@@ -11,10 +11,9 @@ import {
 import { useBodyImageUpload } from "@/features/body-image-upload";
 import { Button } from "@/shared/ui";
 
-const bodyAnalysisInstructions = `ai가 체형을 분석해줘요!
-A 포즈를 한 본인의 사진을 올려주세요
-다른 인물이 보이면 분석이 부정확 할 수 있어요.
-대상자만 화면에 담아주세요`;
+const bodyAnalysisInstructions = `추천 정확도를 높이기 위해 전신 비율을 분석해요.
+양팔을 살짝 벌린 A 포즈로 혼자 나온 사진을 올려 주세요.
+사진은 맞춤 추천 계산에만 사용돼요.`;
 
 interface ProfileBodyAnalysisSectionProps {
   hasAnalysis?: boolean;
@@ -46,12 +45,17 @@ export function ProfileBodyAnalysisSection({
       : "갤러리에서 선택";
 
   return (
-    <section className="space-y-3">
-      <h2 className="text-semantic-text-neutral-primary text-section-title leading-section-title font-section-title">
-        체형 분석 다시하기
-      </h2>
+    <section className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-default space-y-4 rounded-[2rem] border p-5">
+      <div>
+        <p className="text-semantic-brand-primary text-caption leading-caption font-caption tracking-metadata">
+          BODY READINESS
+        </p>
+        <h2 className="text-semantic-text-neutral-primary text-section-title-lg leading-section-title font-section-title-strong mt-1">
+          맞춤 추천 준비도
+        </h2>
+      </div>
 
-      <p className="text-semantic-text-neutral-secondary text-body leading-body font-body whitespace-pre-line">
+      <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm whitespace-pre-line">
         {bodyAnalysisInstructions}
       </p>
 
@@ -63,27 +67,27 @@ export function ProfileBodyAnalysisSection({
               className="text-semantic-text-neutral-secondary size-4 animate-spin"
             />
             <span className="text-semantic-text-neutral-secondary text-caption leading-caption font-caption">
-              체형 임베딩값을 확인하고 있습니다
+              추천에 반영할 체형 분석을 확인하고 있어요
             </span>
           </>
         ) : hasAnalysis ? (
           <>
             <CircleCheck className="text-semantic-icon-status-success size-4" />
             <span className="text-semantic-icon-status-success text-caption leading-caption font-caption">
-              체형 임베딩값이 존재합니다
+              체형 분석 준비 완료
             </span>
           </>
         ) : (
           <>
             <CircleDashed className="text-semantic-icon-neutral-subtle size-4" />
             <span className="text-semantic-text-neutral-secondary text-caption leading-caption font-caption">
-              체형 임베딩값이 아직 없습니다
+              체형 분석이 아직 없습니다
             </span>
           </>
         )}
         {!isLoadingAnalysis && (!hasAnalysis || isSuccess) ? (
           <button
-            className="text-semantic-text-neutral-secondary active:text-semantic-text-neutral-primary disabled:text-semantic-text-neutral-disabled text-caption leading-caption font-caption inline-flex items-center gap-1 rounded-full px-2 py-0.5 transition-colors"
+            className="text-semantic-text-neutral-secondary active:text-semantic-text-neutral-primary disabled:text-semantic-text-neutral-disabled text-caption leading-caption font-caption focus-visible:outline-semantic-border-focus inline-flex min-h-11 items-center gap-1 rounded-full px-3 outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
             disabled={isRefreshingAnalysis}
             onClick={onRefreshAnalysis}
             type="button"
@@ -99,7 +103,7 @@ export function ProfileBodyAnalysisSection({
         ) : null}
       </div>
 
-      <div className="border-semantic-border-neutral-strong bg-semantic-surface-container-default shadow-semantic-control-subtle rounded-semantic-surface-4xl relative flex h-74 w-full items-center justify-center overflow-hidden border-2 border-dashed">
+      <div className="border-semantic-border-neutral-default bg-semantic-surface-container-subtle shadow-semantic-control-subtle relative flex h-74 w-full items-center justify-center overflow-hidden rounded-[2rem] border-2 border-dashed">
         {previewUrl ? (
           <>
             <Image
@@ -136,7 +140,7 @@ export function ProfileBodyAnalysisSection({
             onClick={pickFile}
             raised
             shape="pill"
-            size="sm"
+            size="md"
             type="button"
             width="full"
           >
@@ -183,7 +187,7 @@ export function ProfileBodyAnalysisSection({
       ) : null}
       {isSuccess && !hasAnalysis ? (
         <p className="text-semantic-text-neutral-secondary text-caption leading-caption font-caption">
-          임베딩 생성은 잠시 후 반영될 수 있어요
+          분석 결과는 잠시 후 추천에 반영될 수 있어요
         </p>
       ) : null}
 

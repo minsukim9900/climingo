@@ -35,17 +35,25 @@ export function NicknameSection({
   onNicknameCheck,
 }: NicknameSectionProps) {
   const checkButtonLabel = getCheckButtonLabel(isChecking, isConfirmed);
-  const helperText = isConfirmed ? "사용 가능한 닉네임입니다." : undefined;
+  const helperText = isConfirmed
+    ? "사용 가능한 닉네임입니다."
+    : "기록과 추천 화면에서 사용할 이름이에요.";
   const isButtonDisabled = isCheckDisabled || isConfirmed;
 
   return (
-    <section aria-labelledby="nickname-section" className="space-y-4">
+    <section
+      aria-labelledby="nickname-section"
+      className="border-semantic-border-neutral-subtle bg-semantic-surface-container-default shadow-semantic-card-default space-y-4 rounded-[2rem] border p-5 pb-10"
+    >
       <h2
         className="text-semantic-text-neutral-primary text-body-sm leading-body-sm font-body-sm"
         id="nickname-section"
       >
-        닉네임
+        1. 닉네임
       </h2>
+      <p className="text-semantic-text-neutral-secondary text-body-sm leading-body-sm font-body-sm">
+        클라이밍 기록을 구분하기 위한 이름입니다.
+      </p>
       <div className="space-y-2">
         <div className="flex gap-1">
           <div className="min-w-0 flex-1">
@@ -65,6 +73,7 @@ export function NicknameSection({
             />
           </div>
           <Button
+            className="min-h-component-input-height"
             disabled={isButtonDisabled}
             onClick={onNicknameCheck}
             type="button"

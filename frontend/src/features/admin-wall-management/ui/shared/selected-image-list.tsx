@@ -64,7 +64,7 @@ function SelectedImageListItem({
       </div>
       <button
         aria-label={`${file.name} 이미지 제거`}
-        className="text-semantic-text-neutral-secondary active:bg-component-interactive-pressed-background active:text-semantic-text-neutral-primary flex size-9 shrink-0 items-center justify-center rounded-full transition-colors"
+        className="text-semantic-text-neutral-secondary active:bg-component-interactive-pressed-background active:text-semantic-text-neutral-primary focus-visible:outline-semantic-border-focus flex size-11 shrink-0 items-center justify-center rounded-full outline-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
         onClick={onRemove}
         type="button"
       >

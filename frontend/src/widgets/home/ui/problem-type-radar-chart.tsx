@@ -11,6 +11,7 @@ import {
 import { getProblemTypeLabel } from "@/entities/problem";
 
 const radarSeriesColor = "var(--color-component-radar-series)";
+const radarInitialDimension = { width: 248, height: 248 };
 
 interface ProblemTypeRadarChartProps {
   completedProblems: Record<string, number>;
@@ -27,7 +28,13 @@ export function ProblemTypeRadarChart({
   return (
     <div className="flex justify-center">
       <div className="border-semantic-border-neutral-extra-subtle bg-semantic-surface-container-default shadow-semantic-card-subtle flex size-70 items-center justify-center rounded-3xl border p-4">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer
+          width="100%"
+          height="100%"
+          initialDimension={radarInitialDimension}
+          minWidth={1}
+          minHeight={1}
+        >
           <RadarChart data={data} cx="50%" cy="50%" outerRadius="75%">
             <PolarGrid stroke="var(--color-component-radar-grid)" />
             <PolarAngleAxis
