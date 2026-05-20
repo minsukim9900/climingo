@@ -110,7 +110,7 @@ export function BottomNavLayout({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <main className="bg-semantic-surface-container-muted flex h-dvh justify-center overflow-hidden">
+    <main className="bg-semantic-surface-container-muted flex h-svh justify-center overflow-hidden">
       <div className="bg-semantic-surface-canvas flex h-full w-full max-w-(--width-layout-app-shell-max) flex-col overflow-hidden">
         <div className="mx-auto w-full max-w-120 shrink-0">
           <AppBar
