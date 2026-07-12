@@ -19,10 +19,9 @@
 1. [✨ 주요 기능](#features)
 2. [🗓️ 개발 일정](#schedule)
 3. [🛠️ 기술 스택](#tech-stack)
-4. [🖥️ 서비스 화면](#service-screen)
-5. [📂 아키텍처 구조](#architecture)
-6. [🏗️ 프로젝트 구조](#project-structure)
-7. [🔄 핵심 데이터 처리 흐름](#data-flow)
+4. [📂 아키텍처 구조](#architecture)
+5. [🏗️ 프로젝트 구조](#project-structure)
+6. [🔄 핵심 데이터 처리 흐름](#data-flow)
 
 ---
 
@@ -267,7 +266,7 @@
 
 ---
 
-<a id="service-screen"></a>
+<!-- <a id="service-screen"></a>
 
 ## 🖥️ 서비스 화면
 
@@ -339,7 +338,7 @@
 </table>
 </div>
 
----
+--- -->
 
 <a id="architecture"></a>
 
